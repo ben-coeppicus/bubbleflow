@@ -8,8 +8,10 @@
 # a pixel-sized one depends on the font metrics of the rendering machine.
 #
 # See docs/design/recording.md.
-
-Output docs/assets/_placeholder.gif
+#
+# Note: there is deliberately no `Output` here. Every tape declares its own
+# two outputs — a GIF in docs/assets/ and an .ascii transcript in
+# testdata/tapes/ — so that the base tape holds settings only.
 
 Set Shell "bash"
 Set FontSize 18

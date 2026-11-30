@@ -921,8 +921,8 @@ package render
 type Renderer struct{ /* … */ }
 
 type Options struct {
-    Theme Theme
-    // …
+    Theme    Theme
+    GlyphSet core.GlyphSet
 }
 
 func New(opts Options) *Renderer
@@ -940,7 +940,7 @@ func (f *Frame) CellAt(x, y int) rune
 func (f *Frame) Canvas() *lipgloss.Canvas
 
 // Node rendering
-type NodeRenderer func(ctx NodeRenderContext) NodeRenderResult
+type NodeRenderer func(ctx NodeRenderContext) []string
 
 type NodeRenderContext struct {
     Node  core.Node
@@ -948,18 +948,12 @@ type NodeRenderContext struct {
     Theme Theme
 }
 
-type NodeRenderResult struct {
-    Lines []string
-    Size  *core.Dimensions
-    Frame bool
-}
-
 // Edge rendering
 type EdgeRenderer func(ctx EdgeRenderContext) EdgeGeometry
 
 type EdgeRenderContext struct {
     Edge  core.Edge
-    Path  path.Path
+    Path  core.Path
     Theme Theme
 }
 
@@ -971,10 +965,12 @@ type EdgeGeometry struct {
 // Theme
 type Theme struct {
     Background        lipgloss.Style
-    NodeBorder        lipgloss.Style
+    Node              lipgloss.Style
     NodeSelected      lipgloss.Style
+    NodeFocused       lipgloss.Style
     NodeTitle         lipgloss.Style
     NodeBody          lipgloss.Style
+    NodePadding       int
     NodeTypes         map[string]NodeTheme
     Edge              lipgloss.Style
     EdgeSelected      lipgloss.Style
@@ -987,19 +983,22 @@ type Theme struct {
     SelectionRect     lipgloss.Style
     Controls          lipgloss.Style
     Panel             lipgloss.Style
-    Focus             lipgloss.Style
 }
 
 type NodeTheme struct {
-    Border   lipgloss.Style
-    Title    lipgloss.Style
-    Body     lipgloss.Style
-    Selected lipgloss.Style
+    Style  lipgloss.Style
+    Border lipgloss.Border
+    Title  lipgloss.Style
+    Body   lipgloss.Style
 }
 
 func DefaultDarkTheme() Theme
 func DefaultLightTheme() Theme
 ```
+
+> **Note:** `GlyphSet` lives in `core`, not `render`, because
+> `core.Options.Rendering.GlyphSet` refers to it and `render` depends on `core`,
+> not the other way round.
 
 ---
 
@@ -1131,3 +1130,4 @@ Nothing. Every open question has been answered:
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial naming proposal. Conventions confirmed: `core` package, subpackages only, plain type names, `OnXxx` callbacks, `SourceHandleID`, type-prefixed constants, hybrid parity. |
 | v0.2 | 2026-11-30 | All open questions resolved: `HandleMode`, `Label`+`Lines`, Bubbles hosting, undo/redo left to the host, `DragHandle` tokens, explicit `Batch`, unsubscribe functions. Rules 9 and 10 added. |
+| v0.3 | 2026-11-30 | The edge path geometry moved into `core` (the engine needs it to hit-test edges), and the `render` section was rewritten to match the implementation. `Theme.NodePadding` added. |

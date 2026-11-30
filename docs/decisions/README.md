@@ -37,6 +37,7 @@ What becomes easier, what becomes harder, what we must now do.
 | [ADR-0010](ADR-0010-scope-decisions.md) | Scope decisions: minimap removed, standard panels shipped | Accepted |
 | [ADR-0011](ADR-0011-api-shape.md) | API shape: nested options, snapshots, Frame wrapper, panels package | Accepted |
 | [ADR-0012](ADR-0012-naming.md) | Naming conventions | Accepted |
+| [ADR-0012](ADR-0012-drawing-into-cells.md) | Drawing into cells: Lip Gloss for boxes, Ultraviolet for glyphs | Accepted |
 | [ADR-0013](ADR-0013-recording-and-visual-regression.md) | Recording and visual regression strategy | Accepted |
 
 ## Themes

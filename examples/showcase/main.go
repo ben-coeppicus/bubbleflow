@@ -1,0 +1,429 @@
+//go:build bubbleflow_pending
+
+// Command showcase shows one of the project's demonstration scenes.
+//
+// The recordings are made from this program. Each scene sets up a graph, a
+// set of options and a viewport, and then waits for the user. The tapes drive
+// it with synthetic keystrokes, because the keyboard model is complete on its
+// own (REQ-QUAL-030) and because VHS cannot send mouse events.
+//
+// Every scene puts a distinctive word on screen, so a tape can synchronise on
+// application state with `Wait+Screen /word/` instead of sleeping.
+//
+// Run it with:
+//
+//	go run ./examples/showcase -scene connect
+//
+// List the scenes with:
+//
+//	go run ./examples/showcase -list
+//
+// The build tag is temporary. It is removed once the `render` and `tea`
+// packages land — see examples/README.md.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"sort"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/bencoeppicus/bubbleflow/render"
+	flowtea "github.com/bencoeppicus/bubbleflow/tea"
+)
+
+// scene is one demonstration: a graph, some options, and the word a tape
+// waits for.
+type scene struct {
+	// name is the scene's identifier, as passed to -scene.
+	name string
+
+	// label is a word that is visible on screen when the scene is up.
+	label string
+
+	// store builds the scene's graph.
+	store func(opts core.Options) (*core.Store, error)
+
+	// options adjusts the engine's configuration for the scene.
+	options func(*core.Options)
+}
+
+// scenes holds every scene, keyed by name.
+var scenes = map[string]scene{
+	"basic": {
+		name:  "basic",
+		label: "Hello",
+		store: basicScene,
+	},
+	"drag": {
+		name:  "drag",
+		label: "Drag me",
+		store: dragScene,
+	},
+	"connect": {
+		name:  "connect",
+		label: "Connect from",
+		store: connectScene,
+	},
+	"reconnect": {
+		name:  "reconnect",
+		label: "Reconnect me",
+		store: reconnectScene,
+	},
+	"select": {
+		name:  "select",
+		label: "Select me",
+		store: selectScene,
+	},
+	"multi-select": {
+		name:  "multi-select",
+		label: "First",
+		store: multiSelectScene,
+	},
+	"delete": {
+		name:  "delete",
+		label: "Delete me",
+		store: deleteScene,
+	},
+	"pan-zoom": {
+		name:  "pan-zoom",
+		label: "Pan me",
+		store: panZoomScene,
+	},
+	"fit-view": {
+		name:  "fit-view",
+		label: "Fit me",
+		store: fitViewScene,
+	},
+	"keyboard": {
+		name:  "keyboard",
+		label: "Focus me",
+		store: keyboardScene,
+	},
+	"resize": {
+		name:  "resize",
+		label: "Resize me",
+		store: resizeScene,
+	},
+	"subflow": {
+		name:  "subflow",
+		label: "Group",
+		store: subflowScene,
+	},
+	"chrome": {
+		name:  "chrome",
+		label: "Chrome",
+		store: chromeScene,
+		options: func(o *core.Options) {
+			o.Chrome.Background.Variant = core.BackgroundDots
+			o.Chrome.Background.Gap = 4
+		},
+	},
+	"panels": {
+		name:  "panels",
+		label: "Panels",
+		store: panelsScene,
+		options: func(o *core.Options) {
+			o.Chrome.Panels.EnableHelp = true
+			o.Chrome.Panels.EnableInspector = true
+			o.Chrome.Panels.EnablePalette = true
+		},
+	},
+	"edge-types": {
+		name:  "edge-types",
+		label: "Bezier",
+		store: edgeTypesScene,
+	},
+	"zoomed-out": {
+		name:  "zoomed-out",
+		label: "Overview",
+		store: zoomedOutScene,
+	},
+	"export-text": {
+		name:  "export-text",
+		label: "",
+		store: exportTextScene,
+	},
+}
+
+func main() {
+	var (
+		sceneName = flag.String("scene", "basic", "the scene to show")
+		list      = flag.Bool("list", false, "list the scenes and exit")
+	)
+	flag.Parse()
+
+	if *list {
+		names := make([]string, 0, len(scenes))
+		for name := range scenes {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			fmt.Println(name)
+		}
+		return
+	}
+
+	sc, ok := scenes[*sceneName]
+	if !ok {
+		fmt.Fprintf(os.Stderr, "showcase: unknown scene %q\n", *sceneName)
+		os.Exit(1)
+	}
+
+	opts := core.DefaultOptions()
+	if sc.options != nil {
+		sc.options(&opts)
+	}
+
+	store, err := sc.store(opts)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "showcase: %v\n", err)
+		os.Exit(1)
+	}
+
+	// The text export is not a screen; it prints and exits.
+	if sc.name == "export-text" {
+		core.WriteText(os.Stdout, store.Snapshot())
+		return
+	}
+
+	m := flowtea.New(flowtea.Options{
+		Store:    store,
+		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
+	})
+
+	if _, err := tea.NewProgram(m).Run(); err != nil {
+		fmt.Fprintf(os.Stderr, "showcase: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+// node is a small helper for the scenes.
+func node(id string, x, y float64, label, kind string) core.Node {
+	n := core.NewNode(id, core.Point{X: x, Y: y}, label)
+	n.WithType(kind).WithSize(18, 3)
+	return n
+}
+
+// newStore returns a store holding the given nodes and edges.
+func newStore(opts core.Options, nodes []core.Node, edges []core.Edge) (*core.Store, error) {
+	store, err := core.NewStore(opts)
+	if err != nil {
+		return nil, fmt.Errorf("new store: %w", err)
+	}
+	if err := store.SetNodes(nodes); err != nil {
+		return nil, fmt.Errorf("set nodes: %w", err)
+	}
+	if err := store.SetEdges(edges); err != nil {
+		return nil, fmt.Errorf("set edges: %w", err)
+	}
+	store.SetSize(120, 40)
+	return store, nil
+}
+
+func basicScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("hello", 4, 4, "Hello", "service"),
+			node("world", 30, 8, "World", "service"),
+		},
+		[]core.Edge{core.NewEdge("hello-world", "hello", "world")},
+	)
+}
+
+func dragScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("drag", 10, 6, "Drag me", "service"),
+			node("other", 50, 6, "Other", "service"),
+		},
+		[]core.Edge{core.NewEdge("drag-other", "drag", "other")},
+	)
+}
+
+func connectScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("from", 8, 6, "Connect from", "service"),
+			node("to", 52, 6, "Connect to", "service"),
+		},
+		nil,
+	)
+}
+
+func reconnectScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("from", 8, 6, "Reconnect me", "service"),
+			node("to", 40, 6, "Reconnect to", "service"),
+			node("elsewhere", 72, 6, "Elsewhere", "service"),
+		},
+		[]core.Edge{core.NewEdge("from-to", "from", "to")},
+	)
+}
+
+func selectScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 6, 4, "Select me", "service"),
+			node("two", 30, 4, "Second", "service"),
+			node("three", 54, 4, "Third", "service"),
+		},
+		nil,
+	)
+}
+
+func multiSelectScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 6, 4, "First", "service"),
+			node("two", 30, 4, "Second", "service"),
+			node("three", 54, 4, "Third", "service"),
+		},
+		nil,
+	)
+}
+
+func deleteScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 6, 4, "Delete me", "service"),
+			node("two", 30, 4, "Second", "service"),
+		},
+		nil,
+	)
+}
+
+func panZoomScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 4, 2, "Pan me", "service"),
+			node("two", 30, 10, "Second", "service"),
+			node("three", 56, 18, "Third", "service"),
+		},
+		nil,
+	)
+}
+
+func fitViewScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 4, 2, "Fit me", "service"),
+			node("two", 60, 20, "Second", "service"),
+			node("three", 120, 38, "Third", "service"),
+		},
+		nil,
+	)
+}
+
+func keyboardScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 8, 5, "Focus me", "service"),
+			node("two", 34, 5, "Second", "service"),
+			node("three", 60, 5, "Third", "service"),
+		},
+		nil,
+	)
+}
+
+func resizeScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 10, 6, "Resize me", "service"),
+			node("two", 50, 6, "Other", "service"),
+		},
+		nil,
+	)
+}
+
+func subflowScene(opts core.Options) (*core.Store, error) {
+	group := node("group", 0, 0, "Group", "group")
+	group.WithSize(44, 12)
+
+	compile := node("compile", 4, 4, "Compile", "service")
+	compile.WithParent("group")
+
+	package_ := node("package", 24, 4, "Package", "service")
+	package_.WithParent("group")
+
+	publish := node("publish", 52, 4, "Publish", "service")
+
+	return newStore(opts,
+		[]core.Node{group, compile, package_, publish},
+		[]core.Edge{
+			core.NewEdge("compile-package", "compile", "package"),
+			core.NewEdge("package-publish", "package", "publish"),
+		},
+	)
+}
+
+func chromeScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 10, 5, "Chrome", "service"),
+			node("two", 40, 12, "Second", "service"),
+		},
+		nil,
+	)
+}
+
+func panelsScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 20, 6, "Panels", "service"),
+			node("two", 50, 6, "Second", "service"),
+		},
+		nil,
+	)
+}
+
+func edgeTypesScene(opts core.Options) (*core.Store, error) {
+	bezier := core.NewEdge("bezier", "a", "b")
+	bezier.WithType("bezier").WithLabel("Bezier")
+
+	straight := core.NewEdge("straight", "a", "c")
+	straight.WithType("straight").WithLabel("Straight")
+
+	step := core.NewEdge("step", "a", "d")
+	step.WithType("step").WithLabel("Step")
+
+	smooth := core.NewEdge("smoothstep", "a", "e")
+	smooth.WithType("smoothstep").WithLabel("Smoothstep")
+
+	return newStore(opts,
+		[]core.Node{
+			node("a", 4, 2, "From", "service"),
+			node("b", 46, 0, "Bezier", "service"),
+			node("c", 46, 6, "Straight", "service"),
+			node("d", 46, 12, "Step", "service"),
+			node("e", 46, 18, "Smoothstep", "service"),
+		},
+		[]core.Edge{bezier, straight, step, smooth},
+	)
+}
+
+func zoomedOutScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 4, 2, "Overview", "service"),
+			node("two", 40, 14, "Second", "service"),
+			node("three", 76, 26, "Third", "service"),
+		},
+		nil,
+	)
+}
+
+func exportTextScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("build", 0, 0, "Build", "service"),
+			node("deploy", 24, 0, "Deploy", "service"),
+		},
+		[]core.Edge{core.NewEdge("build-deploy", "build", "deploy")},
+	)
+}
