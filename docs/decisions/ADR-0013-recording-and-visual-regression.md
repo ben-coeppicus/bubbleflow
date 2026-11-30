@@ -80,8 +80,8 @@ container, the two could differ, and the regression check would fail for
 environmental reasons. A regression test that fails spuriously is worse than no
 regression test, because it trains people to re-run until it goes green.
 
-`make tapes` is therefore the only way to produce a committed transcript. A
-`make tapes-local` escape hatch exists for fast iteration while writing a tape,
+`task tapes` is therefore the only way to produce a committed transcript. A
+`task tapes-local` escape hatch exists for fast iteration while writing a tape,
 but it is documented as unsuitable for producing committed artefacts.
 
 `charmbracelet/vhs-action` remains an acceptable alternative if the repository

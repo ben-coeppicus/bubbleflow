@@ -1,0 +1,137 @@
+# Taskfile.yaml — bubbleflow
+#
+# https://taskfile.dev
+#
+# The recording tasks use the official VHS container so that a transcript
+# produced on a laptop and a transcript produced in CI are byte-identical.
+# See docs/design/recording.md.
+
+version: '3'
+
+vars:
+  VHS_IMAGE: ghcr.io/charmbracelet/vhs
+  TAPE_DIR: tapes
+
+tasks:
+  default:
+    desc: List the available tasks
+    cmds:
+      - task --list
+    silent: true
+
+  # ── Build ────────────────────────────────────────────────────────────────
+
+  build:
+    desc: Build every package
+    cmds:
+      - go build ./...
+
+  tidy:
+    desc: Tidy go.mod
+    cmds:
+      - go mod tidy
+
+  fmt:
+    desc: Format the source
+    cmds:
+      - go fmt ./...
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - go vet ./...
+
+  lint:
+    desc: Format check, vet and staticcheck
+    cmds:
+      - task: fmt-check
+      - task: vet
+      - go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+
+  fmt-check:
+    desc: Fail if anything is unformatted
+    cmds:
+      - |
+        unformatted=$(gofmt -l .)
+        if [ -n "$unformatted" ]; then
+          echo "unformatted files:"
+          echo "$unformatted"
+          exit 1
+        fi
+
+  # ── Test ────────────────────────────────────────────────────────────────
+
+  test:
+    desc: Run the tests
+    cmds:
+      - go test ./...
+
+  test-race:
+    desc: Run the tests with the race detector
+    cmds:
+      - go test -race ./...
+
+  test-update:
+    desc: Regenerate the golden files
+    cmds:
+      - go test ./... -update
+
+  bench:
+    desc: Run the benchmarks
+    cmds:
+      - go test ./... -bench . -benchmem
+
+  coverage:
+    desc: Run the tests and report coverage
+    cmds:
+      - go test ./... -coverprofile=coverage.out
+      - go tool cover -func=coverage.out | tail -1
+
+  # ── Recording ───────────────────────────────────────────────────────────
+
+  tapes:
+    desc: Record every tape (GIF + .ascii transcript)
+    cmds:
+      - |
+        for tape in {{.TAPE_DIR}}/*.tape; do
+          [ "$(basename "$tape")" = "_base.tape" ] && continue
+          echo "==> $tape"
+          docker run --rm -v "$PWD:/vhs" {{.VHS_IMAGE}} "$tape" || exit 1
+        done
+    sources:
+      - "{{.TAPE_DIR}}/**/*.tape"
+    generates:
+      - "docs/assets/*.gif"
+      - "testdata/tapes/*.ascii"
+
+  tapes-local:
+    desc: Record with a locally installed vhs (faster; may differ from CI)
+    cmds:
+      - |
+        for tape in {{.TAPE_DIR}}/*.tape; do
+          [ "$(basename "$tape")" = "_base.tape" ] && continue
+          echo "==> $tape"
+          vhs "$tape" || exit 1
+        done
+
+  check-tapes:
+    desc: Fail if the manifest names a tape that does not exist
+    cmds:
+      - |
+        status=0
+        implemented=$(awk '/^## Implemented/{f=1;next} /^## /{f=0} f' {{.TAPE_DIR}}/manifest.md)
+        for tape in $(echo "$implemented" | grep -o '`[a-z0-9-]*\.tape`' | tr -d '`' | sort -u); do
+          if [ ! -f "{{.TAPE_DIR}}/$tape" ]; then
+            echo "manifest names a missing tape: $tape"
+            status=1
+          fi
+        done
+        exit $status
+
+  # ── Housekeeping ────────────────────────────────────────────────────────
+
+  clean:
+    desc: Remove build and test artefacts
+    cmds:
+      - rm -f coverage.out
+      - rm -rf testdata/failures

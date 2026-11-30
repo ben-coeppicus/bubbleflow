@@ -182,9 +182,9 @@ changed.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | A single documented command shall regenerate every GIF and transcript. |
+| **Statement** | A single documented command — `task tapes`, provided by the repository's `Taskfile.yaml` — shall regenerate every GIF and transcript. |
 | **Rationale** | If regenerating is tedious, transcripts go stale and the regression signal decays to zero. |
-| **Acceptance** | `make tapes` (or an equivalent) regenerates everything. |
+| **Acceptance** | `task tapes` regenerates everything. |
 | **Edge cases** | The command must fail loudly if `vhs`, `ttyd` or `ffmpeg` is missing. |
 
 ### REQ-REC-024 — One runner, everywhere
@@ -194,8 +194,8 @@ changed.
 | **Level** | Must |
 | **Statement** | Tapes shall be recorded with the official VHS container image, both locally and in CI, so that a transcript produced by a developer and a transcript produced by CI are byte-identical. |
 | **Rationale** | If the two environments use different `vhs`, `ttyd` or `ffmpeg` versions, transcripts can differ and the regression check fails for environmental reasons — which is worse than having no regression check at all. |
-| **Acceptance** | `make tapes` uses `docker run … ghcr.io/charmbracelet/vhs`; CI calls the same target. A transcript committed from a local run matches CI's byte for byte. |
-| **Edge cases** | A `make tapes-local` escape hatch may use a `vhs` on the `PATH` for speed while iterating, but only container-produced transcripts may be committed. |
+| **Acceptance** | `task tapes` uses `docker run … ghcr.io/charmbracelet/vhs`; CI calls the same target. A transcript committed from a local run matches CI's byte for byte. |
+| **Edge cases** | A `task tapes-local` escape hatch may use a `vhs` on the `PATH` for speed while iterating, but only container-produced transcripts may be committed. |
 | **Notes** | `charmbracelet/vhs-action` is an acceptable alternative if the repository prefers to avoid Docker, provided it produces the same `.ascii` outputs. |
 
 ---

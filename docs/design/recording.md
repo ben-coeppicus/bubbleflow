@@ -179,11 +179,11 @@ Type@100ms "b"
 
 ## 5. Regenerating
 
-**The container is the canonical runner.** One `make tapes` command, whether you
+**The container is the canonical runner.** One `task tapes` command, whether you
 are on a laptop or in CI:
 
 ```sh
-make tapes
+task tapes
 ```
 
 It runs each tape inside the official VHS image, which pins `vhs`, `ttyd` and
@@ -198,52 +198,79 @@ The image is `ghcr.io/charmbracelet/vhs`:
 docker run --rm -v "$PWD:/vhs" ghcr.io/charmbracelet/vhs tapes/basic.tape
 ```
 
-### The Makefile
+### The Taskfile
 
-```makefile
-# The canonical way to record tapes. The container pins vhs, ttyd and ffmpeg,
-# so a local run and a CI run produce byte-identical transcripts.
-VHS_IMAGE   ?= ghcr.io/charmbracelet/vhs
-TAPE_DIR    ?= tapes
-TAPE_RUNNER ?= docker
+We use [go-task](https://taskfile.dev) (`Taskfile.yaml`) rather than a Makefile:
+it has proper dependencies, better output, and cross-platform support without
+the shell portability caveats of `make`.
 
-.PHONY: tapes tapes-local check-tapes
+```yaml
+# Taskfile.yaml
+version: '3'
 
-tapes: ## Record every tape (GIF + .ascii transcript)
-	@for tape in $(TAPE_DIR)/*.tape; do \
-		[ "$$(basename "$$tape")" = "_base.tape" ] && continue; \
-		echo "==> $$tape"; \
-		$(TAPE_RUNNER) run --rm -v "$(PWD):/vhs" $(VHS_IMAGE) "$$tape" || exit 1; \
-	done
+vars:
+  VHS_IMAGE: ghcr.io/charmbracelet/vhs
+  TAPE_DIR: tapes
 
-tapes-local: ## Record with a locally installed vhs (faster; may differ from CI)
-	TAPE_RUNNER=local $(MAKE) tapes
+tasks:
+  tapes:
+    desc: Record every tape (GIF + .ascii transcript)
+    cmds:
+      - |
+        for tape in {{.TAPE_DIR}}/*.tape; do
+          [ "$(basename "$tape")" = "_base.tape" ] && continue
+          echo "==> $tape"
+          docker run --rm -v "$PWD:/vhs" {{.VHS_IMAGE}} "$tape" || exit 1
+        done
+    sources:
+      - "{{.TAPE_DIR}}/**/*.tape"
+    generates:
+      - "docs/assets/*.gif"
+      - "testdata/tapes/*.ascii"
 
-check-tapes: ## Fail if the manifest names a tape that does not exist
-	@status=0; \
-	for tape in $$(grep -o '`[a-z0-9-]*\.tape`' $(TAPE_DIR)/manifest.md | tr -d '`' | sort -u); do \
-		if [ ! -f "$(TAPE_DIR)/$$tape" ]; then \
-			echo "manifest names a missing tape: $$tape"; status=1; \
-		fi; \
-	done; \
-	exit $$status
+  tapes-local:
+    desc: Record with a locally installed vhs (faster; may differ from CI)
+    cmds:
+      - |
+        for tape in {{.TAPE_DIR}}/*.tape; do
+          [ "$(basename "$tape")" = "_base.tape" ] && continue
+          echo "==> $tape"
+          vhs "$tape" || exit 1
+        done
+
+  check-tapes:
+    desc: Fail if the manifest names a tape that does not exist
+    cmds:
+      - |
+        status=0
+        implemented=$(awk '/^## Implemented/{f=1;next} /^## /{f=0} f' {{.TAPE_DIR}}/manifest.md)
+        for tape in $(echo "$implemented" | grep -o '`[a-z0-9-]*\.tape`' | tr -d '`' | sort -u); do
+          if [ ! -f "{{.TAPE_DIR}}/$tape" ]; then
+            echo "manifest names a missing tape: $tape"
+            status=1
+          fi
+        done
+        exit $status
 ```
 
-`check-tapes` reads the tape names straight out of `manifest.md`, so the
-manifest stays the single source of truth and cannot drift from the filesystem.
+`check-tapes` reads the tape names straight out of the **Implemented** section of
+`manifest.md`, so the manifest stays the single source of truth and cannot drift
+from the filesystem. The **Planned** section is the checklist for features that
+do not exist yet; a row moves up to *Implemented* when its tape lands, and CI
+holds you to it from then on.
 
 ### The local escape hatch
 
-`tapes-local` uses a `vhs` on your `PATH` — faster, since there is no container
-to start, and useful while iterating on a single tape. But a transcript
-regenerated this way may differ from CI's. **Only `make tapes` (the container)
-may be used to produce a transcript that is committed.**
+`task tapes-local` uses a `vhs` on your `PATH` — faster, since there is no
+container to start, and useful while iterating on a single tape. But a
+transcript regenerated this way may differ from CI's. **Only `task tapes` (the
+container) may be used to produce a transcript that is committed.**
 
 ```sh
 brew install vhs ttyd ffmpeg   # only for tapes-local
 ```
 
-The target must fail loudly if the runner is missing, rather than producing a
+The task must fail loudly if the runner is missing, rather than producing a
 half-updated `docs/assets/`.
 
 ---
@@ -322,7 +349,7 @@ useful when you can also see *which cell* changed.
 
 ## 7. CI
 
-CI uses **the same container as `make tapes`** — one runner, one set of pinned
+CI uses **the same container as `task tapes`** — one runner, one set of pinned
 tools, identical output on a laptop and on a runner.
 
 ```yaml
@@ -337,12 +364,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: '1.27' }
+      - uses: arduino/setup-task@v2
+        with: { version: 3.x }
 
       - name: Check every feature has a tape
-        run: make check-tapes
+        run: task check-tapes
 
       - name: Record tapes
-        run: make tapes
+        run: task tapes
 
       - name: Diff transcripts
         run: |
@@ -354,7 +383,7 @@ jobs:
 
 Two checks:
 
-1. **Coverage** — `make check-tapes` fails if the manifest names a tape that does
+1. **Coverage** — `task check-tapes` fails if the manifest names a tape that does
    not exist (REQ-REC-010).
 2. **Regression** — the transcripts are regenerated and diffed; a difference
    fails the build with the diff attached (REQ-REC-021).

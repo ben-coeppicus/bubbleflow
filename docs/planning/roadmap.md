@@ -35,7 +35,7 @@ yet.
       confirmed, no open questions.
 - [x] Naming conventions and the full public API surface fixed (ADR-0012).
 - [ ] Set up the recording pipeline: `tapes/_base.tape`, `tapes/manifest.md`,
-      the `make tapes` and `make check-tapes` targets, and the CI workflow.
+      the `task tapes` and `task check-tapes` targets, and the CI workflow.
 - [ ] Choose the module path and repository layout.
 
 **Exit criteria:** every "Must" question in `09` is answered and the docs are marked
