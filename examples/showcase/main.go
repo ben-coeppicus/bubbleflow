@@ -25,10 +25,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/bencoeppicus/bubbleflow/core"
-	"github.com/bencoeppicus/bubbleflow/panels"
-	"github.com/bencoeppicus/bubbleflow/render"
-	flowtea "github.com/bencoeppicus/bubbleflow/tea"
+	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/panels"
+	"github.com/ben-coeppicus/bubbleflow/render"
+	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 // scene is one demonstration: a graph, some options, and the word a tape

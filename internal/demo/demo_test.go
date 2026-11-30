@@ -3,7 +3,7 @@ package demo_test
 import (
 	"testing"
 
-	"github.com/bencoeppicus/bubbleflow/internal/demo"
+	"github.com/ben-coeppicus/bubbleflow/internal/demo"
 )
 
 func TestGraphIsWellFormed(t *testing.T) {

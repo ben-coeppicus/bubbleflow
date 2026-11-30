@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // doubleClickWindow is how long two clicks may be apart and still count as a

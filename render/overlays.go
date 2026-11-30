@@ -4,7 +4,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // overlays.go — the things drawn on top of the graph.

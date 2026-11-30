@@ -15,9 +15,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/bencoeppicus/bubbleflow/core"
-	"github.com/bencoeppicus/bubbleflow/render"
-	flowtea "github.com/bencoeppicus/bubbleflow/tea"
+	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/render"
+	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 func main() {

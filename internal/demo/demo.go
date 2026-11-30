@@ -12,7 +12,7 @@ package demo
 import (
 	"fmt"
 
-	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // Graph returns the demo pipeline.

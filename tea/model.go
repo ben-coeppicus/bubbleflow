@@ -19,9 +19,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/bencoeppicus/bubbleflow/core"
-	stdpanels "github.com/bencoeppicus/bubbleflow/panels"
-	"github.com/bencoeppicus/bubbleflow/render"
+	"github.com/ben-coeppicus/bubbleflow/core"
+	stdpanels "github.com/ben-coeppicus/bubbleflow/panels"
+	"github.com/ben-coeppicus/bubbleflow/render"
 )
 
 // Options configures the adapter.

@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // Panel is a block of content placed on the canvas.

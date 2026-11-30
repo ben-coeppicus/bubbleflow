@@ -20,7 +20,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/bencoeppicus/bubbleflow/internal/transcript"
+	"github.com/ben-coeppicus/bubbleflow/internal/transcript"
 )
 
 func main() {

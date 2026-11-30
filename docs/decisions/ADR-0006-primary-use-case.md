@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-30
-- **Deciders:** bencoeppicus
+- **Deciders:** ben-coeppicus
 
 ## Context
 

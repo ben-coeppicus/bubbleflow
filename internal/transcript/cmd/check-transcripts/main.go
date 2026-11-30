@@ -13,7 +13,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/bencoeppicus/bubbleflow/internal/transcript"
+	"github.com/ben-coeppicus/bubbleflow/internal/transcript"
 )
 
 func main() {

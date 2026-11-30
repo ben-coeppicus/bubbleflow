@@ -3,8 +3,8 @@ package tea
 import (
 	"testing"
 
-	"github.com/bencoeppicus/bubbleflow/core"
-	"github.com/bencoeppicus/bubbleflow/render"
+	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/render"
 )
 
 // newModelWithEdge returns a model over a graph of two nodes and one edge.

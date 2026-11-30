@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-30
-- **Deciders:** bencoeppicus
+- **Deciders:** ben-coeppicus
 
 ## Context
 
@@ -21,10 +21,10 @@ backend or a text dump).
 
 Three packages:
 
-- `github.com/bencoeppicus/bubbleflow/core` — model, store, geometry, interaction
+- `github.com/ben-coeppicus/bubbleflow/core` — model, store, geometry, interaction
   state machine. **No dependency on Bubble Tea.**
-- `github.com/bencoeppicus/bubbleflow/render` — cell canvas, rasterisers, themes.
-- `github.com/bencoeppicus/bubbleflow/tea` — the Bubble Tea adapter.
+- `github.com/ben-coeppicus/bubbleflow/render` — cell canvas, rasterisers, themes.
+- `github.com/ben-coeppicus/bubbleflow/tea` — the Bubble Tea adapter.
 
 `core` **may** depend on `lipgloss/v2` (see ADR-0003) but not on `bubbletea/v2`.
 `render` may depend on `core`. `tea` depends on both.

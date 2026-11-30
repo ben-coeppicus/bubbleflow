@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/bencoeppicus/bubbleflow/internal/hostkey"
+	"github.com/ben-coeppicus/bubbleflow/internal/hostkey"
 )
 
 func TestPEMCreatesAKeyInTheSSHDirectory(t *testing.T) {

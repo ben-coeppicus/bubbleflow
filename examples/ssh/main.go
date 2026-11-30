@@ -28,10 +28,10 @@ import (
 	"charm.land/wish/v2"
 	wishbubbletea "charm.land/wish/v2/bubbletea"
 
-	"github.com/bencoeppicus/bubbleflow/core"
-	"github.com/bencoeppicus/bubbleflow/internal/hostkey"
-	"github.com/bencoeppicus/bubbleflow/render"
-	flowtea "github.com/bencoeppicus/bubbleflow/tea"
+	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/internal/hostkey"
+	"github.com/ben-coeppicus/bubbleflow/render"
+	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 // banner is shown before the editor starts.

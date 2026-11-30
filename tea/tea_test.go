@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bencoeppicus/bubbleflow/internal/testutil"
+	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 )
 
 // buildExample compiles an example into a temporary binary.

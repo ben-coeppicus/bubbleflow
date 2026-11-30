@@ -12,9 +12,9 @@
 ## 1. Package layout
 
 ```
-github.com/bencoeppicus/bubbleflow/core    — model + engine, no Bubble Tea
-github.com/bencoeppicus/bubbleflow/render  — cell-buffer rasteriser
-github.com/bencoeppicus/bubbleflow/tea     — Bubble Tea adapter
+github.com/ben-coeppicus/bubbleflow/core    — model + engine, no Bubble Tea
+github.com/ben-coeppicus/bubbleflow/render  — cell-buffer rasteriser
+github.com/ben-coeppicus/bubbleflow/tea     — Bubble Tea adapter
 ```
 
 See ADR-0001 for the rationale.
@@ -559,9 +559,9 @@ package main
 
 import (
     tea "charm.land/bubbletea/v2"
-    "github.com/bencoeppicus/bubbleflow/core"
-    "github.com/bencoeppicus/bubbleflow/render"
-    flowtea "github.com/bencoeppicus/bubbleflow/tea"
+    "github.com/ben-coeppicus/bubbleflow/core"
+    "github.com/ben-coeppicus/bubbleflow/render"
+    flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 type model struct {

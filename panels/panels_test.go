@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 func snapshotWith(t *testing.T, nodes []core.Node, focused string) core.Snapshot {

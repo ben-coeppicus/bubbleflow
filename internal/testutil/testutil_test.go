@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bencoeppicus/bubbleflow/internal/testutil"
+	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 )
 
 func TestRequireGolden(t *testing.T) {

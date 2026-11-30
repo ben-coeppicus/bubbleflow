@@ -5,9 +5,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/bencoeppicus/bubbleflow/core"
-	"github.com/bencoeppicus/bubbleflow/internal/flowfile"
-	"github.com/bencoeppicus/bubbleflow/render"
+	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/internal/flowfile"
+	"github.com/ben-coeppicus/bubbleflow/render"
 )
 
 // renderCommand renders a flow file to the terminal.

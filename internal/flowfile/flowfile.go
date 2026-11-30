@@ -32,7 +32,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // File is the on-disk representation of a graph.

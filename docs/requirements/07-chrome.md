@@ -159,7 +159,7 @@ element.
 | **Level** | Must |
 | **Statement** | The standard panels shall live in a `panels` package that depends on `core` and `render`, not inside `render`. |
 | **Rationale** | The panels are a distinct concern with their own tests; keeping them separate stops `render` from growing. |
-| **Acceptance** | `github.com/bencoeppicus/bubbleflow/panels` exports `NewHelpBar`, `NewInspector` and `NewPalette`. |
+| **Acceptance** | `github.com/ben-coeppicus/bubbleflow/panels` exports `NewHelpBar`, `NewInspector` and `NewPalette`. |
 | **Notes** | `render` must not import `panels` — the dependency runs one way. |
 
 ### REQ-CHROME-024 — The help bar is generated from the key map

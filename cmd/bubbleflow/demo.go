@@ -6,9 +6,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/spf13/cobra"
 
-	"github.com/bencoeppicus/bubbleflow/internal/demo"
-	"github.com/bencoeppicus/bubbleflow/render"
-	flowtea "github.com/bencoeppicus/bubbleflow/tea"
+	"github.com/ben-coeppicus/bubbleflow/internal/demo"
+	"github.com/ben-coeppicus/bubbleflow/render"
+	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 // demoCommand runs the built-in demo editor.

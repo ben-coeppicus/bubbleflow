@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bencoeppicus/bubbleflow/core"
-	"github.com/bencoeppicus/bubbleflow/internal/flowfile"
+	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/internal/flowfile"
 )
 
 func TestParseReadsANodeAndAnEdge(t *testing.T) {

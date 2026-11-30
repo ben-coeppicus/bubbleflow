@@ -15,7 +15,7 @@
 ## 2. Module layout
 
 ```
-github.com/bencoeppicus/bubbleflow
+github.com/ben-coeppicus/bubbleflow
 ├── core/                        # engine: model, geometry, interaction state machine
 │   ├── node.go                  # Node, NodeType, Handle, Dimensions
 │   ├── edge.go                  # Edge, Marker, EdgeType

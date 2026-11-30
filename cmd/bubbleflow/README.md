@@ -1,7 +1,7 @@
 # `bubbleflow` — the CLI
 
 ```sh
-go install github.com/bencoeppicus/bubbleflow/cmd/bubbleflow@latest
+go install github.com/ben-coeppicus/bubbleflow/cmd/bubbleflow@latest
 ```
 
 | Command | What it does |

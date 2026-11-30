@@ -8,7 +8,7 @@ modelled on [Svelte Flow](https://svelteflow.dev), built on the
 canvas rather than into a DOM.
 
 ```
-go get github.com/bencoeppicus/bubbleflow
+go get github.com/ben-coeppicus/bubbleflow
 ```
 
 ---
@@ -44,9 +44,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/bencoeppicus/bubbleflow/core"
-	"github.com/bencoeppicus/bubbleflow/render"
-	flowtea "github.com/bencoeppicus/bubbleflow/tea"
+	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/render"
+	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 func main() {
@@ -94,7 +94,7 @@ go run ./examples/headless     # the engine, with no terminal at all
 Or install the CLI:
 
 ```sh
-go install github.com/bencoeppicus/bubbleflow/cmd/bubbleflow@latest
+go install github.com/ben-coeppicus/bubbleflow/cmd/bubbleflow@latest
 bubbleflow demo
 bubbleflow serve --addr localhost:2323
 ```

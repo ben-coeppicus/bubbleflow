@@ -82,7 +82,7 @@ docs/
 | [0012](decisions/ADR-0012-drawing-into-cells.md) | Drawing into cells: Lip Gloss for boxes, Ultraviolet for glyphs |
 | [0013](decisions/ADR-0013-recording-and-visual-regression.md) | Recording and visual regression strategy |
 
-Module path: `github.com/bencoeppicus/bubbleflow`.
+Module path: `github.com/ben-coeppicus/bubbleflow`.
 
 ## Conventions
 

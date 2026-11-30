@@ -23,7 +23,7 @@ import (
 	"os"
 	"sort"
 
-	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // canvas is the size of the virtual terminal the viewport is computed for.

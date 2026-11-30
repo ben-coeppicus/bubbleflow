@@ -14,7 +14,7 @@ what it affects. They are ordered by how much they block progress.
 
 | # | Question | Decision | Recorded in |
 | --- | --- | --- | --- |
-| Q-01 | Module path | `github.com/bencoeppicus/bubbleflow` | `go.mod` |
+| Q-01 | Module path | `github.com/ben-coeppicus/bubbleflow` | `go.mod` |
 | Q-02 | Package decomposition | `core` / `render` / `tea` | ADR-0001 |
 | Q-03 | Lip Gloss in core | Yes — `core` imports `lipgloss/v2` | ADR-0003 |
 | Q-04 | State ownership | Uncontrolled store + fine-grained change stream | ADR-0002 |
@@ -153,7 +153,7 @@ been folded into the batches.
 
 | Date | Question | Decision | ADR |
 | --- | --- | --- | --- |
-| 2026-11-30 | Q-01 | Module path `github.com/bencoeppicus/bubbleflow` | — |
+| 2026-11-30 | Q-01 | Module path `github.com/ben-coeppicus/bubbleflow` | — |
 | 2026-11-30 | Q-02 | `core` / `render` / `tea` | ADR-0001 |
 | 2026-11-30 | Q-03 | `core` imports `lipgloss/v2` | ADR-0003 |
 | 2026-11-30 | Q-04 | Uncontrolled store + change stream | ADR-0002 |

@@ -567,7 +567,7 @@ converter for the properties we support.
 ## 22. Dependency plan
 
 ```
-github.com/bencoeppicus/bubbleflow
+github.com/ben-coeppicus/bubbleflow
 ├── charm.land/bubbletea/v2        (tea package)
 ├── charm.land/lipgloss/v2         (core + render packages)
 ├── charm.land/ultraviolet         (render package — cells, borders, layout)

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // storeWith builds a store with a single edge between two nodes.
