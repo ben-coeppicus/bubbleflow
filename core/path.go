@@ -2,17 +2,50 @@ package core
 
 import "math"
 
-// Default geometry parameters, matching xyflow's defaults.
+// Default geometry parameters.
+//
+// The constants mirror xyflow's defaults, except where xyflow measures in
+// SVG units and we measure in cells. A cell is roughly a twentieth of an
+// xyflow node, so xyflow's pixel-scale values are scaled down to match: an
+// offset of 20 cells would push the bend a whole node-width away from the
+// handle, and a corner radius of 5 cells would be a long diagonal staircase
+// rather than a corner.
 const (
 	// DefaultCurvature is the bezier curvature.
 	DefaultCurvature = 0.25
-	// DefaultBorderRadius is the corner radius of a smooth step edge.
-	DefaultBorderRadius = 5
-	// DefaultOffset is the gap between a handle and the edge's first bend.
-	DefaultOffset = 20
+	// DefaultBorderRadius is the corner radius of a smooth step edge, in
+	// cells. One cell is the smallest radius that still reads as a corner.
+	DefaultBorderRadius = 1
+	// DefaultOffset is the gap between a handle and the edge's first bend,
+	// in cells.
+	DefaultOffset = 2
 	// DefaultStepPosition is where the bend occurs along the path: 0 at the
 	// source, 1 at the target, 0.5 at the midpoint.
 	DefaultStepPosition = 0.5
+)
+
+// The built-in edge types.
+//
+// An edge's Type selects the geometry it is drawn with. The empty type and
+// "default" both mean the built-in default renderer, which draws an
+// orthogonal edge with sharp ninety-degree corners.
+const (
+	// EdgeTypeDefault is the built-in default: orthogonal routing with
+	// sharp ninety-degree corners.
+	EdgeTypeDefault = "default"
+
+	// EdgeTypeBezier is a cubic bezier curve.
+	EdgeTypeBezier = "bezier"
+
+	// EdgeTypeStraight is a straight line.
+	EdgeTypeStraight = "straight"
+
+	// EdgeTypeStep is orthogonal routing with sharp ninety-degree corners.
+	// It is the same geometry as the default.
+	EdgeTypeStep = "step"
+
+	// EdgeTypeSmoothStep is orthogonal routing with rounded corners.
+	EdgeTypeSmoothStep = "smoothstep"
 )
 
 // PathParams describes the endpoints of an edge.
@@ -77,6 +110,31 @@ type Path struct {
 // EdgeCenter returns the point at the middle of the path, which is where a
 // label belongs.
 func EdgeCenter(p Path) Point { return p.LabelPos }
+
+// EdgePath returns the path of an edge of the given type.
+//
+// The built-in types are the ones named by the [EdgeType…] constants. The
+// empty type, "default" and any unregistered type all mean the built-in
+// default, which is orthogonal routing with sharp ninety-degree corners.
+//
+// The renderer and the hit-tester both go through this function, so the path
+// that is drawn is always the path that is hit-tested.
+func EdgePath(edgeType string, p PathParams) Path {
+	switch edgeType {
+	case EdgeTypeBezier:
+		return BezierPath(p)
+	case EdgeTypeStraight:
+		return StraightPath(p)
+	case EdgeTypeSmoothStep:
+		return SmoothStepPath(p)
+	case EdgeTypeStep:
+		return StepPath(p)
+	default:
+		// The empty type, "default" and any unregistered type all mean
+		// the built-in default.
+		return StepPath(p)
+	}
+}
 
 // BezierPath returns the path of a cubic bezier edge.
 //

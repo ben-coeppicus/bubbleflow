@@ -151,7 +151,7 @@ type Handle struct {
 
 type Edge struct {
     ID     string
-    Type   string  // "" == default (bezier)
+    Type   string  // "" == default (orthogonal)
     Source, Target string
     SourceHandleID, TargetHandleID *string
     Label   string
@@ -473,9 +473,9 @@ the library.
   iterates only over visible items.
 - **Edge path caching** — cache the computed polyline per edge keyed by
   (source/target/handles/viewport) so panning does not re-sample curves.
-- **Rasterisation fast path** — straight-line and orthogonal (step/smoothstep)
-  edges rasterise with integer Bresenham-like walks; bezier edges are sampled once
-  into a polyline and then walked.
+- **Rasterisation fast path** — straight-line and orthogonal edges rasterise with
+  integer Bresenham-like walks; bezier edges are sampled once into a polyline and
+  then walked.
 - **Incremental frames** — v1 renders the full canvas each frame; a
   dirty-region renderer is a v1.1 goal.
 

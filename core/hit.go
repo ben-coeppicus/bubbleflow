@@ -256,16 +256,7 @@ func (s *Store) edgePathLocked(edge Edge) (Path, bool) {
 		TargetPosition: sourcePoint2Position(*target, edge.TargetHandleID, HandleTarget),
 	}
 
-	switch edge.Type {
-	case "straight":
-		return StraightPath(params), true
-	case "step":
-		return StepPath(params), true
-	case "smoothstep":
-		return SmoothStepPath(params), true
-	default:
-		return BezierPath(params), true
-	}
+	return EdgePath(edge.Type, params), true
 }
 
 // handlePointLocked returns the flow-space position of a node's handle.

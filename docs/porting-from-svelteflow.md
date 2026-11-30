@@ -195,6 +195,26 @@ priority order: z-index first, then insertion order.
 occlusion (an edge passes beneath a node), cheap culling, and golden files
 that are exact rather than approximate.
 
+### Edges are routed orthogonally by default
+
+Svelte Flow's default edge is a bezier. Ours is not: the default is the
+orthogonal route, with sharp ninety-degree corners.
+
+A terminal is a grid of cells, and a curve cannot be drawn on a grid. A bezier
+rasterised into cells becomes a staircase of `╲` and `╱` glyphs, which reads as
+a zig-zag rather than a line. An orthogonal route is made of the same
+box-drawing characters the grid is built from, and its corners join seamlessly.
+
+If you want the Svelte Flow look, name the type:
+
+```go
+edge := core.NewEdge("a-b", "a", "b")
+edge.WithType("bezier")
+```
+
+The built-in types are `""`/`"default"` (orthogonal), `"straight"`,
+`"smoothstep"` and `"bezier"`.
+
 ## The equivalents you will look for
 
 | Svelte Flow | bubbleflow |

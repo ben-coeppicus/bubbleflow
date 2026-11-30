@@ -49,8 +49,8 @@ yet.
 - `Store` with node/edge CRUD, selection, focus, viewport accessors.
 - Geometry: `Project`/`Unproject`, `GetNodesBounds`, `GetViewportForBounds`,
   `GetIncomers`/`GetOutgoers`/`GetConnectedEdges`, `AddEdge`.
-- Edge path maths ported from `@xyflow/system`: bezier, straight, step, smoothstep —
-  in `core/path.go`.
+- Edge path maths ported from `@xyflow/system`: orthogonal (the default),
+  straight, smoothstep, bezier — in `core/path.go`.
 - Change model: `Change`, `ChangeSet`, `OnChange`, explicit `Batch`,
   unsubscribe functions.
 - Options, `KeyMap`, `EventHandlers`, pointer and key event types.

@@ -62,6 +62,53 @@ func TestRenderEdgeTypes(t *testing.T) {
 	}
 }
 
+// TestRenderDefaultEdgeIsOrthogonal checks that an edge with no type is drawn
+// as straight runs joined by ninety-degree corners, with no diagonal glyph
+// anywhere on the path.
+func TestRenderDefaultEdgeIsOrthogonal(t *testing.T) {
+	store, err := core.NewStore(core.DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.SetSize(60, 20)
+
+	// The target is above and to the right of the source, so the path has to
+	// turn at least once.
+	build := core.NewNode("build", core.Point{X: 2, Y: 10}, "Build")
+	build.WithSize(12, 3)
+
+	deploy := core.NewNode("deploy", core.Point{X: 30, Y: 2}, "Deploy")
+	deploy.WithSize(12, 3)
+
+	if err := store.SetNodes([]core.Node{build, deploy}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetEdges([]core.Edge{core.NewEdge("e", "build", "deploy")}); err != nil {
+		t.Fatal(err)
+	}
+
+	r := New(Options{})
+	frame := r.Render(store.Snapshot(), 60, 20)
+
+	for _, diagonal := range []rune{'╲', '╱'} {
+		if strings.ContainsRune(frame.String(), diagonal) {
+			t.Errorf("the default edge drew a %q:\n%s", diagonal, frame.String())
+		}
+	}
+
+	// A corner glyph is the proof that the path turned.
+	corner := false
+	for _, r := range frame.String() {
+		if r == '┌' || r == '┐' || r == '└' || r == '┘' {
+			corner = true
+			break
+		}
+	}
+	if !corner {
+		t.Errorf("the default edge did not turn:\n%s", frame.String())
+	}
+}
+
 func TestRenderSelected(t *testing.T) {
 	store := buildStore(t, 60, 12)
 	store.SetSelection([]string{"build"}, nil)

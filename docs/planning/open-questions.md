@@ -58,6 +58,7 @@ what it affects. They are ordered by how much they block progress.
 | Q-56 | Panel override | Same position replaces | REQ-CHROME-023 |
 | Q-57 | Background default | Off | REQ-CHROME-004 |
 | Q-58 | Edge routing | Simple orthogonal, like Svelte Flow | `core/path.go` |
+| — | Default edge type | Orthogonal, not bezier: a grid cannot draw a curve | REQ-RENDER-031a |
 | Q-59 | `Options` shape | Nested sub-structs | ADR-0011 |
 | Q-60 | Renderer input | Immutable `core.Snapshot` | ADR-0011 |
 | Q-61 | CLI | `demo`, `render`, `serve` | ADR-0011 |

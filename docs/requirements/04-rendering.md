@@ -205,7 +205,7 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | Each edge's geometry shall be computed in flow space by the path package (bezier, straight, step or smoothstep), then transformed to screen space and sampled into a polyline of cell positions. |
+| **Statement** | Each edge's geometry shall be computed in flow space by the path package (orthogonal, straight, smoothstep or bezier), then transformed to screen space and sampled into a polyline of cell positions. |
 | **Rationale** | Svelte Flow computes SVG path data; we compute the same curves and rasterise them. Same maths ⇒ the same shapes. |
 | **Acceptance** | The rendered polyline passes through the source handle's screen position and the target handle's screen position. |
 | **Edge cases** | A degenerate edge (source == target) produces an empty or single-point polyline and is skipped. |
@@ -218,7 +218,18 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | **Statement** | Each cell of a rasterised edge shall be drawn with the box-drawing glyph that matches the local direction of travel. |
 | **Rationale** | Box-drawing glyphs join seamlessly and read as a continuous line. |
 | **Acceptance** | A horizontal run draws `─`, a vertical run `│`, a corner `┌`/`┐`/`└`/`┘`, a tee `├`/`┤`/`┬`/`┴`, and a crossing `┼`. |
-| **Edge cases** | A diagonal segment draws `╲` or `╱` when the direction is close to 45°. |
+| **Edge cases** | A diagonal segment draws `╲` or `╱` when the direction is close to 45°. The default routing never produces one — see REQ-RENDER-031a. |
+
+### REQ-RENDER-031a — The default edge routing is orthogonal
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | An edge with no type, or the type `"default"`, shall be routed orthogonally: the path shall consist of horizontal and vertical segments joined by ninety-degree corners, with no diagonal segment. |
+| **Rationale** | A terminal is a grid of cells, and a curve cannot be drawn on a grid. A bezier rasterised into cells becomes a staircase of `╲` and `╱` glyphs, which reads as a zig-zag rather than a line. An orthogonal route is drawn with the box-drawing glyphs the grid is made of, and joins seamlessly. |
+| **Acceptance** | An edge from a source on a node's right to a target on another node's left is drawn as a horizontal run, one or more vertical runs, and a horizontal run into the target, joined by `┌`, `┐`, `└` and `┘` corners. No cell on the path holds a `╲` or `╱` glyph. |
+| **Edge cases** | A bezier is still available by naming the type `"bezier"`, and is the only built-in type that draws diagonals. The `"smoothstep"` type draws one diagonal glyph per rounded corner. |
+| **Notes** | This is the one place where we deliberately diverge from Svelte Flow, whose default is a bezier. See REQ-MODEL-031. |
 
 ### REQ-RENDER-032 — Joints
 
@@ -493,6 +504,7 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | REQ-RENDER-010…013 | SVG layer order, `zIndexMode` |
 | REQ-RENDER-020…027 | `<DefaultNode/>`, `<InputNode/>`, `<OutputNode/>`, `<GroupNode/>`, `nodeTypes`, `elevateNodesOnSelect` |
 | REQ-RENDER-030…034 | `<BaseEdge/>`, `<BezierEdge/>`, `<StepEdge/>`, `<SmoothStepEdge/>`, `<StraightEdge/>`, `edgeTypes` |
+| REQ-RENDER-031a | (new — the default is `<StepEdge/>`, not `<BezierEdge/>`) |
 | REQ-RENDER-035 | `Edge.class`, `Edge.style` |
 | REQ-RENDER-036 | `markerStart`, `markerEnd`, `MarkerType` |
 | REQ-RENDER-037 | `<EdgeLabel/>`, `Edge.label` |
@@ -520,6 +532,9 @@ Confirmed 2026-11-30.
 | `OnlyRenderVisibleElements` default | `true` | Inverted relative to Svelte Flow; culling is close to free. |
 | `AlwaysShowHandles` default | `false` | Handles appear on hover/selection/focus. |
 | `Options.GlyphSet` default | `GlyphSetUnicode` | Nerd Font is opt-in (not runtime-detectable); ASCII is the fallback. |
+| Default edge routing | orthogonal, sharp 90° corners | Inverted relative to Svelte Flow, whose default is a bezier; a grid cannot draw a curve. |
+| Default edge offset | 2 cells | xyflow's 20 is in SVG units, where a node is far wider than it is here. |
+| Default corner radius | 1 cell | The smallest radius that still reads as a corner. |
 | Corner glyphs | `╭╮╰╯` for default/input/output, `┌┐└┘` for group | |
 | Handle glyphs | `●` source, `○` target, `◉` hovered, `×` invalid | |
 | Marker glyphs | `>` / `▶` / `○` / `□` / `◆` | |
@@ -539,3 +554,4 @@ Q-23, Q-26, Q-54).
 | v0.1 | 2026-11-30 | Initial batch. Answers incorporated: box-drawing default with optional Braille; conflicts resolved by z-index then insertion order; handles visible only when relevant. |
 | v0.3 | 2026-11-30 | Defaults confirmed. Three glyph sets added (REQ-RENDER-044/045), with Nerd Font opt-in. |
 | v0.4 | 2026-11-30 | Markers, animated edges and toolbars implemented. The arrow vocabulary, the label background and the toolbar anchoring are recorded as notes. |
+| v0.5 | 2026-11-30 | The default edge routing is now orthogonal with sharp ninety-degree corners, rather than a bezier (REQ-RENDER-031a). The edge offset and corner radius are scaled to cells. |

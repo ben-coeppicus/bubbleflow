@@ -142,6 +142,7 @@ func TestSmoothStepRoundsTheCorners(t *testing.T) {
 		TargetX:        150,
 		TargetY:        100,
 		TargetPosition: PositionLeft,
+		BorderRadius:   5,
 	}
 
 	got := SmoothStepPath(p)
@@ -162,6 +163,113 @@ func TestSmoothStepRoundsTheCorners(t *testing.T) {
 	}
 	for i, w := range want {
 		approxPoint(t, got.Points[i], w.X, w.Y, "point")
+	}
+}
+
+// The default corner radius is measured in cells, so it is small: one cell
+// is the smallest radius that still reads as a corner.
+func TestSmoothStepDefaultRadiusIsOneCell(t *testing.T) {
+	p := PathParams{
+		SourceX:        0,
+		SourceY:        20,
+		SourcePosition: PositionRight,
+		TargetX:        150,
+		TargetY:        100,
+		TargetPosition: PositionLeft,
+	}
+
+	got := SmoothStepPath(p)
+
+	want := []Point{
+		{X: 0, Y: 20},
+		{X: 74, Y: 20},
+		{X: 75, Y: 21},
+		{X: 75, Y: 99},
+		{X: 76, Y: 100},
+		{X: 150, Y: 100},
+	}
+
+	if len(got.Points) != len(want) {
+		t.Fatalf("expected %d points, got %d: %v", len(want), len(got.Points), got.Points)
+	}
+	for i, w := range want {
+		approxPoint(t, got.Points[i], w.X, w.Y, "point")
+	}
+}
+
+// The default offset is the gap between a handle and the edge's first bend.
+// It is measured in cells, so it is small: xyflow's 20 is in SVG units,
+// where a node is far wider than it is here.
+//
+// The offset only shows itself when the two handles are on the same row. The
+// path is then a straight line, and the gap points are dropped — unless the
+// gap is wide enough to make the path double back on itself.
+func TestStepDefaultOffsetIsTwoCells(t *testing.T) {
+	p := PathParams{
+		SourceX:        20,
+		SourceY:        7,
+		SourcePosition: PositionRight,
+		TargetX:        56,
+		TargetY:        7,
+		TargetPosition: PositionLeft,
+	}
+
+	got := StepPath(p)
+
+	want := []Point{
+		{X: 20, Y: 7},
+		{X: 56, Y: 7},
+	}
+
+	if len(got.Points) != len(want) {
+		t.Fatalf("expected %d points, got %d: %v", len(want), len(got.Points), got.Points)
+	}
+	for i, w := range want {
+		approxPoint(t, got.Points[i], w.X, w.Y, "point")
+	}
+
+	// A wider offset pushes the gap past the target, and the path doubles
+	// back on itself. That is the reason the default is small.
+	wide := p
+	wide.Offset = 20
+	if len(StepPath(wide).Points) <= len(got.Points) {
+		t.Errorf("a wider offset did not change the path: %v", StepPath(wide).Points)
+	}
+}
+
+// The default edge type is orthogonal with sharp corners, and the bezier is
+// still available by name.
+func TestEdgePathTypes(t *testing.T) {
+	p := PathParams{
+		SourceX:        0,
+		SourceY:        20,
+		SourcePosition: PositionRight,
+		TargetX:        150,
+		TargetY:        100,
+		TargetPosition: PositionLeft,
+	}
+
+	step := StepPath(p)
+
+	for _, edgeType := range []string{"", "default", "step", "an-unregistered-type"} {
+		got := EdgePath(edgeType, p)
+		if len(got.Points) != len(step.Points) {
+			t.Errorf("type %q has %d points, want %d", edgeType, len(got.Points), len(step.Points))
+			continue
+		}
+		for i, w := range step.Points {
+			approxPoint(t, got.Points[i], w.X, w.Y, "point")
+		}
+	}
+
+	bezier := EdgePath("bezier", p)
+	if len(bezier.Points) == len(step.Points) {
+		t.Error("the bezier path should not be the same as the step path")
+	}
+
+	straight := EdgePath("straight", p)
+	if len(straight.Points) != 2 {
+		t.Errorf("the straight path has %d points, want 2", len(straight.Points))
 	}
 }
 

@@ -416,7 +416,7 @@ type Params struct {
     TargetX, TargetY float64
     SourcePosition, TargetPosition core.Position
     Curvature float64     // bezier
-    BorderRadius float64  // step / smoothstep
+    BorderRadius float64  // smoothstep
     Offset float64        // step / smoothstep
 }
 
@@ -425,11 +425,26 @@ func Straight(p Params) Path
 func Step(p Params) Path
 func SmoothStep(p Params) Path
 
+func EdgePath(edgeType string, p Params) Path
+
 func EdgeCenter(p Path) Point
 ```
 
 These are direct ports of the xyflow algorithms so that edge shapes match
 Svelte Flow's exactly (before rasterisation).
+
+`EdgePath` dispatches an edge's `Type` to its geometry. The empty type and
+`"default"` both mean the built-in default: **orthogonal routing with sharp
+ninety-degree corners**. A terminal is a grid of cells, and a curve cannot be
+drawn on a grid — it comes out as a staircase of diagonal glyphs. The bezier is
+still available by naming the type `"bezier"`.
+
+The other built-in types are `"straight"`, `"smoothstep"` and `"bezier"`. An
+unregistered type falls back to the default.
+
+Two of xyflow's constants are measured in SVG units, where a node is much wider
+than it is here, so they are scaled down to cells: the edge `offset` is 2 cells
+rather than 20, and the `borderRadius` is 1 cell rather than 5.
 
 ---
 

@@ -277,11 +277,22 @@ func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot core.Snapsho
 //
 // Edges are drawn before the nodes, so a node covers the edges that pass
 // beneath it.
+//
+// The paths are drawn first and the labels afterwards. A label belongs to one
+// edge, but it may lie across another edge's path — and a label is text, so
+// the edge under it must not be drawn on top.
 func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
 	opts := snapshot.Options()
 	textThreshold := opts.Viewport.TextZoomThreshold
 	viewport := snapshot.Viewport()
 	_ = viewport
+
+	type labelledEdge struct {
+		edge     core.Edge
+		geometry edgeGeometry
+	}
+
+	var labelled []labelledEdge
 
 	for _, edge := range snapshot.Edges() {
 		if edge.Hidden {
@@ -320,7 +331,11 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
 		if edge.Label == "" || viewport.Zoom < textThreshold {
 			continue
 		}
-		r.drawEdgeLabel(canvas, edge, geometry)
+		labelled = append(labelled, labelledEdge{edge: edge, geometry: geometry})
+	}
+
+	for _, l := range labelled {
+		r.drawEdgeLabel(canvas, l.edge, l.geometry)
 	}
 }
 
@@ -422,16 +437,7 @@ func (r *Renderer) edgePath(snapshot core.Snapshot, edge core.Edge) (core.Path, 
 		TargetPosition: handleSide(target, edge.TargetHandleID, core.HandleTarget),
 	}
 
-	switch edge.Type {
-	case "straight":
-		return core.StraightPath(params), true
-	case "step":
-		return core.StepPath(params), true
-	case "smoothstep":
-		return core.SmoothStepPath(params), true
-	default:
-		return core.BezierPath(params), true
-	}
+	return core.EdgePath(edge.Type, params), true
 }
 
 // handlePoint returns the flow-space position of a node's handle.

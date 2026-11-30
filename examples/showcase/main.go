@@ -445,28 +445,40 @@ func panelsScene(opts core.Options) (*core.Store, error) {
 	)
 }
 
+// edgeTypesScene shows the built-in edge types.
+//
+// Each type gets its own row, so that they are seen side by side rather than
+// tangled in a fan of curves. The orthogonal edge is the default, so it
+// carries no type at all — which is how most edges in a real graph are drawn.
+// The other three are named.
 func edgeTypesScene(opts core.Options) (*core.Store, error) {
 	bezier := core.NewEdge("bezier", "a", "b")
-	bezier.WithType("bezier").WithLabel("Bezier")
+	bezier.WithType(core.EdgeTypeBezier).WithLabel("Bezier")
 
-	straight := core.NewEdge("straight", "a", "c")
-	straight.WithType("straight").WithLabel("Straight")
+	straight := core.NewEdge("straight", "c", "d")
+	straight.WithType(core.EdgeTypeStraight).WithLabel("Straight")
 
-	step := core.NewEdge("step", "a", "d")
-	step.WithType("step").WithLabel("Step")
+	orthogonal := core.NewEdge("orthogonal", "e", "f")
+	orthogonal.WithLabel("Orthogonal")
 
-	smooth := core.NewEdge("smoothstep", "a", "e")
-	smooth.WithType("smoothstep").WithLabel("Smoothstep")
+	smooth := core.NewEdge("smoothstep", "g", "h")
+	smooth.WithType(core.EdgeTypeSmoothStep).WithLabel("Smoothstep")
 
 	return newStore(opts,
 		[]core.Node{
-			node("a", 4, 2, "From", "service"),
-			node("b", 46, 0, "Bezier", "service"),
-			node("c", 46, 6, "Straight", "service"),
-			node("d", 46, 12, "Step", "service"),
-			node("e", 46, 18, "Smoothstep", "service"),
+			node("a", 4, 0, "From", "service"),
+			node("b", 56, 4, "Bezier", "service"),
+
+			node("c", 4, 10, "From", "service"),
+			node("d", 56, 14, "Straight", "service"),
+
+			node("e", 4, 20, "From", "service"),
+			node("f", 56, 24, "Orthogonal", "service"),
+
+			node("g", 4, 30, "From", "service"),
+			node("h", 56, 34, "Smoothstep", "service"),
 		},
-		[]core.Edge{bezier, straight, step, smooth},
+		[]core.Edge{bezier, straight, orthogonal, smooth},
 	)
 }
 

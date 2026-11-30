@@ -141,7 +141,9 @@ type Edge struct {
 	ID string
 
 	// Type selects the renderer used to draw the edge. The empty string and
-	// "default" both mean the built-in bezier renderer.
+	// "default" both mean the built-in default renderer, which draws an
+	// orthogonal edge with sharp ninety-degree corners. The other built-in
+	// types are named by the [EdgeType…] constants.
 	Type string
 
 	// Source and Target name the nodes the edge connects.

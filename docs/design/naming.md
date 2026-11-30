@@ -280,7 +280,7 @@ type Handle struct {
 
 type Edge struct {
     ID     string
-    Type   string
+    Type   string   // registry key; "" == the default renderer
     Source string
     Target string
 
@@ -906,12 +906,32 @@ func BezierPath(p PathParams) Path
 func StraightPath(p PathParams) Path
 func StepPath(p PathParams) Path
 func SmoothStepPath(p PathParams) Path
+func EdgePath(edgeType string, p PathParams) Path
 func EdgeCenter(p Path) Point
 ```
 
 > **Note:** `StepPath` and `SmoothStepPath` produce the same underlying path;
 > they differ only in the corner radius, which is a rendering concern. In a cell
 > grid a sharp corner is a `┌` glyph and a rounded one is a diagonal.
+
+> **Note:** `EdgePath` is the single dispatch from an edge's `Type` to its
+> geometry. The renderer and the hit-tester both go through it, so the path
+> that is drawn is always the path that is hit-tested. The built-in types are
+> `""`/`"default"` (orthogonal), `"straight"`, `"smoothstep"` and `"bezier"`;
+> an unregistered type falls back to the default.
+
+The built-in edge type names are constants, so that a caller does not have to
+spell them:
+
+```go
+const (
+    EdgeTypeDefault    = "default"    // orthogonal, sharp corners
+    EdgeTypeBezier     = "bezier"
+    EdgeTypeStraight   = "straight"
+    EdgeTypeStep       = "step"       // orthogonal, sharp corners
+    EdgeTypeSmoothStep = "smoothstep"
+)
+```
 
 ---
 

@@ -67,7 +67,7 @@ var prose = map[string]string{
 	"Nested groups":           "A group containing two nodes, and an edge that leaves the group.",
 	"Background and controls": "The dotted background pattern and the zoom controls.",
 	"The standard panels":     "The help bar, the inspector for the focused node, and the palette of node types.",
-	"Edge types":              "The four built-in edge types: bezier, straight, step and smoothstep.",
+	"Edge types":              "The four built-in edge types: orthogonal (the default), straight, smoothstep and bezier.",
 	"Edge markers":            "The five marker shapes, one per edge: arrow, closed arrow, circle, square and diamond.",
 	"Animated edges":          "An animated edge, whose dash pattern moves along the path.",
 	"Node and edge toolbars":  "A toolbar appears for the selected element, the way Svelte Flow's toolbars do.",

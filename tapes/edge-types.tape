@@ -1,6 +1,7 @@
 # tapes/edge-types.tape
 #
-# The four built-in edge types: bezier, straight, step and smoothstep.
+# The four built-in edge types: orthogonal (the default), straight,
+# smoothstep and bezier.
 #
 # Demonstrates REQ-RENDER-031, REQ-RENDER-036.
 

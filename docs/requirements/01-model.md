@@ -230,10 +230,11 @@ build graphs with struct literals.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | An `Edge` shall carry a `Type string` selecting a registered edge renderer, with `""` and `"default"` meaning the built-in bezier renderer. |
-| **Rationale** | Svelte Flow's `edgeTypes` registry. The built-in types are `default` (bezier), `straight`, `step` and `smoothstep`. |
-| **Acceptance** | `Edge{Type: "smoothstep"}` renders with the smoothstep geometry. An unregistered type falls back to the default and warns once per type. |
+| **Statement** | An `Edge` shall carry a `Type string` selecting a registered edge renderer, with `""` and `"default"` meaning the built-in default renderer: orthogonal routing with sharp ninety-degree corners. |
+| **Rationale** | Svelte Flow's `edgeTypes` registry. The built-in types are `default` (orthogonal), `straight`, `step`, `smoothstep` and `bezier`. |
+| **Acceptance** | `Edge{Type: "smoothstep"}` renders with the smoothstep geometry. `Edge{Type: "bezier"}` renders with the bezier geometry. An unregistered type falls back to the default and warns once per type. |
 | **Edge cases** | See REQ-MODEL-010 for the shared fallback rule. |
+| **Notes** | The default is orthogonal rather than a bezier, unlike Svelte Flow: a terminal is a grid of cells, and a curve can only be drawn on a grid as a staircase of diagonal glyphs. See REQ-RENDER-031a. |
 
 ### REQ-MODEL-032 — Edge visual state and capabilities
 
@@ -359,3 +360,4 @@ Q-22, Q-26, Q-14).
 | v0.1 | 2026-11-30 | Initial batch. |
 | v0.2 | 2026-11-30 | Defaults confirmed: size formula, `…` truncation tail. |
 | v0.3 | 2026-11-30 | Q-22, Q-26 and Q-14 resolved: `HandleMode`, `Label`+`Lines`, `DragHandle` tokens. |
+| v0.4 | 2026-11-30 | The default edge type is now the built-in orthogonal renderer rather than the bezier; the bezier is selected by name (REQ-MODEL-031). |

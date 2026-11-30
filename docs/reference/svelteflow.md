@@ -231,6 +231,11 @@ type, a position side, and an offset along that side. Rendered as a small glyph
 **TUI:** path maths is portable verbatim (`@xyflow/system` computes the same
 control points). Only the *rasterisation* differs. **M** — see `07`.
 
+> **One divergence.** Svelte Flow's default edge is a bezier; ours is the
+> orthogonal `StepEdge`, because a terminal is a grid of cells and a curve can
+> only be drawn on a grid as a staircase of diagonal glyphs. The bezier is
+> still available by naming the type `"bezier"`. See REQ-RENDER-031a.
+
 ### 2.6 `<EdgeLabel />`
 A positioned label. In Svelte Flow the label is rendered at the edge's midpoint with
 an optional background pill.
@@ -456,7 +461,7 @@ Screen-reader descriptions. Dropped.
 | Edge interaction | connect by drag, connect by click, reconnect, select, delete | Full parity |
 | Selection | rubber band, full/partial, multi-select | Full parity |
 | Built-in node types | default, input, output, group | Full parity |
-| Built-in edge types | bezier, straight, step, smoothstep | Full parity (different raster) |
+| Built-in edge types | bezier, straight, step, smoothstep | Full parity (different raster; the default is `step`, not `bezier`) |
 | Overlays | Background, Controls, Panel, Node/EdgeToolbar | Full parity (MiniMap **excluded** — REQ-OUT-011) |
 | Resize | NodeResizer | Parity (integer cells) |
 | Subflows | parentId, expandParent, nesting | Parity with explicit sizing |

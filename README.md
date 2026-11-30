@@ -106,7 +106,7 @@ bubbleflow serve --addr localhost:2323
 | ![Connecting two nodes](docs/assets/connect.gif) | ![Nested groups](docs/assets/subflow.gif) |
 | **Connecting two nodes** — `c` on the source, `c` on the target | **Nested groups** — a node that contains other nodes |
 | ![The standard panels](docs/assets/panels.gif) | ![Edge types](docs/assets/edge-types.gif) |
-| **The standard panels** — help bar, inspector, palette | **Edge types** — bezier, straight, step, smoothstep |
+| **The standard panels** — help bar, inspector, palette | **Edge types** — orthogonal (the default), straight, smoothstep, bezier |
 | ![Edge markers](docs/assets/markers.gif) | ![Node and edge toolbars](docs/assets/toolbars.gif) |
 | **Edge markers** — arrow, closed arrow, circle, square, diamond | **Toolbars** — a toolbar for the selected node or edge |
 | ![Animated edges](docs/assets/animated.gif) | ![The zoomed-out overview](docs/assets/zoomed-out.gif) |

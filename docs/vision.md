@@ -127,7 +127,7 @@ These are the places where a literal port is impossible and we must choose:
 | **Viewport** | The affine transform `{x, y, zoom}` mapping flow space → screen space. |
 | **Node** | A rectangular, positionable element with an id, optional handles, and user data. |
 | **Handle** | A typed anchor point on a node's border (`source` / `target`). |
-| **Edge** | A connection between two handles, rendered as a routed curve. |
+| **Edge** | A connection between two handles, rendered as a routed path. |
 | **Subflow** | A node that contains other nodes (via `ParentID`). |
 | **Selection** | The set of currently selected node and/or edge ids. |
 | **Change** | A mutation instruction (add / remove / move / select / resize) applied to the store. |

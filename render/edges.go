@@ -274,6 +274,10 @@ func (r *Renderer) drawMarker(canvas *lipgloss.Canvas, geom edgeGeometry, marker
 // A marker points the way the edge travels. It is placed one cell back from the
 // end of the path, or one cell forward from the start, so that it sits outside
 // the node rather than on its border.
+//
+// The start marker is measured from the path's *first* point, not its
+// second: a straight edge has only two points, and its second point is the
+// far end of the edge.
 func markerPlacement(points []core.Point, atEnd bool) (core.Point, int, bool) {
 	if len(points) < 2 {
 		return core.Point{}, 0, false
@@ -302,7 +306,7 @@ func markerPlacement(points []core.Point, atEnd bool) (core.Point, int, bool) {
 	if atEnd {
 		position = core.Point{X: to.X - sx, Y: to.Y - sy}
 	} else {
-		position = core.Point{X: to.X + sx, Y: to.Y + sy}
+		position = core.Point{X: from.X + sx, Y: from.Y + sy}
 	}
 
 	return position, arrowDirection(dx, dy), true

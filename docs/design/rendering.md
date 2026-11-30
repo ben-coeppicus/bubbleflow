@@ -227,13 +227,28 @@ This keeps the canvas readable — the main visual difference from Svelte Flow.
 The path is computed in **flow space** using the same algorithms as
 `@xyflow/system`:
 
-- `Bezier` — cubic bezier; control points depend on the source/target handle sides
-  and the `curvature` factor.
-- `Straight` — a line.
-- `Step` — orthogonal: out from the source, along, into the target.
+- `Step` — orthogonal: out from the source, along, into the target. This is the
+  **default**, and it is the only routing that a cell grid can draw faithfully.
 - `SmoothStep` — orthogonal with rounded corners (`borderRadius`).
+- `Straight` — a line.
+- `Bezier` — cubic bezier; control points depend on the source/target handle
+  sides and the `curvature` factor.
 
 Each returns a polyline plus the label position (the midpoint of the path).
+
+Two of xyflow's constants are measured in SVG units, where a node is much wider
+than it is here, so they are scaled down to cells: the edge `offset` is 2 cells
+rather than 20, and the `borderRadius` is 1 cell rather than 5. An offset of 20
+cells would push the bend a whole node-width away from the handle.
+
+> **Why the default is orthogonal, and not a bezier.** A terminal is a grid of
+> cells. A bezier is a smooth curve, and the only way to draw a curve on a grid
+> is to approximate it with diagonal cells — which comes out as a staircase of
+> `╲` and `╱` glyphs, and reads as a zig-zag rather than a line. An orthogonal
+> route is made of the same box-drawing characters the grid is built from, and
+> the corners join seamlessly. This is the one deliberate divergence from
+> Svelte Flow, whose default is a bezier; the bezier is still available by
+> naming the type `"bezier"`.
 
 ### 5.2 Rasterisation
 
@@ -260,6 +275,10 @@ the same technique used by terminal drawing libraries.
 
 At joints (where two segments meet) the renderer resolves the glyph by combining
 direction masks, preferring the "heavier" glyph (e.g. `┼` over `─`).
+
+The diagonal glyphs are the exception rather than the rule: an orthogonal edge
+never produces one. Only an explicitly-typed bezier draws a run of diagonals,
+and a smoothstep edge draws one at each rounded corner.
 
 ### 5.3 Conflicts
 
