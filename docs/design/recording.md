@@ -179,31 +179,72 @@ Type@100ms "b"
 
 ## 5. Regenerating
 
+**The container is the canonical runner.** One `make tapes` command, whether you
+are on a laptop or in CI:
+
 ```sh
-# Regenerate every GIF and transcript.
 make tapes
-
-# Or, directly:
-for tape in tapes/*.tape; do
-  [ "$(basename "$tape")" = "_base.tape" ] && continue
-  vhs "$tape"
-done
 ```
 
-Requirements: `vhs`, `ttyd` and `ffmpeg`.
+It runs each tape inside the official VHS image, which pins `vhs`, `ttyd` and
+`ffmpeg` together. That matters: if a developer regenerated tapes with a
+locally-installed `vhs` and CI used the container, the two could produce
+different transcripts and the regression check would fail for environmental
+reasons — which is worse than having no regression check at all.
 
-```sh
-brew install vhs ttyd ffmpeg
-```
-
-Or run in a container, which pins the whole toolchain:
+The image is `ghcr.io/charmbracelet/vhs`:
 
 ```sh
 docker run --rm -v "$PWD:/vhs" ghcr.io/charmbracelet/vhs tapes/basic.tape
 ```
 
-The `make tapes` target should fail loudly if a tool is missing, rather than
-producing a half-updated `docs/assets/`.
+### The Makefile
+
+```makefile
+# The canonical way to record tapes. The container pins vhs, ttyd and ffmpeg,
+# so a local run and a CI run produce byte-identical transcripts.
+VHS_IMAGE   ?= ghcr.io/charmbracelet/vhs
+TAPE_DIR    ?= tapes
+TAPE_RUNNER ?= docker
+
+.PHONY: tapes tapes-local check-tapes
+
+tapes: ## Record every tape (GIF + .ascii transcript)
+	@for tape in $(TAPE_DIR)/*.tape; do \
+		[ "$$(basename "$$tape")" = "_base.tape" ] && continue; \
+		echo "==> $$tape"; \
+		$(TAPE_RUNNER) run --rm -v "$(PWD):/vhs" $(VHS_IMAGE) "$$tape" || exit 1; \
+	done
+
+tapes-local: ## Record with a locally installed vhs (faster; may differ from CI)
+	TAPE_RUNNER=local $(MAKE) tapes
+
+check-tapes: ## Fail if the manifest names a tape that does not exist
+	@status=0; \
+	for tape in $$(grep -o '`[a-z0-9-]*\.tape`' $(TAPE_DIR)/manifest.md | tr -d '`' | sort -u); do \
+		if [ ! -f "$(TAPE_DIR)/$$tape" ]; then \
+			echo "manifest names a missing tape: $$tape"; status=1; \
+		fi; \
+	done; \
+	exit $$status
+```
+
+`check-tapes` reads the tape names straight out of `manifest.md`, so the
+manifest stays the single source of truth and cannot drift from the filesystem.
+
+### The local escape hatch
+
+`tapes-local` uses a `vhs` on your `PATH` — faster, since there is no container
+to start, and useful while iterating on a single tape. But a transcript
+regenerated this way may differ from CI's. **Only `make tapes` (the container)
+may be used to produce a transcript that is committed.**
+
+```sh
+brew install vhs ttyd ffmpeg   # only for tapes-local
+```
+
+The target must fail loudly if the runner is missing, rather than producing a
+half-updated `docs/assets/`.
 
 ---
 
@@ -281,6 +322,9 @@ useful when you can also see *which cell* changed.
 
 ## 7. CI
 
+CI uses **the same container as `make tapes`** — one runner, one set of pinned
+tools, identical output on a laptop and on a runner.
+
 ```yaml
 # .github/workflows/tapes.yml
 name: tapes
@@ -298,14 +342,14 @@ jobs:
         run: make check-tapes
 
       - name: Record tapes
-        run: |
-          for tape in tapes/*.tape; do
-            [ "$(basename "$tape")" = "_base.tape" ] && continue
-            docker run --rm -v "$PWD:/vhs" ghcr.io/charmbracelet/vhs "$tape"
-          done
+        run: make tapes
 
       - name: Diff transcripts
-        run: git diff --exit-code testdata/tapes/ || (echo "::error::Recording transcripts changed — review and commit them." && exit 1)
+        run: |
+          if ! git diff --exit-code testdata/tapes/; then
+            echo "::error::Recording transcripts changed — review the diff and commit the regenerated transcripts."
+            exit 1
+          fi
 ```
 
 Two checks:
@@ -315,7 +359,12 @@ Two checks:
 2. **Regression** — the transcripts are regenerated and diffed; a difference
    fails the build with the diff attached (REQ-REC-021).
 
-`charmbracelet/vhs-action` is an acceptable alternative to the Docker loop.
+The `ghcr.io/charmbracelet/vhs` container is used rather than
+`charmbracelet/vhs-action` because it pins the whole toolchain — `vhs`,
+`ttyd` *and* `ffmpeg` — and because the same command runs locally and in CI.
+The Action is an acceptable alternative if the repository prefers to avoid
+Docker in CI; it would need to be configured to produce the same `.ascii`
+outputs.
 
 ---
 

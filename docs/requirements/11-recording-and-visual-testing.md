@@ -187,15 +187,16 @@ changed.
 | **Acceptance** | `make tapes` (or an equivalent) regenerates everything. |
 | **Edge cases** | The command must fail loudly if `vhs`, `ttyd` or `ffmpeg` is missing. |
 
-### REQ-REC-024 — CI runs tapes in a container
+### REQ-REC-024 — One runner, everywhere
 
 | | |
 | --- | --- |
-| **Level** | Should |
-| **Statement** | CI shall run the tapes inside the official VHS container image, so the local and CI environments produce identical output. |
-| **Rationale** | VHS needs `ttyd` and `ffmpeg`; installing them on every CI runner is fragile. The container pins the whole toolchain. |
-| **Acceptance** | `docker run --rm -v $PWD:/vhs ghcr.io/charmbracelet/vhs <tape>` is the invocation. |
-| **Edge cases** | The `charmbracelet/vhs-action` GitHub Action is an acceptable alternative. |
+| **Level** | Must |
+| **Statement** | Tapes shall be recorded with the official VHS container image, both locally and in CI, so that a transcript produced by a developer and a transcript produced by CI are byte-identical. |
+| **Rationale** | If the two environments use different `vhs`, `ttyd` or `ffmpeg` versions, transcripts can differ and the regression check fails for environmental reasons — which is worse than having no regression check at all. |
+| **Acceptance** | `make tapes` uses `docker run … ghcr.io/charmbracelet/vhs`; CI calls the same target. A transcript committed from a local run matches CI's byte for byte. |
+| **Edge cases** | A `make tapes-local` escape hatch may use a `vhs` on the `PATH` for speed while iterating, but only container-produced transcripts may be committed. |
+| **Notes** | `charmbracelet/vhs-action` is an acceptable alternative if the repository prefers to avoid Docker, provided it produces the same `.ascii` outputs. |
 
 ---
 
@@ -286,6 +287,19 @@ changed.
 | REQ-REC-030…033 | `charm.land/x/vttest` — `NewTerminal`, `Snapshot`, `Image` |
 | REQ-REC-040…042 | Documentation quality |
 
+### Notes on the three tiers
+
+| Tier | Tool | Asserts on | Catches | Cost |
+| --- | --- | --- | --- | --- |
+| 1 | `go test` + `x/exp/golden` | functions, render passes | "this function is wrong" | ms |
+| 2 | `x/vttest` snapshots | the cell grid | "this exact cell is wrong" | ~1 s |
+| 3 | VHS tapes | the transcript of a real session | "the app behaves differently end to end" | seconds |
+
+Tier 2 asserts on **states**; tier 3 asserts on **journeys**. A user does not
+experience "a node is selected"; they experience "I dragged a node onto another
+and a connection appeared". Both are required: a transcript diff is far more
+useful when the cell-level snapshot can also say *which* cell changed.
+
 ---
 
 ## 7. Confirmed defaults
@@ -301,8 +315,8 @@ Confirmed 2026-11-30.
 | Terminal size | `Set Columns 120`, `Set Rows 40` |
 | Theme | Fixed, matching the library's dark theme |
 | Sync | `Wait` by default; `Sleep` only for deliberate pauses |
-| CI runner | The official VHS container image |
 | Regeneration | One command, documented in the README |
+| Runner | The official VHS container, locally and in CI |
 | Snapshot format | JSON via `x/vttest` |
 
 ## 8. Open questions

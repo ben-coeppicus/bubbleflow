@@ -69,6 +69,24 @@ Tapes must be reproducible, so:
 CI fails if a manifest row has no tape on disk. Without this, "every feature is
 recorded" decays the first time someone adds a feature and forgets.
 
+### One runner, everywhere
+
+Tapes are recorded with the official `ghcr.io/charmbracelet/vhs` container —
+locally and in CI alike.
+
+**Rationale.** The container pins `vhs`, `ttyd` *and* `ffmpeg` together. If a
+developer regenerated transcripts with a brew-installed `vhs` and CI used the
+container, the two could differ, and the regression check would fail for
+environmental reasons. A regression test that fails spuriously is worse than no
+regression test, because it trains people to re-run until it goes green.
+
+`make tapes` is therefore the only way to produce a committed transcript. A
+`make tapes-local` escape hatch exists for fast iteration while writing a tape,
+but it is documented as unsuitable for producing committed artefacts.
+
+`charmbracelet/vhs-action` remains an acceptable alternative if the repository
+prefers to avoid Docker in CI, provided it produces identical `.ascii` outputs.
+
 ### `x/vttest` is the fine-grained regression tool
 
 VHS transcripts are good at catching "something changed" but bad at saying
