@@ -27,12 +27,12 @@ jobs:
       - name: Check that every feature has a tape
         run: task check-tapes
 
-      - name: Record the tapes
-        run: task tapes
+      - name: Record the tapes and check the transcripts
+        run: task check-transcripts
 
-      - name: Diff the transcripts
+      - name: Check that the recordings are up to date
         run: |
-          if ! git diff --exit-code testdata/tapes/; then
-            echo "::error::The recording transcripts changed — review the diff and commit the regenerated transcripts."
+          if ! git diff --exit-code docs/assets/; then
+            echo "::error::The recordings changed — review the diff and commit the regenerated GIFs."
             exit 1
           fi

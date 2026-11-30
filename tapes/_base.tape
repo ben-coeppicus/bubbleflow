@@ -20,9 +20,6 @@
 # testdata/tapes/ — so that the base tape holds settings only.
 
 Set Shell "bash"
-
-# An empty prompt keeps the shell noise out of the transcripts.
-Env PS1 ""
 Set FontSize 18
 Set FontFamily "JetBrains Mono"
 Set Theme "Catppuccin Frappe"
@@ -44,3 +41,9 @@ Set CursorBlink false
 # Fast enough to keep the GIF short, slow enough to follow.
 Set TypingSpeed 50ms
 Set Framerate 30
+
+# An empty prompt keeps the shell noise out of the transcripts.
+#
+# This has to come *after* every `Set`: VHS ignores a `Set` directive that
+# appears after another command, and warns that it has done so.
+Env PS1 ""
