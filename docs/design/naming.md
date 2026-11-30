@@ -210,7 +210,23 @@ const ( ZIndexBasic ZIndexMode = iota; ZIndexAuto; ZIndexManual )
 
 type PanScrollMode int
 const ( PanScrollFree PanScrollMode = iota; PanScrollVertical; PanScrollHorizontal )
+
+// GlyphSet is a set of glyphs used to draw the graph.
+type GlyphSet int
+const (
+    // GlyphSetUnicode uses Unicode box-drawing characters. It is the default.
+    GlyphSetUnicode GlyphSet = iota
+    // GlyphSetASCII uses plain ASCII.
+    GlyphSetASCII
+    // GlyphSetNerdFont uses Nerd Font glyphs. It is opt-in, because a Nerd
+    // Font cannot be detected at runtime.
+    GlyphSetNerdFont
+)
 ```
+
+> **Note:** `GlyphSet` lives in `core`, not `render`, because
+> `core.Options.Rendering.GlyphSet` refers to it and `render` depends on
+> `core`, not the other way round.
 
 `Position` and `HandleType` get a `String()` method returning `"top"`,
 `"right"`, … and `"source"`, `"target"`.
@@ -319,7 +335,18 @@ func (e *Edge) WithHandles(source, target string) *Edge
 func (e *Edge) WithMarkerEnd(m Marker) *Edge
 ```
 
-The `With*` methods mutate the receiver and return it, so they chain.
+The `With*` methods mutate the receiver and return it, so they chain:
+
+```go
+n := core.NewNode("a", core.Point{}, "Build")
+n.WithType("service").WithSize(30, 8)
+```
+
+> **Note:** the builders have pointer receivers, and `NewNode` returns a value,
+> so `core.NewNode(...).WithType(...)` does not compile — the result of
+> `NewNode` is not addressable. Assign it first, as above. This is the usual
+> Go trade-off: a value-returning constructor that slots straight into
+> `[]core.Node{...}`, at the cost of one extra line when you want to tweak it.
 
 ### 3.5 Node helpers
 
@@ -374,9 +401,9 @@ func (s *Store) SetViewport(v Viewport)
 func (s *Store) FitView(opts FitViewOptions) error
 func (s *Store) FitBounds(bounds Rect, opts FitBoundsOptions) error
 func (s *Store) SetCenter(x, y float64, opts SetCenterOptions) error
-func (s *Store) ZoomIn(opts ViewportOptions)
-func (s *Store) ZoomOut(opts ViewportOptions)
-func (s *Store) ZoomTo(z float64, opts ViewportOptions)
+func (s *Store) ZoomIn(opts ZoomOptions)
+func (s *Store) ZoomOut(opts ZoomOptions)
+func (s *Store) ZoomTo(z float64, opts ZoomOptions)
 func (s *Store) GetZoom() float64
 func (s *Store) PanBy(dx, dy float64)
 
@@ -394,6 +421,9 @@ func (s *Store) HandleKey(ev KeyEvent) bool
 // Observation
 func (s *Store) OnChange(fn func(ChangeSet)) func()   // returns an unsubscribe
 func (s *Store) OnError(fn func(id, message string)) func()
+func (s *Store) OnInit(fn func()) func()               // returns an unsubscribe
+func (s *Store) NotifyInit()                           // fires OnInit once
+func (s *Store) SetSize(width, height int)
 func (s *Store) Snapshot() Snapshot
 func (s *Store) Revision() uint64
 func (s *Store) Gesture() Gesture
@@ -796,11 +826,15 @@ type SetCenterOptions struct {
     Ease     func(float64) float64
 }
 
-type ViewportOptions struct {
+type ZoomOptions struct {
     Duration int
     Ease     func(float64) float64
 }
 ```
+
+> **Note:** the zoom operations take `ZoomOptions`, not `ViewportOptions` —
+> the latter is the viewport *configuration* group inside `Options`, and the
+> two would otherwise collide.
 
 ### 3.16 Geometry utilities
 
@@ -925,14 +959,6 @@ type EdgeGeometry struct {
     Points   []core.Point
     LabelPos core.Point
 }
-
-// Glyph sets
-type GlyphSet int
-const (
-    GlyphSetUnicode GlyphSet = iota
-    GlyphSetASCII
-    GlyphSetNerdFont
-)
 
 // Theme
 type Theme struct {

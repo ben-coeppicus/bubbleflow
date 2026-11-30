@@ -100,8 +100,8 @@ build graphs with struct literals.
 | **Level** | Should |
 | **Statement** | Where a node does not declare its size, the library shall derive a default from its type and content: width = longest content line + 2 (borders) + 2 (one space of padding on each side); height = number of content lines + 2 (borders); with a minimum of 20 × 3. |
 | **Rationale** | Makes `NewNode("a", pos, "Deploy")` render sensibly with no extra work, which is the difference between a library that is pleasant and one that is not. |
-| **Acceptance** | A default-type node labelled `"Deploy"` (6 characters) is 10 × 3 cells. A node labelled `"Deploy to production"` (20 characters) is 24 × 3 cells. A node labelled `"x"` is 20 × 3 (the minimum applies). |
-| **Edge cases** | Content lines longer than the node's width are truncated with `…` (see REQ-MODEL-020). Multi-line content increases height, never width. A declared width or height overrides only that dimension. |
+| **Acceptance** | A default-type node labelled `"Deploy to production"` (20 characters) is 24 × 3 cells. A node labelled `"Deploy"` (6 characters) is 20 × 3 cells — the 20-cell minimum applies. A node labelled `"x"` is also 20 × 3. |
+| **Edge cases** | Content lines longer than the node's width are truncated with `…` (see REQ-MODEL-020). Multi-line content increases height, never width: a node with a title and two body lines is 5 cells tall. A declared width or height overrides only that dimension. |
 | **Notes** | Confirmed 2026-11-30. The minimum of 20 cells keeps a graph of short labels from looking like a scatter of tiny boxes. |
 
 ### REQ-MODEL-014 — Node data payload
