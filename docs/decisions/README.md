@@ -1,0 +1,56 @@
+# Architecture Decision Records
+
+Each ADR records a decision that is expensive to reverse.
+
+Format:
+
+```md
+# ADR-NNNN — Title
+
+- **Status:** Proposed | Accepted | Superseded by ADR-NNNN
+- **Date:** YYYY-MM-DD
+- **Deciders:** …
+
+## Context
+What forced the decision.
+
+## Decision
+What we decided.
+
+## Consequences
+What becomes easier, what becomes harder, what we must now do.
+```
+
+## Index
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [ADR-0001](ADR-0001-package-decomposition.md) | Package decomposition: core / render / tea | Accepted |
+| [ADR-0002](ADR-0002-store-ownership.md) | Uncontrolled store with a fine-grained change stream | Accepted |
+| [ADR-0003](ADR-0003-lipgloss-in-core.md) | `core` depends on Lip Gloss for styling | Accepted |
+| [ADR-0004](ADR-0004-node-sizing.md) | Node sizing: declared, with opt-in auto-measure | Accepted |
+| [ADR-0005](ADR-0005-zoom-model.md) | Continuous zoom with a text-visibility threshold | Accepted |
+| [ADR-0006](ADR-0006-primary-use-case.md) | Primary use case: interactive workflow / pipeline editor | Accepted |
+| [ADR-0007](ADR-0007-rendering-substrate.md) | Rendering substrate: Lip Gloss Canvas, Ultraviolet, x/ansi | Accepted |
+| [ADR-0008](ADR-0008-testing-stack.md) | Testing stack: x/exp/golden, x/exp/teatest/v2, x/vt | Accepted |
+| [ADR-0009](ADR-0009-charm-stack.md) | Charm stack selection and dependency boundaries | Accepted |
+| [ADR-0010](ADR-0010-scope-decisions.md) | Scope decisions: minimap removed, standard panels shipped | Accepted |
+| [ADR-0011](ADR-0011-api-shape.md) | API shape: nested options, snapshots, Frame wrapper, panels package | Accepted |
+| [ADR-0012](ADR-0012-naming.md) | Naming conventions | Accepted |
+| [ADR-0013](ADR-0013-recording-and-visual-regression.md) | Recording and visual regression strategy | Accepted |
+
+## Themes
+
+The nine ADRs cluster into three themes:
+
+1. **Separation** (0001, 0002, 0009) — the engine is framework-free and owns its
+   state; the host owns everything else.
+2. **Terminal honesty** (0004, 0005) — we do not pretend the terminal is a browser.
+   Sizes are declared, text does not scale, and the differences are documented.
+3. **Borrow, don't rebuild** (0003, 0007, 0008) — the Charm ecosystem already has
+   cells, canvases, layers, hit-testing, golden files and a test harness. We use
+   them rather than writing our own.
+
+ADR-0011 and ADR-0012 together settle the *shape* of the public API: how options
+are grouped, what renderers receive, and how every exported identifier is named.
+The full identifier list is in [`../design/naming.md`](../design/naming.md).

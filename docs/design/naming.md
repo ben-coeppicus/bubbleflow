@@ -1,0 +1,1099 @@
+# Naming conventions and the proposed API surface
+
+**Status:** Draft v0.1 — awaiting approval
+**Scope:** every exported identifier in `core`, `core/path`, `render`, `panels`
+and `tea`.
+**Depends on:** ADR-0011 (API shape), ADR-0001 (package layout)
+
+This document is the **naming proposal**. It fixes the conventions, then lists
+every exported identifier the library will have, so that the whole surface can be
+reviewed — and corrected — in one pass rather than discovered during
+implementation.
+
+---
+
+## 1. The conventions
+
+Seven rules. Everything in §3–§7 follows them.
+
+### Rule 1 — Svelte Flow's domain vocabulary, Go's ergonomics
+
+The *concepts* are Svelte Flow's: `Node`, `Edge`, `Handle`, `Viewport`,
+`Selection`, `Position`, `Marker`. The *shape* of the API is Go's.
+
+So: `Node.Position`, not `Node.Pos`. `SetViewport`, not `setViewport`.
+`NewNode`, not `createNode`. `ID`, not `Id`.
+
+Documentation written for Svelte Flow transfers. Code written in Go looks like Go.
+
+### Rule 2 — Package name scopes the type
+
+`core.Node`, not `core.FlowNode`. The package qualifier is already there; a
+prefix is noise.
+
+The exception is a *type* whose bare name would be ambiguous or would collide
+with a field or method name — `Handle` (the struct) vs `HandleType` (the enum),
+`Store` vs `Snapshot`.
+
+### Rule 3 — Type-prefixed constants
+
+A constant's name starts with the noun of its type, so the name alone tells you
+its type when read in isolation.
+
+```go
+type Position int
+const (
+    PositionTop    Position = iota
+    PositionRight
+    PositionBottom
+    PositionLeft
+)
+
+type HandleType int
+const (
+    HandleSource HandleType = iota
+    HandleTarget
+)
+
+type SelectionMode int
+const (
+    SelectionFull SelectionMode = iota
+    SelectionPartial
+)
+```
+
+The rule drops a redundant suffix (`Type`, `Kind`, `Mode`) when the remaining
+noun is unambiguous. `HandleMode` keeps its suffix because `HandleAuto` would
+read as a handle *side*.
+
+### Rule 4 — `ID`, and IDs are strings
+
+`ID string` everywhere. Not `Id`, not `NodeID`. Go's convention is that initialisms
+are all-caps and singular.
+
+An id is always a `string`. There is no integer-id variant — the ids come from
+the host, they are used in JSON, and they are opaque.
+
+### Rule 5 — Accessors omit `Get`
+
+`store.Viewport()`, not `store.GetViewport()`. Go's convention: `Get` is noise.
+
+`Get` *is* used where the noun alone would read badly or clash — `GetZoom()`,
+`GetNodesBounds()` — but never as a reflex.
+
+### Rule 6 — Setters are `SetX`, mutators are verbs
+
+```go
+store.SetViewport(v)                    // replaces a value
+store.SetSelection(nodes, edges)        // replaces a value
+store.UpdateNode(id, fn)                // mutates in place
+store.AddNode(n)                        // adds
+store.RemoveNode(id)                    // removes
+store.ZoomIn(opts)                      // acts
+store.PanBy(dx, dy)                     // acts
+```
+
+`UpdateX` takes a `func(*T)` mutator rather than a replacement value, so a
+caller cannot accidentally clobber a concurrent change.
+
+### Rule 7 — No interface prefixes, no `Get`/`Set` on simple getters
+
+Interfaces are named for what they do, not for being interfaces: `Layout`,
+`NodeRenderer`, `EdgeRenderer`, `Panel`. Never `ILayout`.
+
+Small value types get value receivers; the `Store` gets pointer receivers.
+
+### Rule 8 — Errors are sentinels
+
+```go
+var (
+    ErrNotFound    = errors.New("bubbleflow: not found")
+    ErrDuplicateID = errors.New("bubbleflow: duplicate id")
+    ErrInvalid     = errors.New("bubbleflow: invalid")
+)
+```
+
+All prefixed `bubbleflow:` so they read well in logs. Callers use `errors.Is`.
+
+### Rule 9 — Listeners can be removed
+
+`OnChange` and `OnError` return an `unsubscribe` function:
+
+```go
+unsubscribe := store.OnChange(func(cs core.ChangeSet) { … })
+defer unsubscribe()
+```
+
+A host that swaps views, tears down a panel or reloads a document needs to
+detach a stale callback; a fire-and-forget listener cannot.
+
+### Rule 10 — Batching is explicit
+
+```go
+store.Batch(func() {
+    store.UpdateNode("a", …)
+    store.UpdateNode("b", …)
+})
+```
+
+Mutations inside a `Batch` produce **one** change set. Without it, a loop
+updating a hundred nodes fires a hundred callbacks. The host controls the
+granularity; the library never coalesces on a hidden timer.
+
+---
+
+## 2. Reserved and rejected names
+
+| Rejected | Why |
+| --- | --- |
+| `core.FlowNode` | The package already scopes it (Rule 2). |
+| `Node.Pos` | `Position` is the domain word (Rule 1). |
+| `Edge.SourceHandle` | It holds an *identifier*, so `SourceHandleID` says so (Rule 4). |
+| `store.GetViewport()` | `Get` is noise (Rule 5). |
+| `ILayout`, `INodeRenderer` | Go does not prefix interfaces (Rule 7). |
+| `Node.Id` | Go initialisms are all-caps (Rule 4). |
+| `OnNodeClicked` | `OnXxx` matches Svelte Flow and reads as a hook (Rule 1). |
+| `core.Top`, `core.Full` | Unqualified constants are ambiguous (Rule 3). |
+| `SetDraggable(bool)` on a node | The tri-state pointer field is the API (REQ-MODEL-015). |
+| `OnChange` with no unsubscribe | A host cannot detach a stale callback (Rule 9). |
+| Automatic change coalescing | The host controls granularity (Rule 10). |
+
+---
+
+## 3. Package `core`
+
+The engine. No Bubble Tea, no terminal, no rendering.
+
+### 3.1 Geometry primitives
+
+```go
+type Point struct{ X, Y float64 }
+type Dimensions struct{ Width, Height float64 }
+type Rect struct{ X, Y, Width, Height float64 }
+type Origin struct{ X, Y float64 }
+type Extent struct{ MinX, MinY, MaxX, MaxY float64 }
+type Viewport struct{ X, Y, Zoom float64 }
+
+func (v Viewport) Project(p Point) Point   // flow -> screen
+func (v Viewport) Unproject(p Point) Point // screen -> flow
+func (r Rect) Contains(p Point) bool
+func (r Rect) Intersects(o Rect) bool
+func (r Rect) Union(o Rect) Rect
+func (r Rect) Center() Point
+func (r Rect) Grow(d float64) Rect
+func (r Rect) Inset(d float64) Rect
+```
+
+### 3.2 Enums
+
+```go
+type Position int
+const ( PositionTop Position = iota; PositionRight; PositionBottom; PositionLeft )
+
+type HandleType int
+const ( HandleSource HandleType = iota; HandleTarget )
+
+type HandleMode int
+const ( HandleModeAuto HandleMode = iota; HandleModeSource; HandleModeTarget; HandleModeNone )
+
+type MarkerType int
+const ( MarkerNone MarkerType = iota; MarkerArrow; MarkerArrowClosed; MarkerCircle; MarkerSquare; MarkerDiamond )
+
+type SelectionMode int
+const ( SelectionFull SelectionMode = iota; SelectionPartial )
+
+type ConnectionMode int
+const ( ConnectionStrict ConnectionMode = iota; ConnectionLoose )
+
+type ZIndexMode int
+const ( ZIndexBasic ZIndexMode = iota; ZIndexAuto; ZIndexManual )
+
+type PanScrollMode int
+const ( PanScrollFree PanScrollMode = iota; PanScrollVertical; PanScrollHorizontal )
+```
+
+`Position` and `HandleType` get a `String()` method returning `"top"`,
+`"right"`, … and `"source"`, `"target"`.
+
+### 3.3 The model
+
+```go
+type Node struct {
+    ID       string
+    Type     string   // registry key; "" == the default renderer
+    Position Point
+    Data     any
+
+    Width, Height             float64
+    InitialWidth, InitialHeight float64
+    Measured                  *Dimensions
+
+    SourcePosition Position
+    TargetPosition Position
+    HandleMode     HandleMode
+    Handles        []Handle
+
+    ParentID     string
+    ExpandParent bool
+    Extent       *Extent
+
+    Hidden   bool
+    Selected bool
+    Dragging bool
+    ZIndex   int
+
+    Draggable, Selectable, Connectable, Deletable, Focusable *bool
+
+    DragHandle string
+    Origin     Origin
+    Resizing   bool
+
+    Style  lipgloss.Style
+    Label  string
+    Lines  []string
+}
+
+type Handle struct {
+    ID         string
+    Type       HandleType
+    Side       Position
+    Offset     float64
+    Width      float64
+    Height     float64
+    Connectable *bool
+}
+
+type Edge struct {
+    ID     string
+    Type   string
+    Source string
+    Target string
+
+    SourceHandleID *string
+    TargetHandleID *string
+
+    Label      string
+    LabelStyle lipgloss.Style
+    Style      lipgloss.Style
+
+    Animated bool
+    Hidden   bool
+    Selected bool
+    ZIndex   int
+
+    Deletable, Selectable *bool
+
+    MarkerStart, MarkerEnd *Marker
+    InteractionWidth      float64
+
+    Data any
+}
+
+type Marker struct {
+    Type   MarkerType
+    Color  *color.Color
+    Width  float64
+    Height float64
+}
+```
+
+### 3.4 Constructors
+
+```go
+func NewNode(id string, pos Point, label string) Node
+func NewEdge(id, source, target string) Edge
+func NewHandle(id string, t HandleType, side Position) Handle
+
+func (n *Node) WithType(t string) *Node
+func (n *Node) WithSize(w, h float64) *Node
+func (n *Node) WithData(d any) *Node
+func (n *Node) WithLabel(label string) *Node
+func (n *Node) WithLines(lines ...string) *Node
+func (n *Node) WithHandle(h Handle) *Node
+func (n *Node) WithParent(id string) *Node
+func (n *Node) WithExtent(e Extent) *Node
+
+func (e *Edge) WithType(t string) *Edge
+func (e *Edge) WithLabel(label string) *Edge
+func (e *Edge) WithHandles(source, target string) *Edge
+func (e *Edge) WithMarkerEnd(m Marker) *Edge
+```
+
+The `With*` methods mutate the receiver and return it, so they chain.
+
+### 3.5 Node helpers
+
+```go
+func (n Node) Bounds() Rect                 // the box in flow space
+func (n Node) AbsolutePosition() Point      // composed through the parent chain
+func (n Node) EffectiveSize() Dimensions    // declared, else measured, else default
+func (n Node) EffectiveHandles() []Handle   // explicit, else derived
+func (n Node) IsDraggable(def bool) bool
+func (n Node) IsSelectable(def bool) bool
+func (n Node) IsConnectable(def bool) bool
+func (n Node) IsDeletable(def bool) bool
+func (n Node) IsFocusable(def bool) bool
+```
+
+`Bool(b bool) *bool` is provided so callers can build tri-state fields without
+taking the address of a literal.
+
+### 3.6 Store
+
+```go
+type Store struct{ /* … */ }
+
+func NewStore(opts Options) (*Store, error)
+
+// Collections
+func (s *Store) Nodes() []Node
+func (s *Store) Edges() []Edge
+func (s *Store) Node(id string) (Node, bool)
+func (s *Store) Edge(id string) (Edge, bool)
+func (s *Store) SetNodes(nodes []Node) error
+func (s *Store) SetEdges(edges []Edge) error
+func (s *Store) AddNode(n Node) error
+func (s *Store) UpdateNode(id string, fn func(*Node)) error
+func (s *Store) RemoveNode(id string) error
+func (s *Store) RemoveNodes(ids []string) error
+func (s *Store) AddEdge(e Edge) error
+func (s *Store) UpdateEdge(id string, fn func(*Edge)) error
+func (s *Store) RemoveEdge(id string) error
+
+// Selection and focus
+func (s *Store) Selection() Selection
+func (s *Store) SetSelection(nodeIDs, edgeIDs []string)
+func (s *Store) SelectAll()
+func (s *Store) ClearSelection()
+func (s *Store) FocusedID() string
+func (s *Store) SetFocused(id string)
+
+// Viewport
+func (s *Store) Viewport() Viewport
+func (s *Store) SetViewport(v Viewport)
+func (s *Store) FitView(opts FitViewOptions) error
+func (s *Store) FitBounds(bounds Rect, opts FitBoundsOptions) error
+func (s *Store) SetCenter(x, y float64, opts SetCenterOptions) error
+func (s *Store) ZoomIn(opts ViewportOptions)
+func (s *Store) ZoomOut(opts ViewportOptions)
+func (s *Store) ZoomTo(z float64, opts ViewportOptions)
+func (s *Store) GetZoom() float64
+func (s *Store) PanBy(dx, dy float64)
+
+// Graph queries
+func (s *Store) Incomers(nodeID string) []Node
+func (s *Store) Outgoers(nodeID string) []Node
+func (s *Store) ConnectedEdges(nodeID string) []Edge
+func (s *Store) NodeBounds() Rect
+func (s *Store) NodesInitialized() bool
+
+// Input
+func (s *Store) HandlePointer(ev PointerEvent) bool
+func (s *Store) HandleKey(ev KeyEvent) bool
+
+// Observation
+func (s *Store) OnChange(fn func(ChangeSet)) func()   // returns an unsubscribe
+func (s *Store) OnError(fn func(id, message string)) func()
+func (s *Store) Snapshot() Snapshot
+func (s *Store) Revision() uint64
+func (s *Store) Gesture() Gesture
+func (s *Store) ConnectionState() ConnectionState
+
+// Batching — mutations inside Batch produce one change set
+func (s *Store) Batch(fn func())
+
+// Lifecycle
+func (s *Store) Reset()
+```
+
+### 3.7 Snapshot
+
+```go
+type Snapshot struct{ /* unexported */ }
+
+func (s Snapshot) Nodes() []Node
+func (s Snapshot) Edges() []Edge
+func (s Snapshot) Node(id string) (Node, bool)
+func (s Snapshot) Edge(id string) (Edge, bool)
+func (s Snapshot) Selection() Selection
+func (s Snapshot) FocusedID() string
+func (s Snapshot) Viewport() Viewport
+func (s Snapshot) Options() Options
+```
+
+### 3.8 Selection
+
+```go
+type Selection struct {
+    Nodes []string
+    Edges []string
+}
+
+func (s Selection) HasNode(id string) bool
+func (s Selection) HasEdge(id string) bool
+func (s Selection) Empty() bool
+```
+
+### 3.9 Changes
+
+```go
+type ChangeKind int
+const (
+    ChangeAdd ChangeKind = iota
+    ChangeRemove
+    ChangePosition
+    ChangeDimensions
+    ChangeSelect
+    ChangeReplace
+    ChangeUpdate
+    ChangeData
+)
+
+type Change struct {
+    Kind       ChangeKind
+    ID         string
+    Node       *Node
+    Edge       *Edge
+    Position   *Point
+    Dimensions *Dimensions
+    Selected   *bool
+    Data       any
+    Index      *int
+}
+
+type ChangeSet struct {
+    NodeChanges []Change
+    EdgeChanges []Change
+    Selection   Selection
+    Viewport    Viewport
+    Focus       string
+}
+```
+
+### 3.10 Input events
+
+```go
+type PointerKind int
+const (
+    PointerDown PointerKind = iota
+    PointerUp
+    PointerMove
+    PointerWheel
+    PointerDoubleClick
+)
+
+type MouseButton int
+const (
+    MouseLeft MouseButton = iota
+    MouseMiddle
+    MouseRight
+)
+
+type Modifiers uint8
+const (
+    ModShift Modifiers = 1 << iota
+    ModAlt
+    ModCtrl
+    ModSuper
+)
+
+type PointerEvent struct {
+    Kind   PointerKind
+    Button MouseButton
+    X, Y   float64
+    Mods   Modifiers
+    Count  int
+    Time   time.Time
+}
+
+type KeyEvent struct {
+    Key  string
+    Mods Modifiers
+}
+```
+
+`KeyEvent.Key` uses Bubble Tea's canonical key names (`"ctrl+a"`,
+`"shift+tab"`, `"+"`, `"esc"`), so a `KeyMap` is portable across adapters.
+
+### 3.11 Gesture and connection state
+
+```go
+type GestureKind int
+const (
+    GestureNone GestureKind = iota
+    GestureDragNodes
+    GesturePan
+    GestureSelect
+    GestureConnect
+    GestureReconnect
+    GestureResize
+)
+
+type Gesture struct {
+    Kind  GestureKind
+    Nodes []string   // the nodes being dragged
+}
+
+type ConnectionState struct {
+    InProgress bool
+    From       Point
+    FromHandle Handle
+    FromNode   Node
+    FromPos    Position
+    To         Point
+    ToHandle   *Handle
+    ToNode     *Node
+    ToPos      *Position
+    IsValid    *bool
+    Pointer    Point
+}
+```
+
+### 3.12 Options
+
+```go
+type Options struct {
+    Viewport    ViewportOptions
+    Nodes       NodeOptions
+    Edges       EdgeOptions
+    Interaction InteractionOptions
+    Chrome      ChromeOptions
+    Rendering   RenderingOptions
+    Events      EventHandlers
+}
+
+type ViewportOptions struct {
+    MinZoom, MaxZoom  float64
+    InitialViewport   Viewport
+    TranslateExtent   *Extent
+    SnapGrid          *Point
+    NodeOrigin        Origin
+    TextZoomThreshold float64
+    ZoomStep          float64
+    WheelZoomStep     float64
+}
+
+type NodeOptions struct {
+    Draggable, Connectable, Focusable bool
+    DefaultWidth, DefaultHeight       float64
+    HandleMode                        HandleMode
+}
+
+type EdgeOptions struct {
+    Default            Edge
+    InteractionWidth   float64
+    DefaultMarkerColor *color.Color
+}
+
+type InteractionOptions struct {
+    ElementsSelectable bool
+    PanOnDrag          bool
+    SelectionOnDrag    bool
+    SelectionMode      SelectionMode
+    ConnectionMode     ConnectionMode
+    ConnectionRadius   float64
+    AutoPanOnConnect   bool
+    AutoPanOnNodeDrag  bool
+    AutoPanOnSelection bool
+    AutoPanMargin      float64
+    AutoPanSpeed       float64
+    ZoomOnScroll       bool
+    PanOnScroll        bool
+    PanOnScrollMode    PanScrollMode
+    ZoomOnDoubleClick  bool
+    NodeDragThreshold  float64
+    PaneDragThreshold  float64
+    ClickConnect       bool
+    EnableMouse        bool
+    KeyMap             KeyMap
+}
+
+type ChromeOptions struct {
+    Background   BackgroundOptions
+    Controls     ControlsOptions
+    Panels       PanelsOptions
+    ShowToolbars bool
+}
+
+type BackgroundOptions struct {
+    Variant BackgroundVariant
+    Gap     int
+    Size    int
+    Color   *color.Color
+}
+
+type BackgroundVariant int
+const (
+    BackgroundNone BackgroundVariant = iota
+    BackgroundDots
+    BackgroundLines
+    BackgroundCross
+)
+
+type ControlsOptions struct {
+    Enabled    bool
+    Position   PanelPosition
+    Vertical   bool
+    ShowZoom   bool
+    ShowFitView bool
+    ShowLock   bool
+}
+
+type PanelsOptions struct {
+    EnableHelp      bool
+    EnableInspector bool
+    EnablePalette   bool
+}
+
+type PanelPosition int
+const (
+    PanelTopLeft PanelPosition = iota
+    PanelTopCenter
+    PanelTopRight
+    PanelBottomLeft
+    PanelBottomCenter
+    PanelBottomRight
+    PanelCenterLeft
+    PanelCenterRight
+)
+
+type RenderingOptions struct {
+    GlyphSet                  GlyphSet
+    OnlyRenderVisibleElements bool
+    ElevateNodesOnSelect      bool
+    ElevateEdgesOnSelect      bool
+    ZIndexMode                ZIndexMode
+    BudgetedModeThreshold     int
+}
+```
+
+### 3.13 Events
+
+```go
+type EventHandlers struct {
+    OnInit  func()
+    OnError func(id, message string)
+
+    OnNodeClick        func(node Node, ev PointerEvent)
+    OnNodeDoubleClick  func(node Node, ev PointerEvent)
+    OnNodeDragStart    func(node Node, ev PointerEvent)
+    OnNodeDrag         func(node Node, ev PointerEvent)
+    OnNodeDragStop     func(node Node, ev PointerEvent)
+    OnNodePointerEnter func(node Node, ev PointerEvent)
+    OnNodePointerLeave func(node Node, ev PointerEvent)
+
+    OnEdgeClick        func(edge Edge, ev PointerEvent)
+    OnEdgePointerEnter func(edge Edge, ev PointerEvent)
+    OnEdgePointerLeave func(edge Edge, ev PointerEvent)
+
+    OnConnectStart func(node Node, handle Handle, ev PointerEvent)
+    OnBeforeConnect func(conn Connection) (Connection, bool)
+    OnConnect       func(conn Connection)
+    OnConnectEnd    func(state ConnectionState)
+
+    OnReconnectStart func(edge Edge, ev PointerEvent)
+    OnBeforeReconnect func(edge Edge, conn Connection) (Connection, bool)
+    OnReconnect       func(edge Edge, conn Connection)
+    OnReconnectEnd    func(edge Edge, ev PointerEvent)
+
+    OnSelectionChange func(nodes []Node, edges []Edge)
+    OnSelectionDragStart func(ev PointerEvent)
+    OnSelectionDrag      func(ev PointerEvent)
+    OnSelectionDragStop  func(ev PointerEvent)
+
+    OnPaneClick     func(ev PointerEvent)
+    OnSecondaryClick func(target SecondaryTarget, ev PointerEvent)
+
+    OnMoveStart func(v Viewport)
+    OnMove      func(v Viewport)
+    OnMoveEnd   func(v Viewport)
+
+    OnBeforeDelete func(nodes []Node, edges []Edge) (bool, []Node, []Edge)
+    OnDelete       func(nodes []Node, edges []Edge)
+
+    IsValidConnection func(conn Connection) bool
+}
+
+type Connection struct {
+    Source         string
+    Target         string
+    SourceHandleID *string
+    TargetHandleID *string
+}
+
+type SecondaryTarget struct {
+    Kind SecondaryTargetKind
+    Node Node
+    Edge Edge
+}
+
+type SecondaryTargetKind int
+const (
+    SecondaryTargetPane SecondaryTargetKind = iota
+    SecondaryTargetNode
+    SecondaryTargetEdge
+)
+```
+
+### 3.14 Key map
+
+```go
+type KeyMap struct {
+    Delete         []string
+    SelectAll      []string
+    MultiSelect    []string
+    SelectionBox   []string
+    PanActivation  []string
+    ZoomActivation []string
+    MoveUp         []string
+    MoveDown       []string
+    MoveLeft       []string
+    MoveRight      []string
+    MoveStep       float64
+    MoveStepLarge  float64
+    FocusNext      []string
+    FocusPrev      []string
+    Confirm        []string
+    ToggleSelect   []string
+    ZoomIn         []string
+    ZoomOut        []string
+    ZoomReset      []string
+    FitView        []string
+    FocusSelection []string
+    Cancel         []string
+}
+
+func DefaultKeyMap() KeyMap
+```
+
+### 3.15 Viewport options
+
+```go
+type Padding struct {
+    Fraction float64
+    Absolute float64
+}
+
+type FitViewOptions struct {
+    Padding            Padding
+    Nodes              []string
+    IncludeHiddenNodes bool
+    MinZoom            float64
+    MaxZoom            float64
+    Duration           int
+    Ease               func(float64) float64
+}
+
+type FitBoundsOptions struct {
+    Padding  Padding
+    Duration int
+    Ease     func(float64) float64
+}
+
+type SetCenterOptions struct {
+    Zoom     float64
+    Duration int
+    Ease     func(float64) float64
+}
+
+type ViewportOptions struct {
+    Duration int
+    Ease     func(float64) float64
+}
+```
+
+### 3.16 Geometry utilities
+
+```go
+func GetNodesBounds(nodes []Node) Rect
+func GetViewportForBounds(bounds Rect, width, height, minZoom, maxZoom float64, padding Padding) Viewport
+func GetIncomers(nodeID string, edges []Edge) []Edge
+func GetOutgoers(nodeID string, edges []Edge) []Edge
+func GetConnectedEdges(nodeID string, edges []Edge) []Edge
+func AddEdge(edge Edge, edges []Edge) ([]Edge, bool)
+func Bool(b bool) *bool
+```
+
+### 3.17 Layout
+
+```go
+type Layout interface {
+    Layout(nodes []Node, edges []Edge) ([]Node, error)
+}
+
+type LayoutFunc func(nodes []Node, edges []Edge) ([]Node, error)
+
+func (f LayoutFunc) Layout(nodes []Node, edges []Edge) ([]Node, error)
+```
+
+### 3.18 Errors
+
+```go
+var (
+    ErrNotFound    = errors.New("bubbleflow: not found")
+    ErrDuplicateID = errors.New("bubbleflow: duplicate id")
+    ErrInvalid     = errors.New("bubbleflow: invalid")
+)
+```
+
+---
+
+## 4. Package `core/path`
+
+Edge geometry. A port of `@xyflow/system`'s edge maths.
+
+```go
+package path
+
+type Path struct {
+    Points   []core.Point
+    LabelPos core.Point
+    Source   core.Point
+    Target   core.Point
+}
+
+type Params struct {
+    SourceX, SourceY float64
+    TargetX, TargetY float64
+    SourcePosition   core.Position
+    TargetPosition   core.Position
+    Curvature        float64
+    BorderRadius     float64
+    Offset           float64
+}
+
+func Bezier(p Params) Path
+func Straight(p Params) Path
+func Step(p Params) Path
+func SmoothStep(p Params) Path
+func EdgeCenter(p Path) core.Point
+```
+
+---
+
+## 5. Package `render`
+
+```go
+package render
+
+type Renderer struct{ /* … */ }
+
+type Options struct {
+    Theme Theme
+    // …
+}
+
+func New(opts Options) *Renderer
+func (r *Renderer) RegisterNodeType(name string, fn NodeRenderer)
+func (r *Renderer) RegisterEdgeType(name string, fn EdgeRenderer)
+func (r *Renderer) Render(snapshot core.Snapshot, w, h int) *Frame
+
+// Frame is the result of a render pass.
+type Frame struct{ /* … */ }
+
+func (f *Frame) String() string
+func (f *Frame) Width() int
+func (f *Frame) Height() int
+func (f *Frame) CellAt(x, y int) rune
+func (f *Frame) Canvas() *lipgloss.Canvas
+
+// Node rendering
+type NodeRenderer func(ctx NodeRenderContext) NodeRenderResult
+
+type NodeRenderContext struct {
+    Node  core.Node
+    Rect  core.Rect
+    Theme Theme
+}
+
+type NodeRenderResult struct {
+    Lines []string
+    Size  *core.Dimensions
+    Frame bool
+}
+
+// Edge rendering
+type EdgeRenderer func(ctx EdgeRenderContext) EdgeGeometry
+
+type EdgeRenderContext struct {
+    Edge  core.Edge
+    Path  path.Path
+    Theme Theme
+}
+
+type EdgeGeometry struct {
+    Points   []core.Point
+    LabelPos core.Point
+}
+
+// Glyph sets
+type GlyphSet int
+const (
+    GlyphSetUnicode GlyphSet = iota
+    GlyphSetASCII
+    GlyphSetNerdFont
+)
+
+// Theme
+type Theme struct {
+    Background        lipgloss.Style
+    NodeBorder        lipgloss.Style
+    NodeSelected      lipgloss.Style
+    NodeTitle         lipgloss.Style
+    NodeBody          lipgloss.Style
+    NodeTypes         map[string]NodeTheme
+    Edge              lipgloss.Style
+    EdgeSelected      lipgloss.Style
+    EdgeLabel         lipgloss.Style
+    Handle            lipgloss.Style
+    HandleTarget      lipgloss.Style
+    ConnectionLine    lipgloss.Style
+    ConnectionValid   lipgloss.Style
+    ConnectionInvalid lipgloss.Style
+    SelectionRect     lipgloss.Style
+    Controls          lipgloss.Style
+    Panel             lipgloss.Style
+    Focus             lipgloss.Style
+}
+
+type NodeTheme struct {
+    Border   lipgloss.Style
+    Title    lipgloss.Style
+    Body     lipgloss.Style
+    Selected lipgloss.Style
+}
+
+func DefaultDarkTheme() Theme
+func DefaultLightTheme() Theme
+```
+
+---
+
+## 6. Package `panels`
+
+The standard chrome panels.
+
+```go
+package panels
+
+// Panel is a block of content positioned in the canvas.
+type Panel interface {
+    ID() string
+    Position() core.PanelPosition
+    Lines(ctx core.Snapshot) []string
+}
+
+func NewHelpBar(opts HelpOptions) Panel
+func NewInspector(opts InspectorOptions) Panel
+func NewPalette(opts PaletteOptions) Panel
+
+type HelpOptions struct {
+    KeyMap core.KeyMap
+    Width  int
+}
+
+type InspectorOptions struct {
+    Fields []Field
+}
+
+type Field struct {
+    Label string
+    Value func(n core.Node) string
+}
+
+type PaletteOptions struct {
+    Types []PaletteEntry
+}
+
+type PaletteEntry struct {
+    Type        string
+    Label       string
+    Description string
+}
+```
+
+---
+
+## 7. Package `tea`
+
+The Bubble Tea adapter.
+
+```go
+package tea
+
+type Model struct{ /* … */ }
+
+type Options struct {
+    Store       *core.Store
+    Renderer    *render.Renderer
+    KeyMap      core.KeyMap
+    EnableMouse bool
+    Theme       render.Theme
+}
+
+func New(opts Options) *Model
+
+func (m *Model) Init() tea.Cmd
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd)
+func (m *Model) View() tea.View
+
+// Handle lets a host embed the flow and decide what it consumes.
+func (m *Model) Handle(msg tea.Msg) (handled bool, cmd tea.Cmd)
+
+func (m *Model) Store() *core.Store
+```
+
+---
+
+## 8. Names that changed from Svelte Flow
+
+| Svelte Flow | bubbleflow | Why |
+| --- | --- | --- |
+| `Node.measured` | `Node.Measured` | Same meaning, exported. |
+| `Edge.sourceHandle` | `Edge.SourceHandleID` | It holds an id. |
+| `Edge.targetHandle` | `Edge.TargetHandleID` | It holds an id. |
+| `Handle.id` / `NodeHandle.id` | `Handle.ID` | Go initialisms. |
+| `Node.id` | `Node.ID` | Go initialisms. |
+| `Edge.id` | `Edge.ID` | Go initialisms. |
+| `onNodesChange` | `Store.OnChange(func(ChangeSet))` | One stream, not two. |
+| `onEdgesChange` | *(same)* | Merged. |
+| `onNodeClick` | `Events.OnNodeClick` | Grouped under `Events`. |
+| `onflowerror` | `Events.OnError` | Go naming. |
+| `oninit` | `Events.OnInit` | Go naming. |
+| `isValidConnection` | `Events.IsValidConnection` | Grouped. |
+| `onBeforeDelete` | `Events.OnBeforeDelete` | Go naming. |
+| `useSvelteFlow()` | `*core.Store` methods | Go has no hooks. |
+| `fitViewOptions.padding` (`"5%"`) | `core.Padding{Fraction: 0.05}` | Typed. |
+| `nodeOrigin` | `ViewportOptions.NodeOrigin` | Grouped. |
+| `snapGrid` | `ViewportOptions.SnapGrid` | Grouped. |
+| `minZoom` / `maxZoom` | `ViewportOptions.MinZoom` / `MaxZoom` | Grouped. |
+| `panOnDrag` | `InteractionOptions.PanOnDrag` | Grouped. |
+| `selectionMode` | `InteractionOptions.SelectionMode` | Grouped. |
+| `connectionMode` | `InteractionOptions.ConnectionMode` | Grouped. |
+| `deleteKey` / `selectionKey` / … | `core.KeyMap` | One struct. |
+| `onMove` / `onMoveStart` / `onMoveEnd` | `Events.OnMove` / `OnMoveStart` / `OnMoveEnd` | Grouped. |
+
+---
+
+## 9. What this document does not settle
+
+Nothing. Every open question has been answered:
+
+| Question | Resolution |
+| --- | --- |
+| Q-22 — implicit handle modes | `Node.HandleMode` — `HandleModeAuto`, `HandleModeSource`, `HandleModeTarget`, `HandleModeNone` |
+| Q-26 — node content model | `Node.Label` + `Node.Lines` + a type-keyed renderer registry |
+| Q-24 — hosting Bubbles components | The panel renders the component's `View()` to a string and composites it as a layer |
+| Q-13 — undo/redo | Left to the host; the change stream is the substrate |
+| Q-14 — content regions | Node-level `DragHandle` content tokens |
+| — | change batching | Explicit `Store.Batch(func())` |
+| — | listener removal | `OnChange`/`OnError` return an unsubscribe function |
+
+---
+
+## 10. Revision log
+
+| Version | Date | Change |
+| --- | --- | --- |
+| v0.1 | 2026-11-30 | Initial naming proposal. Conventions confirmed: `core` package, subpackages only, plain type names, `OnXxx` callbacks, `SourceHandleID`, type-prefixed constants, hybrid parity. |
+| v0.2 | 2026-11-30 | All open questions resolved: `HandleMode`, `Label`+`Lines`, Bubbles hosting, undo/redo left to the host, `DragHandle` tokens, explicit `Batch`, unsubscribe functions. Rules 9 and 10 added. |

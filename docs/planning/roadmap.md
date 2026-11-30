@@ -1,0 +1,156 @@
+# 08 — Roadmap
+
+**Status:** Draft v0.1
+
+The roadmap is expressed in terms of *observable capability*, not tasks, so that
+each phase ends in something demonstrable.
+
+## Cross-cutting — recordings and regression
+
+**Every phase that ships a user-visible feature must also ship a tape.**
+
+Each feature area gets:
+
+- a `.tape` under `tapes/`, listed in `tapes/manifest.md`,
+- a committed GIF in `docs/assets/`, embedded in the documentation,
+- a committed `.ascii` transcript in `testdata/tapes/`, diffed in CI,
+- at least one `x/vttest` cell-level snapshot test.
+
+The tape is not a separate task bolted on at the end — it is written alongside
+the feature, because writing it is how you discover that the feature is hard to
+explain. See [batch 11](../requirements/11-recording-and-visual-testing.md) and
+[ADR-0013](../decisions/ADR-0013-recording-and-visual-regression.md).
+
+The tooling itself lands in **Phase 0**, so that the very first feature already
+has a tape.
+
+## Phase 0 — Foundations *(current)*
+
+**Outcome:** the engine's skeleton exists and is documented; nothing is user-visible
+yet.
+
+- [x] Research the Svelte Flow feature surface (`02`).
+- [x] Vision, scope, architecture, requirements, API, interaction and rendering specs.
+- [x] Requirements expanded to full depth across eleven batches, all defaults
+      confirmed, no open questions.
+- [x] Naming conventions and the full public API surface fixed (ADR-0012).
+- [ ] Set up the recording pipeline: `tapes/_base.tape`, `tapes/manifest.md`,
+      the `make tapes` and `make check-tapes` targets, and the CI workflow.
+- [ ] Choose the module path and repository layout.
+
+**Exit criteria:** every "Must" question in `09` is answered and the docs are marked
+*Agreed*.
+
+## Phase 1 — Core model & geometry
+
+**Outcome:** a headless engine that can hold a graph and answer geometric queries.
+
+- `core` package: `Node`, `Edge`, `Handle`, `Viewport`, `Extent`, `Origin`.
+- `Store` with node/edge CRUD, selection, focus, viewport accessors.
+- Geometry: `Project`/`Unproject`, `GetNodesBounds`, `GetViewportForBounds`,
+  `GetIncomers`/`GetOutgoers`/`GetConnectedEdges`, `AddEdge`.
+- Edge path maths ported from `@xyflow/system`: bezier, straight, step, smoothstep.
+- Change model: `Change`, `ChangeSet`, `OnChange`.
+- Tests: unit tests for all of the above + invariants.
+
+**Exit criteria:** `REQ-MODEL-*`, `REQ-STORE-*`, `REQ-VIEW-*` implemented and tested.
+
+## Phase 2 — Rendering core
+
+**Outcome:** you can print a static graph to the terminal.
+
+- `render` package built on `lipgloss.Canvas` (ADR-0007): cell writes, styled
+  string drawing, `uv.Cell` glyph placement.
+- Box-drawing glyph selection and the line rasteriser.
+- Background patterns.
+- Built-in node renderers (default, input, output, group) and the node registry.
+- Built-in edge renderers and the edge registry.
+- Theme + default dark/light themes.
+- Golden-file test harness (`x/exp/golden`, ADR-0008).
+
+**Exit criteria:** batch 04 implemented; goldens exist for every built-in node
+type, edge type, theme, background and controls.
+
+## Phase 3 — Bubble Tea adapter & interaction
+
+**Outcome:** an interactive graph in a terminal.
+
+- `tea` adapter: `Model` implementing `tea.Model`, window resize handling, view
+  construction with mouse mode.
+- Pointer event translation; the interaction state machine.
+- Node drag, selection, rubber band, connect, reconnect, resize, pan, zoom.
+- Keyboard: focus, nudge, delete, select-all, zoom, fit.
+- `OnError`, `OnDelete`, `OnBeforeDelete`, `OnConnect`, `OnBeforeConnect`,
+  `OnSelectionChange`, `OnMove*`.
+
+**Exit criteria:** `REQ-INPUT-*`, `REQ-KEYS-*`, `REQ-EVENT-*` implemented and tested.
+
+## Phase 4 — Chrome & polish
+
+**Outcome:** it looks and feels like a product.
+
+- Controls, Panels.
+- Node/edge toolbars.
+- Edge labels, markers, animated edges.
+- Culling and edge path caching.
+- Text-zoom threshold behaviour.
+- Three glyph sets: ASCII, Unicode (default), Nerd Font (opt-in).
+- The panel API, plus the standard help bar, inspector and palette in the
+  `panels` package.
+
+**Exit criteria:** batch 07 implemented.
+
+## Phase 5 — Subflows
+
+**Outcome:** nested graphs.
+
+- `ParentID` semantics, relative positioning, clipping, `ExpandParent`, nesting.
+
+**Exit criteria:** `REQ-SUB-*` implemented.
+
+## Phase 6 — Examples, CLI & documentation
+
+**Outcome:** people can use it.
+
+- `examples/basic` — the 30-line graph.
+- `examples/workflow` — a full editor (drag, connect, select, delete).
+- `examples/subflow` — nested groups.
+- `examples/custom-nodes` — a registry with custom renderers.
+- `examples/markdown-node` — Glamour-rendered node content.
+- `examples/inspector` — Bubbles palette + inspector + help bar.
+- `examples/ssh` — a flow editor served over SSH via Wish.
+- `cmd/bubbleflow` — a Fang-powered CLI: `demo`, `render <file>`, `serve --addr`.
+- `cmd/bubbleflow serve` — the editor over SSH (Q-61 / ADR-0011).
+- README, godoc examples, a "porting from Svelte Flow" guide.
+
+## Phase 7 — v1.0 hardening
+
+- Performance benchmark at 500/500 nodes & edges.
+- Race detector clean.
+- `staticcheck` clean.
+- Undo/redo (if `REQ-STORE-011` is promoted).
+- API stability commitment.
+
+## Beyond v1.0
+
+| Idea | Notes |
+| --- | --- |
+| Braille sub-cell edge rendering | `REQ-RENDER-021` |
+| Viewport animations | `REQ-VIEW-011` |
+| A layered (Sugiyama-style) layout | optional convenience |
+| SVG export of the graph | `REQ-OUT-002` revisited |
+| A `tview`/`tcell` adapter | `G-4` |
+| Terminal-side "flow file" format (JSON/YAML) | convenience |
+| Undo/redo as a first-class feature | `REQ-STORE-011` |
+
+## Risks
+
+| Risk | Impact | Mitigation |
+| --- | --- | --- |
+| Text cannot scale with zoom | Medium | Text threshold; document the difference |
+| One cell ≈ one hit target | Medium | Keyboard-first design, generous radii, `DragHandle` |
+| Edge rasterisation looks messy at low zoom | Medium | Box-drawing glyph selection; optional Braille mode |
+| Scope creep toward a full Svelte Flow clone | High | `01` non-goals; `REQ-OUT-*` list |
+| Terminals without true colour | Low | Lip Gloss handles degradation |
+| Mouse reporting varies across terminals | Medium | Keyboard model is complete on its own; test in several terminals |
+| Performance on very large graphs | Medium | Culling, caching, budgeted drawing mode |

@@ -1,0 +1,19 @@
+.idea/
+
+# Go build artefacts
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+go.work
+go.work.sum
+
+# Test artefacts — regenerated on demand, never committed
+/testdata/failures/
+*.tmp
+
+# Editors and OS
+.vscode/
+*.swp
+.DS_Store
