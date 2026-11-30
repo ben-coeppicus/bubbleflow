@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/bencoeppicus/bubbleflow/internal/hostkey"
 	"github.com/bencoeppicus/bubbleflow/render"
 	flowtea "github.com/bencoeppicus/bubbleflow/tea"
 )
@@ -42,9 +43,15 @@ binds to localhost by default; pass --addr to listen elsewhere, and only do
 so on a network you trust.`,
 		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
+			hostKey, err := hostkey.PEM()
+			if err != nil {
+				return fmt.Errorf("host key: %w", err)
+			}
+
 			srv, err := wish.NewServer(
 				wish.WithAddress(addr),
 				wish.WithBanner(serveBanner),
+				wish.WithHostKeyPEM(hostKey),
 				wish.WithMiddleware(
 					wishbubbletea.Middleware(newFlow),
 				),

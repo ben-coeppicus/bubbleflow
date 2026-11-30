@@ -70,3 +70,6 @@ The server is built on [Wish](https://github.com/charmbracelet/wish), which
 runs one Bubble Tea program per connection. The session's terminal size
 arrives as a `tea.WindowSizeMsg` exactly as it does locally, so the canvas
 logic is unchanged over SSH.
+
+The server's host key is an Ed25519 key at `~/.ssh/bubbleflow_ed25519`,
+created on first use and reused afterwards.

@@ -29,6 +29,7 @@ import (
 	wishbubbletea "charm.land/wish/v2/bubbletea"
 
 	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/bencoeppicus/bubbleflow/internal/hostkey"
 	"github.com/bencoeppicus/bubbleflow/render"
 	flowtea "github.com/bencoeppicus/bubbleflow/tea"
 )
@@ -59,9 +60,15 @@ func main() {
 
 // serve runs the SSH server until it fails.
 func serve(addr string) error {
+	hostKey, err := hostkey.PEM()
+	if err != nil {
+		return fmt.Errorf("host key: %w", err)
+	}
+
 	srv, err := wish.NewServer(
 		wish.WithAddress(addr),
 		wish.WithBanner(banner),
+		wish.WithHostKeyPEM(hostKey),
 		wish.WithMiddleware(
 			wishbubbletea.Middleware(newFlow),
 		),
