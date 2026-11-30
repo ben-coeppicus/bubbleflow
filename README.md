@@ -168,6 +168,7 @@ That output is deterministic and sorted, so it diffs cleanly between runs.
 | [`docs/requirements/`](docs/requirements/) | What it shall do, batch by batch |
 | [`docs/design/`](docs/design/) | How it works |
 | [`docs/decisions/`](docs/decisions/) | The decisions, and why they were taken |
+| [`docs/recordings.md`](docs/recordings.md) | Every feature area, with its recording and its transcript |
 | [`docs/porting-from-svelteflow.md`](docs/porting-from-svelteflow.md) | Coming from Svelte Flow? |
 | [`examples/README.md`](examples/README.md) | The examples, and what each one shows |
 

@@ -18,6 +18,7 @@ docs/
 ├── README.md              ← you are here
 ├── vision.md              ← why we exist, goals, non-goals, the browser→terminal map
 ├── porting-from-svelteflow.md   ← coming from Svelte Flow? the map between the two
+├── recordings.md          ← every feature area, with its recording and transcript
 ├── reference/             ← what we are porting, and what we build on
 │   ├── svelteflow.md         the exhaustive Svelte Flow feature inventory
 │   └── charm-ecosystem.md    every Charm library, its capabilities, and our use
@@ -53,6 +54,7 @@ docs/
 | --- | --- |
 | Understand the ambition in 5 minutes | `vision.md` |
 | Port an existing Svelte Flow app | `porting-from-svelteflow.md` |
+| See what the editor looks like | `recordings.md` |
 | Know exactly what Svelte Flow does | `reference/svelteflow.md` |
 | Know exactly what we build on | `reference/charm-ecosystem.md` |
 | Know what the library shall do | `requirements/` |

@@ -87,6 +87,12 @@ Set WindowBar Colorful
 Set CursorBlink false
 Set TypingSpeed 50ms
 Set Framerate 30
+
+# An empty prompt keeps the shell noise out of the transcripts.
+#
+# This has to come *after* every `Set`: VHS ignores a `Set` directive that
+# appears after another command.
+Env PS1 ""
 ```
 
 There is deliberately **no `Output` in the base tape**. Every tape declares its
@@ -332,6 +338,37 @@ half-updated `docs/assets/`.
 The things that are not in VHS's documentation, and that cost an afternoon to
 learn.
 
+### `Set` directives have to come first
+
+VHS ignores a `Set` directive that appears after another command, and says so:
+
+```
+WARN: 'Set Framerate 30' has been ignored. Move the directive to the top of the file.
+```
+
+The warning is easy to miss and the effect is silent: the recording is made
+with the default font size, the default theme and the default terminal size,
+and nothing looks wrong — it just is not what the tape says.
+
+The base tape therefore holds **only** `Set` directives, and anything else
+comes after them:
+
+```elixir
+Set Shell "bash"
+Set FontSize 18
+Set Theme "Catppuccin Frappe"
+Set Columns 120
+Set Rows 40
+# …
+
+# This has to come *after* every `Set`.
+Env PS1 ""
+```
+
+`Env` is how the shell's prompt is silenced, which keeps the shell noise out
+of the transcripts. It is the last line of the base tape for exactly that
+reason.
+
 ### Paths need a slash, and are relative to the working directory
 
 `Source _base.tape` is **rejected by the parser** — it reports
@@ -347,6 +384,10 @@ reported as `Invalid command: <last segment>`.
 
 The transcript is the terminal's entire scrollback, with the frames separated by
 a line of `─`. It is **not** the final screen.
+
+Each cell is written as **two characters**, so a 120-column terminal gives
+240-character lines — the separator line is a good way to check that the
+terminal really is the size the tape asked for.
 
 Two consequences:
 
