@@ -1,10 +1,8 @@
-package path
+package core
 
 import (
 	"math"
 	"testing"
-
-	"github.com/bencoeppicus/bubbleflow/core"
 )
 
 func approx(t *testing.T, got, want float64, what string) {
@@ -14,7 +12,7 @@ func approx(t *testing.T, got, want float64, what string) {
 	}
 }
 
-func approxPoint(t *testing.T, got core.Point, wantX, wantY float64, what string) {
+func approxPoint(t *testing.T, got Point, wantX, wantY float64, what string) {
 	t.Helper()
 	approx(t, got.X, wantX, what+".X")
 	approx(t, got.Y, wantY, what+".Y")
@@ -22,16 +20,16 @@ func approxPoint(t *testing.T, got core.Point, wantX, wantY float64, what string
 
 // The example from xyflow's getBezierPath documentation.
 func TestBezierMatchesSvelteFlow(t *testing.T) {
-	p := Params{
+	p := PathParams{
 		SourceX:        0,
 		SourceY:        20,
-		SourcePosition: core.PositionRight,
+		SourcePosition: PositionRight,
 		TargetX:        150,
 		TargetY:        100,
-		TargetPosition: core.PositionLeft,
+		TargetPosition: PositionLeft,
 	}
 
-	got := Bezier(p)
+	got := BezierPath(p)
 
 	// The control points are at the midpoint of each axis, because the
 	// handles face each other.
@@ -46,13 +44,13 @@ func TestBezierMatchesSvelteFlow(t *testing.T) {
 }
 
 func TestBezierControlPoints(t *testing.T) {
-	p := Params{
+	p := PathParams{
 		SourceX:        0,
 		SourceY:        20,
-		SourcePosition: core.PositionRight,
+		SourcePosition: PositionRight,
 		TargetX:        150,
 		TargetY:        100,
-		TargetPosition: core.PositionLeft,
+		TargetPosition: PositionLeft,
 	}
 
 	scx, scy := controlWithCurvature(p.SourcePosition, p.SourceX, p.SourceY, p.TargetX, p.TargetY, DefaultCurvature)
@@ -65,16 +63,16 @@ func TestBezierControlPoints(t *testing.T) {
 }
 
 func TestBezierStartsAndEndsAtTheHandles(t *testing.T) {
-	p := Params{
+	p := PathParams{
 		SourceX:        10,
 		SourceY:        5,
-		SourcePosition: core.PositionBottom,
+		SourcePosition: PositionBottom,
 		TargetX:        40,
 		TargetY:        30,
-		TargetPosition: core.PositionTop,
+		TargetPosition: PositionTop,
 	}
 
-	got := Bezier(p)
+	got := BezierPath(p)
 	approxPoint(t, got.Points[0], 10, 5, "start")
 	approxPoint(t, got.Points[len(got.Points)-1], 40, 30, "end")
 	approxPoint(t, got.Source, 10, 5, "source")
@@ -82,14 +80,14 @@ func TestBezierStartsAndEndsAtTheHandles(t *testing.T) {
 }
 
 func TestStraight(t *testing.T) {
-	p := Params{
+	p := PathParams{
 		SourceX: 0,
 		SourceY: 20,
 		TargetX: 150,
 		TargetY: 100,
 	}
 
-	got := Straight(p)
+	got := StraightPath(p)
 
 	if len(got.Points) != 2 {
 		t.Fatalf("expected 2 points, got %d", len(got.Points))
@@ -100,26 +98,26 @@ func TestStraight(t *testing.T) {
 }
 
 func TestStraightReversed(t *testing.T) {
-	p := Params{SourceX: 150, SourceY: 100, TargetX: 0, TargetY: 20}
+	p := PathParams{SourceX: 150, SourceY: 100, TargetX: 0, TargetY: 20}
 
-	got := Straight(p)
+	got := StraightPath(p)
 	approxPoint(t, got.LabelPos, 75, 60, "label")
 }
 
 // A right-to-left step edge should zig-zag: out, across, down, in.
 func TestStepOppositeHandles(t *testing.T) {
-	p := Params{
+	p := PathParams{
 		SourceX:        0,
 		SourceY:        20,
-		SourcePosition: core.PositionRight,
+		SourcePosition: PositionRight,
 		TargetX:        150,
 		TargetY:        100,
-		TargetPosition: core.PositionLeft,
+		TargetPosition: PositionLeft,
 	}
 
-	got := Step(p)
+	got := StepPath(p)
 
-	want := []core.Point{
+	want := []Point{
 		{X: 0, Y: 20},
 		{X: 75, Y: 20},
 		{X: 75, Y: 100},
@@ -137,20 +135,20 @@ func TestStepOppositeHandles(t *testing.T) {
 }
 
 func TestSmoothStepRoundsTheCorners(t *testing.T) {
-	p := Params{
+	p := PathParams{
 		SourceX:        0,
 		SourceY:        20,
-		SourcePosition: core.PositionRight,
+		SourcePosition: PositionRight,
 		TargetX:        150,
 		TargetY:        100,
-		TargetPosition: core.PositionLeft,
+		TargetPosition: PositionLeft,
 	}
 
-	got := SmoothStep(p)
+	got := SmoothStepPath(p)
 
 	// The corners are cut back by the border radius along each leg, so the
 	// renderer can draw a diagonal between the two cut points.
-	want := []core.Point{
+	want := []Point{
 		{X: 0, Y: 20},
 		{X: 70, Y: 20},
 		{X: 75, Y: 25},
@@ -168,36 +166,36 @@ func TestSmoothStepRoundsTheCorners(t *testing.T) {
 }
 
 func TestStepAndSmoothStepShareTheSamePath(t *testing.T) {
-	p := Params{
+	p := PathParams{
 		SourceX:        0,
 		SourceY:        20,
-		SourcePosition: core.PositionRight,
+		SourcePosition: PositionRight,
 		TargetX:        150,
 		TargetY:        100,
-		TargetPosition: core.PositionLeft,
+		TargetPosition: PositionLeft,
 	}
 
 	// The only difference between them is the corner radius, which is a
 	// rendering concern; the underlying path is the same.
-	if len(Step(p).Points) == 0 || len(SmoothStep(p).Points) == 0 {
+	if len(StepPath(p).Points) == 0 || len(SmoothStepPath(p).Points) == 0 {
 		t.Fatal("expected a path")
 	}
-	if SmoothStep(p).LabelPos != Step(p).LabelPos {
-		t.Errorf("label positions differ: %v vs %v", SmoothStep(p).LabelPos, Step(p).LabelPos)
+	if SmoothStepPath(p).LabelPos != StepPath(p).LabelPos {
+		t.Errorf("label positions differ: %v vs %v", SmoothStepPath(p).LabelPos, StepPath(p).LabelPos)
 	}
 }
 
 func TestStepSameHandlePositions(t *testing.T) {
-	p := Params{
+	p := PathParams{
 		SourceX:        0,
 		SourceY:        20,
-		SourcePosition: core.PositionRight,
+		SourcePosition: PositionRight,
 		TargetX:        100,
 		TargetY:        20,
-		TargetPosition: core.PositionRight,
+		TargetPosition: PositionRight,
 	}
 
-	got := Step(p)
+	got := StepPath(p)
 	if len(got.Points) < 2 {
 		t.Fatalf("expected a path, got %v", got.Points)
 	}
@@ -206,28 +204,28 @@ func TestStepSameHandlePositions(t *testing.T) {
 }
 
 func TestEdgeCenter(t *testing.T) {
-	p := Path{LabelPos: core.Point{X: 3, Y: 4}}
+	p := Path{LabelPos: Point{X: 3, Y: 4}}
 	if got := EdgeCenter(p); got != p.LabelPos {
 		t.Errorf("EdgeCenter = %v, want %v", got, p.LabelPos)
 	}
 }
 
 func TestIsBetween(t *testing.T) {
-	a := core.Point{X: 0, Y: 0}
-	b := core.Point{X: 5, Y: 0}
-	c := core.Point{X: 10, Y: 0}
+	a := Point{X: 0, Y: 0}
+	b := Point{X: 5, Y: 0}
+	c := Point{X: 10, Y: 0}
 
 	if !isBetween(a, b, c) {
 		t.Error("b should be between a and c")
 	}
-	if isBetween(a, core.Point{X: 5, Y: 5}, c) {
+	if isBetween(a, Point{X: 5, Y: 5}, c) {
 		t.Error("an off-axis point should not be between a and c")
 	}
 }
 
-func TestDefaultParams(t *testing.T) {
-	p := DefaultParams(core.Point{X: 1, Y: 2}, core.Point{X: 3, Y: 4})
-	if p.SourcePosition != core.PositionRight || p.TargetPosition != core.PositionLeft {
+func TestDefaultPathParams(t *testing.T) {
+	p := DefaultPathParams(Point{X: 1, Y: 2}, Point{X: 3, Y: 4})
+	if p.SourcePosition != PositionRight || p.TargetPosition != PositionLeft {
 		t.Errorf("unexpected positions: %v %v", p.SourcePosition, p.TargetPosition)
 	}
 }

@@ -32,7 +32,7 @@ type Store struct {
 	width    int
 	height   int
 
-	gesture     Gesture
+	state       interactionState
 	connection  ConnectionState
 	hoverNodeID string
 	hoverEdgeID string
@@ -183,7 +183,7 @@ func (s *Store) Size() (width, height int) {
 func (s *Store) Gesture() Gesture {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.gesture
+	return s.state.gesture
 }
 
 // ConnectionState returns the connection in progress, if any.
@@ -810,36 +810,38 @@ func (s *Store) PanBy(dx, dy float64) {
 // ZoomIn multiplies the zoom by the zoom step, anchored at the viewport
 // centre.
 func (s *Store) ZoomIn(opts ZoomOptions) {
-	s.zoomBy(s.opts.Viewport.ZoomStep, opts)
+	s.mu.Lock()
+	s.zoomAtLocked(s.opts.Viewport.ZoomStep, s.anchorPointLocked())
+	s.mu.Unlock()
+
+	s.publish()
 }
 
 // ZoomOut divides the zoom by the zoom step, anchored at the viewport centre.
 func (s *Store) ZoomOut(opts ZoomOptions) {
-	s.zoomBy(1/s.opts.Viewport.ZoomStep, opts)
+	s.mu.Lock()
+	s.zoomAtLocked(1/s.opts.Viewport.ZoomStep, s.anchorPointLocked())
+	s.mu.Unlock()
+
+	s.publish()
 }
 
 // ZoomTo sets the zoom, anchored at the viewport centre.
 func (s *Store) ZoomTo(zoom float64, opts ZoomOptions) {
-	s.mu.RLock()
-	current := s.viewport.Zoom
-	s.mu.RUnlock()
-
-	if current == 0 {
-		return
-	}
-	s.zoomBy(zoom/current, opts)
-}
-
-// zoomBy multiplies the zoom and keeps the anchor point fixed.
-func (s *Store) zoomBy(factor float64, _ ZoomOptions) {
 	s.mu.Lock()
-
-	anchor := s.anchorPointLocked()
-	s.applyZoomLocked(factor, anchor)
-	s.revision++
+	s.zoomToLocked(zoom, s.anchorPointLocked())
 	s.mu.Unlock()
 
 	s.publish()
+}
+
+// zoomToLocked sets the zoom without publishing. The caller holds the lock.
+func (s *Store) zoomToLocked(zoom float64, anchor Point) {
+	current := s.viewport.Zoom
+	if current == 0 {
+		return
+	}
+	s.zoomAtLocked(zoom/current, anchor)
 }
 
 // anchorPointLocked returns the screen point a zoom is anchored at: the
@@ -849,26 +851,6 @@ func (s *Store) anchorPointLocked() Point {
 		return s.connection.Pointer
 	}
 	return Point{X: float64(s.width) / 2, Y: float64(s.height) / 2}
-}
-
-// applyZoomLocked multiplies the zoom and re-anchors. The caller must hold
-// the lock.
-func (s *Store) applyZoomLocked(factor float64, anchor Point) {
-	old := s.viewport.Zoom
-	if old == 0 {
-		return
-	}
-
-	newZoom := clampFloat(old*factor, s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom)
-	if newZoom == old {
-		return
-	}
-
-	// Keep the flow point under the anchor fixed.
-	flow := s.viewport.Unproject(anchor)
-	s.viewport.Zoom = newZoom
-	s.viewport.X = anchor.X - flow.X*newZoom
-	s.viewport.Y = anchor.Y - flow.Y*newZoom
 }
 
 // applyTranslateExtentLocked clamps the viewport to the translate extent. The
@@ -911,26 +893,33 @@ func (s *Store) applyTranslateExtentLocked(v *Viewport) {
 //
 // A nil Nodes list frames everything; an empty but non-nil list frames nothing.
 func (s *Store) FitView(opts FitViewOptions) error {
-	s.mu.RLock()
-	width, height := s.width, s.height
-	minZoom, maxZoom := s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom
-	s.mu.RUnlock()
+	s.mu.Lock()
+	err := s.fitViewLocked(opts)
+	s.mu.Unlock()
 
-	if width <= 0 || height <= 0 {
+	s.publish()
+	return err
+}
+
+// fitViewLocked frames the graph without publishing. The caller holds the
+// lock.
+func (s *Store) fitViewLocked(opts FitViewOptions) error {
+	if s.width <= 0 || s.height <= 0 {
 		return fmt.Errorf("%w: the canvas has no size", ErrInvalid)
 	}
 
-	nodes := s.nodesForFit(opts.Nodes, opts.IncludeHiddenNodes)
-
+	// An empty but non-nil list fits nothing.
 	if opts.Nodes != nil && len(opts.Nodes) == 0 {
 		return nil
 	}
 
+	nodes := s.nodesForFit(opts.Nodes, opts.IncludeHiddenNodes)
 	bounds := s.boundsOf(nodes, opts.IncludeHiddenNodes)
 	if bounds.IsEmpty() {
 		return nil
 	}
 
+	minZoom, maxZoom := s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom
 	if opts.MinZoom > 0 {
 		minZoom = opts.MinZoom
 	}
@@ -938,56 +927,76 @@ func (s *Store) FitView(opts FitViewOptions) error {
 		maxZoom = opts.MaxZoom
 	}
 
-	v := GetViewportForBounds(bounds, float64(width), float64(height), minZoom, maxZoom, opts.Padding)
-	s.SetViewport(v)
+	v := GetViewportForBounds(bounds, float64(s.width), float64(s.height), minZoom, maxZoom, opts.Padding)
+	s.setViewportLocked(v)
 	return nil
 }
 
 // FitBounds frames a rectangle of flow space in the canvas.
 func (s *Store) FitBounds(bounds Rect, opts FitBoundsOptions) error {
-	s.mu.RLock()
-	width, height := s.width, s.height
-	minZoom, maxZoom := s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom
-	s.mu.RUnlock()
+	s.mu.Lock()
+	err := s.fitBoundsLocked(bounds, opts)
+	s.mu.Unlock()
 
-	if width <= 0 || height <= 0 {
+	s.publish()
+	return err
+}
+
+// fitBoundsLocked frames a rectangle without publishing. The caller holds the
+// lock.
+func (s *Store) fitBoundsLocked(bounds Rect, opts FitBoundsOptions) error {
+	if s.width <= 0 || s.height <= 0 {
 		return fmt.Errorf("%w: the canvas has no size", ErrInvalid)
 	}
 
-	v := GetViewportForBounds(bounds, float64(width), float64(height), minZoom, maxZoom, opts.Padding)
-	s.SetViewport(v)
+	v := GetViewportForBounds(bounds, float64(s.width), float64(s.height),
+		s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom, opts.Padding)
+	s.setViewportLocked(v)
 	return nil
 }
 
 // SetCenter centres the viewport on a flow-space point.
 func (s *Store) SetCenter(x, y float64, opts SetCenterOptions) error {
-	s.mu.RLock()
-	width, height := s.width, s.height
-	s.mu.RUnlock()
+	s.mu.Lock()
+	err := s.setCenterLocked(x, y, opts)
+	s.mu.Unlock()
 
-	if width <= 0 || height <= 0 {
+	s.publish()
+	return err
+}
+
+// setCenterLocked centres the viewport without publishing. The caller holds
+// the lock.
+func (s *Store) setCenterLocked(x, y float64, opts SetCenterOptions) error {
+	if s.width <= 0 || s.height <= 0 {
 		return fmt.Errorf("%w: the canvas has no size", ErrInvalid)
 	}
 
-	s.mu.Lock()
 	v := s.viewport
 	if opts.Zoom > 0 {
 		v.Zoom = clampFloat(opts.Zoom, s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom)
 	}
-	v.X = float64(width)/2 - x*v.Zoom
-	v.Y = float64(height)/2 - y*v.Zoom
-	s.viewport = v
-	s.revision++
-	s.mu.Unlock()
-
-	s.publish()
+	v.X = float64(s.width)/2 - x*v.Zoom
+	v.Y = float64(s.height)/2 - y*v.Zoom
+	s.setViewportLocked(v)
 	return nil
+}
+
+// nodesLocked returns the nodes without taking the lock. The caller holds it.
+func (s *Store) nodesLocked() []Node {
+	nodes := make([]Node, 0, len(s.nodeOrder))
+	for _, id := range s.nodeOrder {
+		if n, ok := s.nodes[id]; ok {
+			nodes = append(nodes, *n)
+		}
+	}
+	return nodes
 }
 
 // nodesForFit returns the nodes a fit should consider.
 func (s *Store) nodesForFit(ids []string, includeHidden bool) []Node {
 	if ids == nil {
-		return s.Nodes()
+		return s.nodesLocked()
 	}
 
 	nodes := make([]Node, 0, len(ids))
@@ -1061,7 +1070,7 @@ func (s *Store) Reset() {
 	s.edgeOrder = nil
 	s.selection = Selection{}
 	s.focusedID = ""
-	s.gesture = Gesture{}
+	s.state.gesture = Gesture{}
 	s.connection = ConnectionState{}
 	s.hoverNodeID = ""
 	s.hoverEdgeID = ""
@@ -1234,4 +1243,52 @@ type changeListener struct {
 type errorListener struct {
 	id int
 	fn func(id, message string)
+}
+
+// setSelectionLocked replaces the selection without publishing it. The caller
+// must hold the lock and is responsible for publishing afterwards.
+func (s *Store) setSelectionLocked(nodeIDs, edgeIDs []string) {
+	nodes := make([]string, 0, len(nodeIDs))
+	for _, id := range nodeIDs {
+		if _, ok := s.nodes[id]; ok {
+			nodes = append(nodes, id)
+		}
+	}
+	edges := make([]string, 0, len(edgeIDs))
+	for _, id := range edgeIDs {
+		if _, ok := s.edges[id]; ok {
+			edges = append(edges, id)
+		}
+	}
+
+	s.selection = Selection{Nodes: nodes, Edges: edges}
+	s.syncSelectionLocked()
+	s.revision++
+}
+
+// setViewportLocked replaces the viewport without publishing it. The caller
+// must hold the lock.
+func (s *Store) setViewportLocked(v Viewport) {
+	v.Zoom = clampFloat(v.Zoom, s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom)
+	s.viewport = v
+	s.revision++
+}
+
+// addEdgeLocked adds an edge without publishing it. The caller must hold the
+// lock.
+func (s *Store) addEdgeLocked(e Edge) error {
+	if e.ID == "" {
+		e.ID = EdgeID(e)
+	}
+	if _, exists := s.edges[e.ID]; exists {
+		return fmt.Errorf("%w: %s", ErrDuplicateID, e.ID)
+	}
+
+	candidate := e
+	candidate.Selected = s.selection.HasEdge(e.ID)
+	s.edges[e.ID] = &candidate
+	s.edgeOrder = append(s.edgeOrder, e.ID)
+	s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeAdd, ID: e.ID, Edge: &candidate})
+	s.revision++
+	return nil
 }

@@ -1,8 +1,7 @@
 # Naming conventions and the proposed API surface
 
 **Status:** Draft v0.1 — awaiting approval
-**Scope:** every exported identifier in `core`, `core/path`, `render`, `panels`
-and `tea`.
+**Scope:** every exported identifier in `core`, `render`, `panels` and `tea`.
 **Depends on:** ADR-0011 (API shape), ADR-0001 (package layout)
 
 This document is the **naming proposal**. It fixes the conventions, then lists
@@ -415,8 +414,8 @@ func (s *Store) NodeBounds() Rect
 func (s *Store) NodesInitialized() bool
 
 // Input
-func (s *Store) HandlePointer(ev PointerEvent) bool
-func (s *Store) HandleKey(ev KeyEvent) bool
+func (s *Store) HandlePointer(ev PointerEvent) bool   // reports whether it was consumed
+func (s *Store) HandleKey(ev KeyEvent) bool          // reports whether it was consumed
 
 // Observation
 func (s *Store) OnChange(fn func(ChangeSet)) func()   // returns an unsubscribe
@@ -872,36 +871,45 @@ var (
 
 ---
 
-## 4. Package `core/path`
+## 4. Edge path geometry
 
-Edge geometry. A port of `@xyflow/system`'s edge maths.
+Edge geometry is part of `core`, not a separate package: the engine needs it to
+hit-test edges against their paths, and a separate package would have to import
+`core`, which `core` could not then import back.
+
+It is a port of `@xyflow/system`'s edge maths.
 
 ```go
-package path
+package core
 
 type Path struct {
-    Points   []core.Point
-    LabelPos core.Point
-    Source   core.Point
-    Target   core.Point
+    Points   []Point
+    LabelPos Point
+    Source   Point
+    Target   Point
 }
 
-type Params struct {
+type PathParams struct {
     SourceX, SourceY float64
     TargetX, TargetY float64
-    SourcePosition   core.Position
-    TargetPosition   core.Position
+    SourcePosition   Position
+    TargetPosition   Position
     Curvature        float64
     BorderRadius     float64
     Offset           float64
+    StepPosition     float64
 }
 
-func Bezier(p Params) Path
-func Straight(p Params) Path
-func Step(p Params) Path
-func SmoothStep(p Params) Path
-func EdgeCenter(p Path) core.Point
+func BezierPath(p PathParams) Path
+func StraightPath(p PathParams) Path
+func StepPath(p PathParams) Path
+func SmoothStepPath(p PathParams) Path
+func EdgeCenter(p Path) Point
 ```
+
+> **Note:** `StepPath` and `SmoothStepPath` produce the same underlying path;
+> they differ only in the corner radius, which is a rendering concern. In a cell
+> grid a sharp corner is a `┌` glyph and a rounded one is a diagonal.
 
 ---
 

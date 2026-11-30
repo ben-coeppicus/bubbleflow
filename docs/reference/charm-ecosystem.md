@@ -540,7 +540,7 @@ This is the important half of the audit. Everything below we build ourselves.
 | Missing piece | Why nothing in Charm provides it | What we build |
 | --- | --- | --- |
 | **Graph model** (nodes, edges, handles, subflows) | No graph library in the Charm set | `core.Node`, `core.Edge`, `core.Handle`, `core.Store` |
-| **Edge routing geometry** (bezier / step / smoothstep control points) | Pure geometry, not a terminal concern | `core/path` package, ported from `@xyflow/system` |
+| **Edge routing geometry** (bezier / step / smoothstep control points) | Pure geometry, not a terminal concern | `core/path.go`, ported from `@xyflow/system` |
 | **Flow-space ↔ screen-space transform** | Specific to graph editors | `core.Viewport.Project/Unproject` |
 | **Direction-aware line rasterisation into cells** | `cellbuf` has cells but no line drawing | `render/edges.go` — our glyph-selection rasteriser |
 | **Node/edge hit-testing** | `Compositor.Hit` is layer-bounding-box only; edges need distance-based hit-testing | `core` geometric hit-testing |

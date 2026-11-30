@@ -164,7 +164,7 @@ build graphs with struct literals.
 | **Level** | Must |
 | **Statement** | A node shall carry a `HandleMode HandleMode` with the values `HandleModeAuto`, `HandleModeSource`, `HandleModeTarget` and `HandleModeNone`. A node with no explicit `Handles` shall derive its handles from `HandleMode` and from `SourcePosition`/`TargetPosition`. |
 | **Rationale** | Svelte Flow's built-in node *types* (`input`, `output`) differ in which handles they have, but tying handle topology to the renderer registry is confusing. An explicit field states the intent directly. |
-| **Acceptance** | `HandleModeAuto` derives a source handle at `SourcePosition` (default `PositionRight`) and a target handle at `TargetPosition` (default `PositionLeft`), both with id `""`. `HandleModeSource` derives only the source handle; `HandleModeTarget` only the target; `HandleModeNone` derives neither. |
+| **Acceptance** | `HandleModeAuto` derives a source handle at `SourcePosition` and a target handle at `TargetPosition`. A node built with `NewNode` gets `SourcePosition: PositionRight` and `TargetPosition: PositionLeft`; a node built from a struct literal keeps the zero value, `PositionTop`. |
 | **Edge cases** | If the node declares *any* explicit handle, no handles are derived. The `input`-style node (target only) is `HandleModeTarget`. |
 | **Notes** | Confirmed 2026-11-30 (Q-22). |
 

@@ -57,7 +57,7 @@ what it affects. They are ordered by how much they block progress.
 | Q-55 | Standard panels package | A separate `panels` package | REQ-CHROME-023a |
 | Q-56 | Panel override | Same position replaces | REQ-CHROME-023 |
 | Q-57 | Background default | Off | REQ-CHROME-004 |
-| Q-58 | Edge routing | Simple orthogonal, like Svelte Flow | `core/path` |
+| Q-58 | Edge routing | Simple orthogonal, like Svelte Flow | `core/path.go` |
 | Q-59 | `Options` shape | Nested sub-structs | ADR-0011 |
 | Q-60 | Renderer input | Immutable `core.Snapshot` | ADR-0011 |
 | Q-61 | CLI | `demo`, `render`, `serve` | ADR-0011 |
@@ -130,7 +130,7 @@ been folded into the batches.
 | Q-55 | Standard panels live in a `panels` package | REQ-CHROME-023a |
 | Q-56 | A host panel at the same position replaces the standard one | REQ-CHROME-023 |
 | Q-57 | Background off by default | REQ-CHROME-004 |
-| Q-58 | Simple orthogonal routing, like Svelte Flow | `core/path` |
+| Q-58 | Simple orthogonal routing, like Svelte Flow | `core/path.go` |
 | Q-59 | `Options` split into nested sub-structs | ADR-0011 |
 | Q-60 | Renderers take an immutable `core.Snapshot` | ADR-0011 |
 | Q-61 | Ship a CLI: `demo`, `render`, `serve` | ADR-0011 |

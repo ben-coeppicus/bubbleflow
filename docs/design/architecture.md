@@ -22,19 +22,26 @@ github.com/bencoeppicus/bubbleflow
 │   ├── viewport.go              # Viewport, transform, project/unproject
 │   ├── extent.go                # Extent, CoordinateExtent
 │   ├── store.go                 # Store: nodes, edges, selection, viewport, connection state
+│   ├── snapshot.go              # Snapshot — the immutable view the renderer sees
 │   ├── changes.go               # Change types + apply logic
+│   ├── path.go                  # edge path geometry (port of @xyflow/system)
 │   ├── bounds.go                # getNodesBounds, getViewportForBounds
 │   ├── graph.go                 # getIncomers/Outgoers/ConnectedEdges, addEdge
-│   ├── path/                    # edge path geometry (port of @xyflow/system/utils/edges)
-│   │   ├── bezier.go
-│   │   ├── straight.go
-│   │   ├── step.go
-│   │   ├── smoothstep.go
-│   │   └── path.go              # Path struct (points, label pos)
 │   ├── layout.go                # Layout interface
 │   ├── keymap.go                # KeyMap type
 │   ├── events.go                # event payload types (PointerInfo, etc.)
-│   └── doc.go
+│   ├── options.go               # Options and its groups
+│   ├── input.go                 # PointerEvent, KeyEvent, Modifiers
+│   ├── gesture.go               # Gesture, GestureKind, ConnectionState
+│   │
+│   ├── interaction.go           # the interaction machine: dispatch and lifecycle
+│   ├── hit.go                   # hit-testing: nodes, edges, handles, corners
+│   ├── drag.go                  # dragging nodes
+│   ├── pan.go                   # panning the viewport
+│   ├── select.go                # rubber-band selection
+│   ├── connect.go               # connecting and reconnecting
+│   ├── resize.go                # resizing nodes
+│   └── keyboard.go              # key bindings
 ├── render/                      # rasterisation
 │   ├── renderer.go              # Renderer: Snapshot + size -> *render.Frame
 │   ├── glyphs.go                # glyph sets (ASCII / Unicode / Nerd Font)
