@@ -1,0 +1,373 @@
+package core
+
+import "math"
+
+// keyboard_modes.go — the keyboard-only gestures.
+//
+// Every gesture the pointer can start has a keyboard equivalent, because the
+// keyboard model has to be complete on its own (REQ-QUAL-030, REQ-QUAL-042):
+//
+//   - connecting:   press the connect key on the source node, move the focus
+//     to the target node, and press the connect key again;
+//   - reconnecting: press the reconnect key on an edge, move the focus to the
+//     node that should take its target end, and press the key again;
+//   - resizing:     press the resize key on a node, and the arrow keys resize
+//     it until the key is pressed again.
+//
+// The mode belongs to the store rather than to the pointer machine, because it
+// has to survive the focus moving from one element to the next.
+
+// keyboardModeKind is the kind of keyboard gesture in progress.
+type keyboardModeKind int
+
+// The keyboard modes.
+const (
+	// keyboardModeNone means no keyboard gesture is in progress.
+	keyboardModeNone keyboardModeKind = iota
+	// keyboardModeConnect means a connection is being made.
+	keyboardModeConnect
+	// keyboardModeReconnect means an edge's end is being re-attached.
+	keyboardModeReconnect
+	// keyboardModeResize means the arrow keys resize the focused node.
+	keyboardModeResize
+)
+
+// keyboardMode is the state of a keyboard-driven gesture.
+type keyboardMode struct {
+	// kind is the kind of gesture in progress.
+	kind keyboardModeKind
+
+	// sourceNodeID is the node a connection starts from.
+	sourceNodeID string
+
+	// sourceHandle is the handle a connection starts from.
+	sourceHandle Handle
+
+	// nodeID is the node being resized.
+	nodeID string
+
+	// edgeID is the edge being re-attached.
+	edgeID string
+
+	// reconnectEnd is the end of the edge being re-attached: "source" or
+	// "target".
+	reconnectEnd string
+}
+
+// active reports whether a keyboard gesture is in progress.
+func (m keyboardMode) active() bool { return m.kind != keyboardModeNone }
+
+// handleConnectLocked starts or completes a keyboard connection.
+//
+// The caller holds the lock.
+func (s *Store) handleConnectLocked(ev KeyEvent, d *deferred) bool {
+	if s.keyboard.kind == keyboardModeConnect {
+		return s.completeKeyboardConnectLocked(d)
+	}
+
+	node, ok := s.nodes[s.focusedID]
+	if !ok {
+		return false
+	}
+	if !node.IsConnectable(s.opts.Nodes.Connectable) {
+		return false
+	}
+
+	handle, ok := s.keyboardSourceHandle(*node)
+	if !ok {
+		return false
+	}
+
+	s.keyboard = keyboardMode{
+		kind:         keyboardModeConnect,
+		sourceNodeID: node.ID,
+		sourceHandle: handle,
+	}
+
+	// Mirror the pending connection into the pointer machine's state, so
+	// that the renderer draws the preview line.
+	s.state = interactionState{
+		gesture: Gesture{
+			Kind:   GestureConnect,
+			NodeID: node.ID,
+		},
+		connection: ConnectionState{
+			InProgress: true,
+			From:       node.HandlePosition(handle),
+			FromHandle: handle,
+			FromNode:   *node,
+			FromPos:    handle.Side,
+			To:         node.HandlePosition(handle),
+		},
+	}
+
+	s.revision++
+	return true
+}
+
+// completeKeyboardConnectLocked connects the remembered source to the
+// focused node.
+//
+// The caller holds the lock.
+func (s *Store) completeKeyboardConnectLocked(d *deferred) bool {
+	source, ok := s.nodes[s.keyboard.sourceNodeID]
+	if !ok {
+		s.clearKeyboardModeLocked()
+		return false
+	}
+
+	target, ok := s.nodes[s.focusedID]
+	if !ok {
+		// Nothing to connect to yet; stay in the mode.
+		return true
+	}
+
+	handle, ok := s.keyboardTargetHandle(*target)
+	if !ok {
+		return true
+	}
+
+	if !s.connectionAllowedLocked(*source, handle.Type, *target) {
+		return true
+	}
+
+	connection := Connection{
+		Source:         source.ID,
+		Target:         target.ID,
+		SourceHandleID: handleIDPointer(s.keyboard.sourceHandle.ID),
+		TargetHandleID: handleIDPointer(handle.ID),
+	}
+
+	if handler := s.opts.Events.OnBeforeConnect; handler != nil {
+		modified, ok := handler(connection)
+		if !ok {
+			s.clearKeyboardModeLocked()
+			return true
+		}
+		connection = modified
+	}
+
+	edge := s.opts.Edges.Default
+	edge.ID = ""
+	edge.Source = connection.Source
+	edge.Target = connection.Target
+	edge.SourceHandleID = connection.SourceHandleID
+	edge.TargetHandleID = connection.TargetHandleID
+
+	if err := s.addEdgeLocked(edge); err != nil {
+		s.clearKeyboardModeLocked()
+		return true
+	}
+
+	s.clearKeyboardModeLocked()
+
+	d.add(func() {
+		if handler := s.opts.Events.OnConnect; handler != nil {
+			handler(connection)
+		}
+	})
+
+	return true
+}
+
+// handleReconnectLocked starts or completes a keyboard reconnection.
+//
+// The caller holds the lock.
+func (s *Store) handleReconnectLocked(ev KeyEvent, d *deferred) bool {
+	if s.keyboard.kind == keyboardModeReconnect {
+		return s.completeKeyboardReconnectLocked(d)
+	}
+
+	edge, ok := s.edges[s.focusedID]
+	if !ok {
+		return false
+	}
+
+	s.keyboard = keyboardMode{
+		kind:         keyboardModeReconnect,
+		edgeID:       edge.ID,
+		reconnectEnd: "target",
+	}
+
+	s.revision++
+	return true
+}
+
+// completeKeyboardReconnectLocked re-attaches the edge to the focused node.
+//
+// The caller holds the lock.
+func (s *Store) completeKeyboardReconnectLocked(d *deferred) bool {
+	edge, ok := s.edges[s.keyboard.edgeID]
+	if !ok {
+		s.clearKeyboardModeLocked()
+		return false
+	}
+
+	node, ok := s.nodes[s.focusedID]
+	if !ok {
+		// Nothing to attach to yet; stay in the mode.
+		return true
+	}
+
+	handle, ok := s.keyboardTargetHandle(*node)
+	if !ok {
+		return true
+	}
+
+	source, ok := s.nodes[edge.Source]
+	if !ok {
+		s.clearKeyboardModeLocked()
+		return false
+	}
+
+	if !s.connectionAllowedLocked(*source, handle.Type, *node) {
+		return true
+	}
+
+	connection := Connection{
+		Source:         edge.Source,
+		Target:         edge.Target,
+		SourceHandleID: edge.SourceHandleID,
+		TargetHandleID: edge.TargetHandleID,
+	}
+
+	switch s.keyboard.reconnectEnd {
+	case "source":
+		connection.Source = node.ID
+		connection.SourceHandleID = handleIDPointer(handle.ID)
+	default:
+		connection.Target = node.ID
+		connection.TargetHandleID = handleIDPointer(handle.ID)
+	}
+
+	if handler := s.opts.Events.OnBeforeReconnect; handler != nil {
+		modified, ok := handler(*edge, connection)
+		if !ok {
+			s.clearKeyboardModeLocked()
+			return true
+		}
+		connection = modified
+	}
+
+	updated := *edge
+	updated.Source = connection.Source
+	updated.Target = connection.Target
+	updated.SourceHandleID = connection.SourceHandleID
+	updated.TargetHandleID = connection.TargetHandleID
+
+	s.edges[edge.ID] = &updated
+	s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{
+		Kind: ChangeUpdate,
+		ID:   edge.ID,
+		Edge: &updated,
+	})
+	s.revision++
+
+	s.clearKeyboardModeLocked()
+
+	d.add(func() {
+		if handler := s.opts.Events.OnReconnect; handler != nil {
+			handler(updated, connection)
+		}
+	})
+
+	return true
+}
+
+// handleResizeLocked turns the resize mode on and off.
+//
+// The caller holds the lock.
+func (s *Store) handleResizeLocked(ev KeyEvent, d *deferred) bool {
+	if s.keyboard.kind == keyboardModeResize {
+		s.clearKeyboardModeLocked()
+		return true
+	}
+
+	node, ok := s.nodes[s.focusedID]
+	if !ok {
+		return false
+	}
+
+	s.keyboard = keyboardMode{
+		kind:   keyboardModeResize,
+		nodeID: node.ID,
+	}
+
+	s.revision++
+	return true
+}
+
+// resizeByKeyboardLocked resizes the node the resize mode is on.
+//
+// The caller holds the lock.
+func (s *Store) resizeByKeyboardLocked(ev KeyEvent, dx, dy int) bool {
+	node, ok := s.nodes[s.keyboard.nodeID]
+	if !ok {
+		s.clearKeyboardModeLocked()
+		return false
+	}
+
+	step := s.opts.Interaction.KeyMap.MoveStep
+	if ev.Mods.Has(ModShift) {
+		step = s.opts.Interaction.KeyMap.MoveStepLarge
+	}
+	if step <= 0 {
+		step = 1
+	}
+
+	size := node.EffectiveSize()
+	resized := Dimensions{
+		Width:  math.Max(2, size.Width+float64(dx)*step),
+		Height: math.Max(2, size.Height+float64(dy)*step),
+	}
+	if resized == size {
+		return true
+	}
+
+	node.Width = resized.Width
+	node.Height = resized.Height
+	s.pending.NodeChanges = append(s.pending.NodeChanges, Change{
+		Kind:       ChangeDimensions,
+		ID:         node.ID,
+		Dimensions: &resized,
+		Node:       node,
+	})
+	s.revision++
+
+	return true
+}
+
+// clearKeyboardModeLocked leaves the keyboard gesture in progress, if any.
+//
+// The caller holds the lock.
+func (s *Store) clearKeyboardModeLocked() {
+	if s.keyboard.kind == keyboardModeConnect || s.keyboard.kind == keyboardModeReconnect {
+		s.state = interactionState{}
+	}
+	s.keyboard = keyboardMode{}
+}
+
+// keyboardSourceHandle returns the handle a keyboard connection starts from.
+//
+// In strict mode that is the node's source handle; in loose mode it may be
+// either.
+func (s *Store) keyboardSourceHandle(node Node) (Handle, bool) {
+	if s.opts.Interaction.ConnectionMode == ConnectionStrict {
+		return node.FindHandle("", HandleSource)
+	}
+	if handle, ok := node.FindHandle("", HandleSource); ok {
+		return handle, true
+	}
+	return node.FindHandle("", HandleTarget)
+}
+
+// keyboardTargetHandle returns the handle a keyboard connection ends on.
+//
+// A target handle is preferred, but a node that only has a source handle is
+// still a candidate — the connection rules decide.
+func (s *Store) keyboardTargetHandle(node Node) (Handle, bool) {
+	if handle, ok := node.FindHandle("", HandleTarget); ok {
+		return handle, true
+	}
+	return node.FindHandle("", HandleSource)
+}

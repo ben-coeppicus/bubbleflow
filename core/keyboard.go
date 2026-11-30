@@ -40,6 +40,12 @@ func (s *Store) handleKeyLocked(ev KeyEvent, d *deferred) bool {
 		return s.handleConfirmLocked(ev)
 	case matchesKey(keymap.ToggleSelect, ev):
 		return s.handleToggleSelectLocked(ev)
+	case matchesKey(keymap.Connect, ev):
+		return s.handleConnectLocked(ev, d)
+	case matchesKey(keymap.Reconnect, ev):
+		return s.handleReconnectLocked(ev, d)
+	case matchesKey(keymap.Resize, ev):
+		return s.handleResizeLocked(ev, d)
 	case matchesKey(keymap.FocusNext, ev):
 		return s.focusNextLocked()
 	case matchesKey(keymap.FocusPrev, ev):
@@ -74,6 +80,12 @@ func (s *Store) handleKeyLocked(ev KeyEvent, d *deferred) bool {
 //
 // The caller holds the lock.
 func (s *Store) handleCancelLocked(ev KeyEvent, d *deferred) bool {
+	if s.keyboard.active() {
+		s.clearKeyboardModeLocked()
+		s.revision++
+		return true
+	}
+
 	if s.state.gesture.Active() {
 		s.cancelGestureLocked()
 		s.revision++
@@ -252,8 +264,14 @@ func (s *Store) focusableIDsLocked() []string {
 
 // nudgeLocked moves the selection by one step.
 //
+// If the resize mode is on, the arrow keys resize the node instead.
+//
 // The caller holds the lock.
 func (s *Store) nudgeLocked(ev KeyEvent, dx, dy int) bool {
+	if s.keyboard.kind == keyboardModeResize {
+		return s.resizeByKeyboardLocked(ev, dx, dy)
+	}
+
 	step := s.opts.Interaction.KeyMap.MoveStep
 	if ev.Mods.Has(ModShift) {
 		step = s.opts.Interaction.KeyMap.MoveStepLarge

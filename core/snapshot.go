@@ -13,6 +13,12 @@ type Snapshot struct {
 	width     int
 	height    int
 	opts      Options
+
+	// selectRect is the rubber-band rectangle, in flow space.
+	selectRect Rect
+
+	// connection is the connection in progress, if any.
+	connection ConnectionState
 }
 
 // Nodes returns the nodes in the snapshot, in insertion order.
@@ -61,6 +67,20 @@ func (s Snapshot) Size() (width, height int) { return s.width, s.height }
 
 // Options returns the configuration the snapshot was taken under.
 func (s Snapshot) Options() Options { return s.opts }
+
+// ConnectionState returns the connection in progress, if any.
+func (s Snapshot) ConnectionState() ConnectionState {
+	return s.connection
+}
+
+// SelectionRect returns the rubber-band rectangle, in flow space. It reports
+// false when no selection is in progress.
+func (s Snapshot) SelectionRect() (Rect, bool) {
+	if s.selectRect.IsEmpty() {
+		return Rect{}, false
+	}
+	return s.selectRect, true
+}
 
 // NodeBounds returns the bounds of every node in the snapshot.
 func (s Snapshot) NodeBounds() Rect {

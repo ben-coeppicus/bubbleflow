@@ -30,6 +30,7 @@ type interactionState struct {
 
 	// selection
 	selectAnchor Point
+	selectRect   Rect
 
 	// connect
 	connection    ConnectionState

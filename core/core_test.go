@@ -224,24 +224,38 @@ func TestNodeFindHandle(t *testing.T) {
 func TestNodeHandlePosition(t *testing.T) {
 	n := Node{Position: Point{100, 100}, Width: 20, Height: 10}
 
+	// A handle sits on the node's border cell, at the centre of the side it
+	// is on. A twenty-by-ten node spans columns 100 to 119 and rows 100 to
+	// 109, so the centre of the left side falls between two rows.
 	left := n.HandlePosition(Handle{Side: PositionLeft, Offset: 0.5})
-	if left != (Point{100, 105}) {
-		t.Errorf("left handle = %v, want {100 105}", left)
+	if left != (Point{100, 104.5}) {
+		t.Errorf("left handle = %v, want {100 104.5}", left)
 	}
 
 	right := n.HandlePosition(Handle{Side: PositionRight, Offset: 0.5})
-	if right != (Point{120, 105}) {
-		t.Errorf("right handle = %v, want {120 105}", right)
+	if right != (Point{119, 104.5}) {
+		t.Errorf("right handle = %v, want {119 104.5}", right)
 	}
 
 	top := n.HandlePosition(Handle{Side: PositionTop, Offset: 0.5})
-	if top != (Point{110, 100}) {
-		t.Errorf("top handle = %v, want {110 100}", top)
+	if top != (Point{109.5, 100}) {
+		t.Errorf("top handle = %v, want {109.5 100}", top)
 	}
 
 	bottom := n.HandlePosition(Handle{Side: PositionBottom, Offset: 0.5})
-	if bottom != (Point{110, 110}) {
-		t.Errorf("bottom handle = %v, want {110 110}", bottom)
+	if bottom != (Point{109.5, 109}) {
+		t.Errorf("bottom handle = %v, want {109.5 109}", bottom)
+	}
+}
+
+func TestNodeHandlePositionOnAnOddHeightNode(t *testing.T) {
+	// A three-row node has a middle row, and the handle must land on it
+	// rather than on the border below it.
+	n := Node{Position: Point{100, 100}, Width: 20, Height: 3}
+
+	right := n.HandlePosition(Handle{Side: PositionRight, Offset: 0.5})
+	if right != (Point{119, 101}) {
+		t.Errorf("right handle = %v, want {119 101}", right)
 	}
 }
 

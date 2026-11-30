@@ -30,6 +30,7 @@ func (s *Store) selectStartLocked(ev PointerEvent, d *deferred) bool {
 // The caller holds the lock.
 func (s *Store) selectMoveLocked(ev PointerEvent, d *deferred) {
 	rect := s.selectionRectLocked(ev)
+	s.state.selectRect = rect
 	nodes := s.nodesInRectLocked(rect)
 
 	previous := s.selection.Nodes

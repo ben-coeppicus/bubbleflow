@@ -393,19 +393,24 @@ func (n Node) derivedHandles() []Handle {
 
 // HandlePosition returns the position of the node's handle in flow space,
 // relative to the node's box.
+//
+// The offset is measured across the *rows* of the side, so a handle at the
+// centre of a three-row node lands on the middle row rather than on the
+// boundary between two rows.
 func (n Node) HandlePosition(h Handle) Point {
 	size := n.EffectiveSize()
 	bounds := n.Bounds()
 	offset := clampFloat(h.Offset, 0, 1)
+
 	switch h.Side {
 	case PositionTop:
-		return Point{X: bounds.X + size.Width*offset, Y: bounds.Y}
+		return Point{X: bounds.X + (size.Width-1)*offset, Y: bounds.Y}
 	case PositionBottom:
-		return Point{X: bounds.X + size.Width*offset, Y: bounds.Y + size.Height}
+		return Point{X: bounds.X + (size.Width-1)*offset, Y: bounds.Y + size.Height - 1}
 	case PositionLeft:
-		return Point{X: bounds.X, Y: bounds.Y + size.Height*offset}
+		return Point{X: bounds.X, Y: bounds.Y + (size.Height-1)*offset}
 	case PositionRight:
-		return Point{X: bounds.X + size.Width, Y: bounds.Y + size.Height*offset}
+		return Point{X: bounds.X + size.Width - 1, Y: bounds.Y + (size.Height-1)*offset}
 	}
 	return bounds.Center()
 }

@@ -37,6 +37,9 @@ type Store struct {
 	hoverNodeID string
 	hoverEdgeID string
 
+	// keyboard is the keyboard-driven gesture in progress, if any.
+	keyboard keyboardMode
+
 	listeners      []changeListener
 	errorListeners []errorListener
 	initListener   func()

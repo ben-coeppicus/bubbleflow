@@ -55,6 +55,18 @@ type KeyMap struct {
 	// selection. Defaults to "ctrl+enter".
 	ToggleSelect []string
 
+	// Connect starts a connection from the focused node and completes it on
+	// the next focused node. Defaults to "c".
+	Connect []string
+
+	// Reconnect detaches the focused edge's target end and re-attaches it to
+	// the next focused node. Defaults to "r".
+	Reconnect []string
+
+	// Resize turns the arrow keys into a resize of the focused node, and
+	// back again. Defaults to "s".
+	Resize []string
+
 	// ZoomIn and ZoomOut change the zoom. Defaults to "+" and "-".
 	ZoomIn  []string
 	ZoomOut []string
@@ -91,6 +103,9 @@ func DefaultKeyMap() KeyMap {
 		FocusPrev:      []string{"shift+tab"},
 		Confirm:        []string{"enter"},
 		ToggleSelect:   []string{"ctrl+enter"},
+		Connect:        []string{"c"},
+		Reconnect:      []string{"r"},
+		Resize:         []string{"s"},
 		ZoomIn:         []string{"+", "="},
 		ZoomOut:        []string{"-"},
 		ZoomReset:      []string{"0"},
