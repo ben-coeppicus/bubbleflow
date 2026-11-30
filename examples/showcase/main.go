@@ -26,6 +26,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/bencoeppicus/bubbleflow/panels"
 	"github.com/bencoeppicus/bubbleflow/render"
 	flowtea "github.com/bencoeppicus/bubbleflow/tea"
 )
@@ -44,6 +45,9 @@ type scene struct {
 
 	// options adjusts the engine's configuration for the scene.
 	options func(*core.Options)
+
+	// panels are the panels the host supplies, if any.
+	panels []render.PanelContent
 }
 
 // scenes holds every scene, keyed by name.
@@ -133,6 +137,7 @@ var scenes = map[string]scene{
 			o.Chrome.Panels.EnableInspector = true
 			o.Chrome.Panels.EnablePalette = true
 		},
+		panels: scenePanels(),
 	},
 	"edge-types": {
 		name:  "edge-types",
@@ -204,11 +209,40 @@ func main() {
 	m := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
+		Panels:   sc.panels,
 	})
 
 	if _, err := tea.NewProgram(m).Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "showcase: %v\n", err)
 		os.Exit(1)
+	}
+}
+
+// scenePanels builds the panels the panel scene shows.
+//
+// A host supplies its own panels to replace the standard ones at the same
+// position (REQ-CHROME-023). The palette lists the node types the scene
+// uses, because a palette reads the registry of the renderer it belongs to.
+func scenePanels() []render.PanelContent {
+	return []render.PanelContent{
+		panels.NewHelpBar(panels.HelpOptions{
+			KeyMap: core.DefaultKeyMap(),
+			Width:  72,
+		}),
+		panels.NewInspector(panels.InspectorOptions{
+			Fields: []panels.Field{
+				{Label: "Type", Value: func(n core.Node) string { return n.Type }},
+				{Label: "Label", Value: func(n core.Node) string { return n.Label }},
+				{Label: "ID", Value: func(n core.Node) string { return n.ID }},
+			},
+		}),
+		panels.NewPalette(panels.PaletteOptions{
+			Types: []panels.PaletteEntry{
+				{Type: "input", Label: "Input", Description: "where the flow starts"},
+				{Type: "service", Label: "Service", Description: "a unit of work"},
+				{Type: "output", Label: "Output", Description: "where the flow ends"},
+			},
+		}),
 	}
 }
 

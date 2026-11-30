@@ -18,6 +18,13 @@ go run ./examples/<name>
 | [`headless`](headless) | The engine with no terminal at all. |
 | [`showcase`](showcase) | The scenes the recordings are made from. |
 
+[`flows/ci-pipeline.json`](flows/ci-pipeline.json) is a sample flow file —
+the format `bubbleflow render` reads:
+
+```sh
+bubbleflow render examples/flows/ci-pipeline.json
+```
+
 ## The demo graph
 
 `workflow` and the recordings share one graph, so that a recording of the

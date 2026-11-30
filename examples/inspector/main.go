@@ -8,6 +8,10 @@
 //   - the **palette**, listing the node types registered with the renderer
 //     (REQ-CHROME-025).
 //
+// A host that wants different panels supplies its own: `tea.Options.Panels`
+// takes a list of panel content, and a panel at the same position replaces
+// the standard one there (REQ-CHROME-023).
+//
 // The panels are display-only: the host owns the underlying model. Interactive
 // components — a text input, a text area — belong to the host, not to a
 // panel.
@@ -30,7 +34,7 @@ import (
 )
 
 func main() {
-	store, err := core.NewStore(options())
+	store, err := core.NewStore(core.DefaultOptions())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -42,6 +46,7 @@ func main() {
 	m := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
+		Panels:   hostPanels(),
 	})
 
 	if _, err := tea.NewProgram(m).Run(); err != nil {
@@ -49,57 +54,34 @@ func main() {
 	}
 }
 
-// options turns the standard panels on.
-func options() core.Options {
-	opts := core.DefaultOptions()
-
-	opts.Chrome.Panels.EnableHelp = true
-	opts.Chrome.Panels.EnableInspector = true
-	opts.Chrome.Panels.EnablePalette = true
-
-	opts.Events.OnInit = func() {
-		fmt.Println("tab cycles the focus, ? shows the help bar")
-		for _, f := range inspectorFields() {
-			fmt.Printf("inspector field: %s\n", f.Label)
-		}
-		for _, e := range paletteEntries() {
-			fmt.Printf("palette entry: %s (%s)\n", e.Label, e.Type)
-		}
-	}
-
-	return opts
-}
-
-// inspectorFields describes what the inspector shows for the focused node.
+// hostPanels builds the panels this host wants.
 //
-// The standard inspector shows the node's id, type and label. A host that
-// wants more describes its own fields with the panels package:
-//
-//	fields := []panels.Field{
-//	    {Label: "Type", Value: func(n core.Node) string { return n.Type }},
-//	}
-//
-// TODO(REQ-CHROME-023): registering a host panel at a position — replacing
-// the standard one there — is the one part of the panel API that the
-// requirements leave open. It lands with the `panels` package.
-func inspectorFields() []panels.Field {
-	return []panels.Field{
-		{Label: "Type", Value: func(n core.Node) string { return n.Type }},
-		{Label: "Label", Value: func(n core.Node) string { return n.Label }},
-		{Label: "ID", Value: func(n core.Node) string { return n.ID }},
-	}
-}
+// Passing them to `tea.Options.Panels` replaces the standard panels at the
+// same positions, so the inspector below shows the fields this application
+// cares about rather than the default set.
+func hostPanels() []render.PanelContent {
+	help := panels.NewHelpBar(panels.HelpOptions{
+		KeyMap: core.DefaultKeyMap(),
+		Width:  72,
+	})
 
-// paletteEntries describes the node types the palette lists.
-//
-// The palette reads the renderer's registry, so this list is really a
-// description of what the host intends to register.
-func paletteEntries() []panels.PaletteEntry {
-	return []panels.PaletteEntry{
-		{Type: "input", Label: "Input", Description: "where the flow starts"},
-		{Type: "service", Label: "Service", Description: "a unit of work"},
-		{Type: "output", Label: "Output", Description: "where the flow ends"},
-	}
+	inspector := panels.NewInspector(panels.InspectorOptions{
+		Fields: []panels.Field{
+			{Label: "Type", Value: func(n core.Node) string { return n.Type }},
+			{Label: "Label", Value: func(n core.Node) string { return n.Label }},
+			{Label: "ID", Value: func(n core.Node) string { return n.ID }},
+		},
+	})
+
+	palette := panels.NewPalette(panels.PaletteOptions{
+		Types: []panels.PaletteEntry{
+			{Type: "input", Label: "Input", Description: "where the flow starts"},
+			{Type: "service", Label: "Service", Description: "a unit of work"},
+			{Type: "output", Label: "Output", Description: "where the flow ends"},
+		},
+	})
+
+	return []render.PanelContent{help, inspector, palette}
 }
 
 // seed fills the store with a small graph.
