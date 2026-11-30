@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command subflow demonstrates nested graphs.
 //
 // A node with children is a *subflow*: the children carry the parent's id in
@@ -9,9 +7,6 @@
 // Run it with:
 //
 //	go run ./examples/subflow
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see examples/README.md.
 package main
 
 import (

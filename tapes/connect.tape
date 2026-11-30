@@ -12,19 +12,22 @@
 Output docs/assets/connect.gif
 Output testdata/tapes/connect.ascii
 
-Require go
+Require showcase
 
-Source _base.tape
+Source tapes/_base.tape
+
+# An empty prompt keeps the shell out of the transcript, and keeps
+# two runs of the tape byte-identical.
+Env PS1 ""
+
 
 Hide
-Type "go build -o .tapes/showcase ./examples/showcase && echo BUILD_OK"
+Type "clear"
 Enter
-Wait+Line /BUILD_OK/
-Show
-
-Type "./.tapes/showcase -scene connect"
+Type "showcase -scene connect"
 Enter
 Wait+Screen /Connect from/
+Show
 
 # Focus the source node and start a connection.
 Tab

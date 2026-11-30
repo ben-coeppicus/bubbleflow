@@ -6,43 +6,62 @@ Every feature area gets a VHS tape. The tape produces two artefacts:
 - an **`.ascii` transcript** in `testdata/tapes/`, committed and diffed in CI.
 
 This manifest is the index, and the single source of truth. `task check-tapes`
-reads it and fails if a tape listed under **Implemented** does not exist.
+reads it and fails if a tape listed under **Implemented** or **Written** does
+not exist — and fails if a tape exists that the manifest does not name.
 
-The **Planned** section is the checklist for features that do not exist yet. Move
-a row up to **Implemented** when its tape lands — CI will then hold you to it.
+The three sections are the tape's lifecycle:
+
+| Section | Meaning |
+| --- | --- |
+| **Implemented** | The tape is written, recorded, and both artefacts are committed. |
+| **Written** | The tape file exists, but it has not been recorded yet. |
+| **Planned** | No tape file yet. This is the checklist. |
+
+A row moves up as its tape lands, and CI holds you to it from then on.
 
 ## Implemented
 
-| Feature area | Tape | Requirements |
-| --- | --- | --- |
-| _(none yet — Phase 0 has just landed)_ | | |
+| Feature area | Tape | GIF | Transcript | Requirements | Notes |
+| --- | --- | --- | --- | --- | --- |
+| The basic graph | `basic.tape` | `basic.gif` | `basic.ascii` | REQ-MODEL-001, REQ-RENDER-020 | |
+| Moving a node | `drag-node.tape` | `drag-node.gif` | `drag-node.ascii` | REQ-INPUT-021, REQ-INPUT-022 | The gesture is a pointer drag; the tape shows the keyboard equivalent — the arrow keys nudge the focused node (REQ-KEYS-006). |
+| Connecting two nodes | `connect.tape` | `connect.gif` | `connect.ascii` | REQ-INPUT-060, REQ-INPUT-068 | The gesture is a pointer drag from handle to handle; the tape shows the keyboard equivalent — the connect key starts the connection and the same key completes it. |
+| Reconnecting an edge | `reconnect.tape` | `reconnect.gif` | `reconnect.ascii` | REQ-INPUT-080, REQ-INPUT-081 | The gesture is a pointer drag from an edge's anchor; the tape shows the keyboard equivalent — the reconnect key detaches the target end. |
+| Selecting elements | `select.tape` | `select.gif` | `select.ascii` | REQ-INPUT-043, REQ-INPUT-044 | The rubber-band itself is a pointer drag; the tape shows Enter, Ctrl+A and Escape. |
+| Selecting more than one | `multi-select.tape` | `multi-select.gif` | `multi-select.ascii` | REQ-INPUT-020, REQ-INPUT-022 | The scene rebinds the toggle to Ctrl+Space: a terminal cannot tell Ctrl+Enter from Enter, because both arrive as a carriage return. |
+| Deleting the selection | `delete.tape` | `delete.gif` | `delete.ascii` | REQ-KEYS-007, REQ-EVENT-091 | |
+| Zooming the viewport | `pan-zoom.tape` | `pan-zoom.gif` | `pan-zoom.ascii` | REQ-VIEW-030, REQ-VIEW-040 | Panning is a pointer drag on the canvas, which VHS cannot record; the tape shows the zoom keys. |
+| Framing the graph | `fit-view.tape` | `fit-view.gif` | `fit-view.ascii` | REQ-VIEW-020, REQ-VIEW-025 | |
+| The keyboard model | `keyboard.tape` | `keyboard.gif` | `keyboard.ascii` | REQ-KEYS-004, REQ-KEYS-005, REQ-KEYS-006 | |
+| Resizing a node | `resize.tape` | `resize.gif` | `resize.ascii` | REQ-INPUT-100, REQ-INPUT-103 | The gesture is a pointer drag on a resize corner; the tape shows the keyboard equivalent — the resize key turns the arrow keys into a resize. |
+| Nested groups | `subflow.tape` | `subflow.gif` | `subflow.ascii` | REQ-SUB-001, REQ-SUB-020 | |
+| Background and controls | `chrome.tape` | `chrome.gif` | `chrome.ascii` | REQ-CHROME-001, REQ-CHROME-010 | |
+| The standard panels | `panels.tape` | `panels.gif` | `panels.ascii` | REQ-CHROME-022 | |
+| Edge types and markers | `edge-types.tape` | `edge-types.gif` | `edge-types.ascii` | REQ-RENDER-031, REQ-RENDER-036 | |
+| The zoomed-out overview | `zoomed-out.tape` | `zoomed-out.gif` | `zoomed-out.ascii` | REQ-RENDER-070, REQ-RENDER-071 | |
+| The text export | `export-text.tape` | `export-text.gif` | `export-text.ascii` | REQ-QUAL-032 | The scene is not a screen: the program prints the text tree and exits. |
+
+## Written
+
+_(none — every tape has been recorded)_
 
 ## Planned
 
-| Feature area | Tape | Requirements |
-| --- | --- | --- |
-| The basic graph | `basic.tape` | REQ-MODEL-001, REQ-RENDER-020 |
-| Dragging a node | `drag-node.tape` | REQ-INPUT-021, REQ-INPUT-022 |
-| Connecting two nodes | `connect.tape` | REQ-INPUT-060, REQ-INPUT-068 |
-| Reconnecting an edge | `reconnect.tape` | REQ-INPUT-080, REQ-INPUT-081 |
-| Rubber-band selection | `select.tape` | REQ-INPUT-043, REQ-INPUT-044 |
-| Multi-selection | `multi-select.tape` | REQ-INPUT-020, REQ-INPUT-022 |
-| Deleting the selection | `delete.tape` | REQ-KEYS-007, REQ-EVENT-091 |
-| Panning and zooming | `pan-zoom.tape` | REQ-VIEW-030, REQ-VIEW-040 |
-| Fit view | `fit-view.tape` | REQ-VIEW-020, REQ-VIEW-025 |
-| Keyboard navigation | `keyboard.tape` | REQ-KEYS-004, REQ-KEYS-005, REQ-KEYS-006 |
-| Resizing a node | `resize.tape` | REQ-INPUT-100, REQ-INPUT-103 |
-| Nested groups | `subflow.tape` | REQ-SUB-001, REQ-SUB-020 |
-| Background and controls | `chrome.tape` | REQ-CHROME-001, REQ-CHROME-010 |
-| Standard panels | `panels.tape` | REQ-CHROME-022 |
-| Edge types and markers | `edge-types.tape` | REQ-RENDER-031, REQ-RENDER-036 |
-| Zoomed-out overview | `zoomed-out.tape` | REQ-RENDER-070, REQ-RENDER-071 |
-| The text export | `export-text.tape` | REQ-QUAL-032 |
+_(none — every feature area in the requirements has a tape)_
 
 ## Conventions
 
-- Every tape begins with `Source _base.tape`.
+- Every tape begins with `Source tapes/_base.tape`. The path is relative to
+  the repository root, which is where the recording runner starts, and it has
+  to contain a slash: VHS rejects `Source _base.tape`.
 - Every tape declares **two** `Output`s: a GIF and an `.ascii` transcript.
-- Every tape declares its `Require`s.
+- Every tape declares its `Require`s. The official VHS image has no Go
+  toolchain, so the binaries the tapes run are built by `task tapes-build` on
+  the host and put on the container's `PATH`; a tape then `Require`s the
+  binary it runs.
 - Synchronisation is by `Wait+Screen /regex/`, never by `Sleep`.
+- The application is started while the recording is still hidden, and the
+  recording only begins once the application has drawn. That is what makes a
+  transcript reproducible (REQ-REC-011): recording starts on a settled
+  screen rather than mid-render.
 - Build steps are wrapped in `Hide` / `Show`.

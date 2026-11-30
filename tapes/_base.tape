@@ -1,7 +1,13 @@
 # tapes/_base.tape
 #
 # Shared terminal configuration for every bubbleflow recording.
-# Every tape starts with `Source _base.tape`.
+# Every tape starts with `Source tapes/_base.tape`.
+#
+# The source path is relative to the repository root, which is where the
+# recording runner starts: `vhs tapes/basic.tape` from the root, or
+# `docker run -v "$PWD:/vhs" … vhs tapes/basic.tape`. VHS resolves a
+# `Source` path against the working directory, and it needs the path to
+# contain a slash — `Source _base.tape` is rejected by the parser.
 #
 # The terminal size is set in CELLS (not pixels) because bubbleflow's
 # coordinate system is cells. A cell-sized terminal is exactly reproducible;
@@ -14,6 +20,9 @@
 # testdata/tapes/ — so that the base tape holds settings only.
 
 Set Shell "bash"
+
+# An empty prompt keeps the shell noise out of the transcripts.
+Env PS1 ""
 Set FontSize 18
 Set FontFamily "JetBrains Mono"
 Set Theme "Catppuccin Frappe"

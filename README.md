@@ -1,0 +1,192 @@
+# bubbleflow
+
+**A node-based editor, workflow editor and diagram library for the terminal.**
+
+`bubbleflow` is a Go library for building node graphs inside a terminal —
+modelled on [Svelte Flow](https://svelteflow.dev), built on the
+[Charm](https://charm.sh) ecosystem, and rendering into a character-cell
+canvas rather than into a DOM.
+
+```
+go get github.com/bencoeppicus/bubbleflow
+```
+
+---
+
+## What it is
+
+- **A library.** `core` holds the model, the store and the interaction state
+  machine. It has no dependency on Bubble Tea and no dependency on any
+  terminal, so it can be driven headlessly — from a test, a server, or
+  another TUI stack.
+- **A renderer.** `render` turns a snapshot into a cell buffer. It is a pure
+  function of `(snapshot, size, theme)`, which is what makes golden-file
+  tests possible.
+- **An adapter.** `tea` wires the two to Bubble Tea, translating keys and
+  mouse events and turning frames into views.
+- **A CLI.** `bubbleflow demo`, `bubbleflow render <file>` and
+  `bubbleflow serve` — the last one serves the editor over SSH.
+
+## A graph in a terminal
+
+![The basic graph](docs/assets/basic.gif)
+
+Nodes, edges, handles, a background, a selection and a keyboard that does
+everything a mouse does.
+
+## Thirty seconds
+
+```go
+package main
+
+import (
+	"log"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/bencoeppicus/bubbleflow/core"
+	"github.com/bencoeppicus/bubbleflow/render"
+	flowtea "github.com/bencoeppicus/bubbleflow/tea"
+)
+
+func main() {
+	store, err := core.NewStore(core.DefaultOptions())
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	if err := store.SetNodes([]core.Node{
+		core.NewNode("a", core.Point{X: 4, Y: 4}, "Hello"),
+		core.NewNode("b", core.Point{X: 30, Y: 8}, "World"),
+	}); err != nil {
+		log.Fatal(err)
+	}
+
+	if err := store.SetEdges([]core.Edge{
+		core.NewEdge("a-b", "a", "b"),
+	}); err != nil {
+		log.Fatal(err)
+	}
+
+	m := flowtea.New(flowtea.Options{
+		Store:    store,
+		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
+	})
+
+	if _, err := tea.NewProgram(m).Run(); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+## Try it
+
+```sh
+go run ./examples/basic        # the graph above
+go run ./examples/workflow     # a full editor: drag, connect, select, delete
+go run ./examples/subflow      # nested groups
+go run ./examples/custom-nodes # your own node renderers
+go run ./examples/inspector    # the help bar, the inspector and the palette
+go run ./examples/ssh          # the editor over SSH
+go run ./examples/headless     # the engine, with no terminal at all
+```
+
+Or install the CLI:
+
+```sh
+go install github.com/bencoeppicus/bubbleflow/cmd/bubbleflow@latest
+bubbleflow demo
+bubbleflow serve --addr localhost:2323
+```
+
+## Features
+
+| | |
+| --- | --- |
+| ![Connecting two nodes](docs/assets/connect.gif) | ![Nested groups](docs/assets/subflow.gif) |
+| **Connecting two nodes** — `c` on the source, `c` on the target | **Nested groups** — a node that contains other nodes |
+| ![The standard panels](docs/assets/panels.gif) | ![Edge types](docs/assets/edge-types.gif) |
+| **The standard panels** — help bar, inspector, palette | **Edge types** — bezier, straight, step, smoothstep |
+| ![The zoomed-out overview](docs/assets/zoomed-out.gif) | ![Background and controls](docs/assets/chrome.gif) |
+| **Zoomed out** — past the text threshold, only the frames remain | **Chrome** — the background pattern and the zoom controls |
+
+Every recording is made from the same program the documentation describes,
+and every one has a committed text transcript that CI diffs.
+
+## The keyboard is the interface
+
+The mouse is optional. Every action is reachable from the keyboard, because
+a terminal is often used without one — and because one cell is a very small
+click target.
+
+![Moving a node with the keyboard](docs/assets/drag-node.gif)
+
+| Key | Action |
+| --- | --- |
+| `Tab` / `Shift+Tab` | Move the focus |
+| `Enter` | Select the focused element |
+| `Ctrl+Space` | Add the focused element to the selection |
+| `Ctrl+A` | Select everything |
+| Arrows | Nudge the selection by one cell (`Shift` for five) |
+| `c` | Connect: press on the source, then on the target |
+| `r` | Reconnect: press on the edge, then on the new target |
+| `s` | Resize: the arrow keys resize the focused node |
+| `Delete` / `Backspace` | Delete the selection |
+| `+` / `-` / `0` | Zoom in, out, reset |
+| `1` | Frame the whole graph |
+| `f` | Frame the selection |
+| `Esc` | Cancel a gesture, or clear the selection |
+
+Every binding is overridable, and every action is a key in one struct:
+
+```go
+opts := core.DefaultOptions()
+opts.Interaction.KeyMap.Delete = []string{"x", "backspace"}
+```
+
+## Headless
+
+The engine does not need a terminal. `core.WriteText` renders a graph as an
+indented text tree — the terminal's answer to the DOM's accessibility tree:
+
+![The text export](docs/assets/export-text.gif)
+
+```
+▸ Build [service]
+  ▸ Deploy [service]
+    edges: Build → Deploy
+```
+
+That output is deterministic and sorted, so it diffs cleanly between runs.
+
+## Documentation
+
+| | |
+| --- | --- |
+| [`docs/README.md`](docs/README.md) | The documentation index |
+| [`docs/vision.md`](docs/vision.md) | Why the project exists |
+| [`docs/requirements/`](docs/requirements/) | What it shall do, batch by batch |
+| [`docs/design/`](docs/design/) | How it works |
+| [`docs/decisions/`](docs/decisions/) | The decisions, and why they were taken |
+| [`docs/porting-from-svelteflow.md`](docs/porting-from-svelteflow.md) | Coming from Svelte Flow? |
+| [`examples/README.md`](examples/README.md) | The examples, and what each one shows |
+
+## Development
+
+```sh
+task build      # build every package
+task test       # run the tests
+task lint       # gofmt, go vet and staticcheck
+task tapes      # record every tape (GIF + .ascii transcript)
+task check-tapes # fail if the manifest and the tapes directory disagree
+task check-transcripts # record, and compare the transcripts with the committed ones
+```
+
+The recordings are made with [VHS](https://github.com/charmbracelet/vhs) in
+its official container, so a transcript produced on a laptop and a transcript
+produced in CI are byte-identical. See
+[`docs/design/recording.md`](docs/design/recording.md).
+
+## License
+
+MIT.

@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 package main
 
 import (

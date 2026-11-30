@@ -11,19 +11,22 @@
 Output docs/assets/drag-node.gif
 Output testdata/tapes/drag-node.ascii
 
-Require go
+Require showcase
 
-Source _base.tape
+Source tapes/_base.tape
+
+# An empty prompt keeps the shell out of the transcript, and keeps
+# two runs of the tape byte-identical.
+Env PS1 ""
+
 
 Hide
-Type "go build -o .tapes/showcase ./examples/showcase && echo BUILD_OK"
+Type "clear"
 Enter
-Wait+Line /BUILD_OK/
-Show
-
-Type "./.tapes/showcase -scene drag"
+Type "showcase -scene drag"
 Enter
 Wait+Screen /Drag me/
+Show
 
 # Focus the node.
 Tab

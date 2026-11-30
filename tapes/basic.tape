@@ -1,26 +1,27 @@
 # tapes/basic.tape
 #
-# The basic graph: two nodes and an edge, drawn on the canvas.
+# The smallest useful bubbleflow graph: two nodes joined by an edge.
 #
 # Demonstrates REQ-MODEL-001 and REQ-RENDER-020.
 
 Output docs/assets/basic.gif
 Output testdata/tapes/basic.ascii
 
-Require go
+Require showcase
 
-Source _base.tape
+Source tapes/_base.tape
+
+# An empty prompt keeps the shell out of the transcript, and keeps
+# two runs of the tape byte-identical.
+Env PS1 ""
+
 
 Hide
-Type "go build -o .tapes/showcase ./examples/showcase && echo BUILD_OK"
+Type "clear"
 Enter
-Wait+Line /BUILD_OK/
-Show
-
-Type "./.tapes/showcase -scene basic"
+Type "showcase -scene basic"
 Enter
 Wait+Screen /Hello/
+Show
 
-# Frame the whole graph.
-Type "1"
 Sleep 1s

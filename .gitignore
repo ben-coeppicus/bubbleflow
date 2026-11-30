@@ -9,6 +9,9 @@
 go.work
 go.work.sum
 
+# Binaries the tapes run — built by `task tapes-build`
+/.tapes/
+
 # Test artefacts — regenerated on demand, never committed
 /testdata/failures/
 *.tmp

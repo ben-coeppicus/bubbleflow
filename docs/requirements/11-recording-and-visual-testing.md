@@ -122,8 +122,9 @@ changed.
 | **Level** | Must |
 | **Statement** | Each tape shall declare its requirements with `Require`. |
 | **Rationale** | `Require` makes the tape fail fast with a clear message instead of producing a broken recording when a tool is missing. |
-| **Acceptance** | `Require go` and any other binary the tape needs. |
+| **Acceptance** | A tape declares the binary it runs — `Require showcase` — and the tape fails when that binary has not been built. |
 | **Edge cases** | `Require` statements must appear before any non-setting, non-output command. |
+| **Notes** | The official VHS container carries `vhs`, `ttyd` and `ffmpeg`, but no Go toolchain, so the binaries the tapes run are built on the host by `task tapes-build` and mounted into the container. The tape requires the *binary*, not the compiler. See [design/recording.md](../design/recording.md). |
 
 ### REQ-REC-010 — CI verifies that every feature is recorded
 
@@ -133,6 +134,16 @@ changed.
 | **Statement** | CI shall check that every entry in `tapes/manifest.md` has a corresponding tape file, and fail if one is missing. |
 | **Rationale** | This is the enforcement mechanism for REQ-REC-001. Without it, "every feature is recorded" is an aspiration rather than a fact. |
 | **Acceptance** | Adding a manifest row without a tape fails the build. |
+
+### REQ-REC-010a — The transcript holds the graph and nothing else
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | A tape shall set an empty shell prompt, and shall start the application while the recording is hidden and begin capturing only once the application has drawn. |
+| **Rationale** | VHS's `.ascii` transcript is the whole session, not one screen, so the shell's prompt and any echoed command would be in it. Worse, a prompt that is partially overwritten differs between runs — `/tmp/>` one time and `/tm> ` the next — which would make the transcript useless as a golden file. |
+| **Acceptance** | The transcript of a tape contains the graph and no shell prompt, and two runs of the same tape produce byte-identical files. |
+| **Edge cases** | The application is started inside a `Hide`/`Show` block, and the capture begins after `Wait+Screen` has matched. |
 
 ### REQ-REC-011 — Recordings are reproducible
 
@@ -282,6 +293,7 @@ changed.
 | REQ-REC-008 | VHS `Hide` / `Show` |
 | REQ-REC-009 | VHS `Require` |
 | REQ-REC-010 | Coverage enforcement |
+| REQ-REC-010a | The transcript holds the graph and nothing else |
 | REQ-REC-011 | Determinism |
 | REQ-REC-020…024 | VHS `Output *.ascii` golden files; the VHS docs' own "integration testing" section |
 | REQ-REC-030…033 | `charm.land/x/vttest` — `NewTerminal`, `Snapshot`, `Image` |
@@ -328,3 +340,4 @@ None. Every question that touched this batch has been answered.
 | Version | Date | Change |
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. Adds the recording and visual-regression requirements: one tape per feature area, `.ascii` goldens for end-to-end regression, and `x/vttest` cell-level snapshot tests for the fine-grained signal. |
+| v0.2 | 2026-11-30 | REQ-REC-009: the acceptance now requires the binary the tape runs rather than `go`, because the official VHS container has no Go toolchain — the binaries are built on the host and mounted in. REQ-REC-004 and REQ-REC-008: the `Source` path is relative to the repository root and has to contain a slash, and the application is started before the recording begins so that the transcript is reproducible (REQ-REC-011). |

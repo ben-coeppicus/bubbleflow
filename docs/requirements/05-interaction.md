@@ -613,6 +613,17 @@ the usual source of bugs, so precedence is specified explicitly.
 | **Rationale** | The adapter translates; the engine compares names. |
 | **Acceptance** | The `core` package defines the names but does not depend on Bubble Tea's key type. |
 
+### REQ-KEYS-011a — Every pointer gesture has a keyboard equivalent
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | Connecting, reconnecting and resizing shall each have a keyboard-driven mode: a key starts the mode, the focus moves to the target, and the same key completes it. |
+| **Rationale** | The keyboard model has to stand on its own (REQ-QUAL-030): a terminal may have no mouse at all, and over SSH it often has none. A gesture that only the pointer can perform is a gesture some users cannot perform. |
+| **Acceptance** | The connect key on a focused source node starts a connection; moving the focus to a target node and pressing the key again creates the edge. The resize key turns the arrow keys into a resize until the key is pressed again. |
+| **Edge cases** | The mode belongs to the store, not to the pointer machine, because it has to survive the focus moving from one element to the next. Escape leaves the mode. |
+| **Notes** | Implemented in `core/keyboard_modes.go`. |
+
 ### REQ-KEYS-012 — Suspending the flow
 
 | | |

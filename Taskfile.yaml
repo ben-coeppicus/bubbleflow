@@ -11,6 +11,15 @@ version: '3'
 vars:
   VHS_IMAGE: ghcr.io/charmbracelet/vhs
   TAPE_DIR: tapes
+  TAPE_BIN: .tapes/bin
+  # The PATH the recording container sees.
+  #
+  # The official VHS image has no Go toolchain, so the binaries the tapes
+  # run are built on the host (see the tapes-build task) and mounted into
+  # the container. They are put on the container's PATH so that a tape can
+  # `Require showcase` and fail fast with a clear message when the binary
+  # has not been built.
+  CONTAINER_PATH: /vhs/.tapes/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
 
 tasks:
   default:
@@ -89,14 +98,24 @@ tasks:
 
   # ── Recording ───────────────────────────────────────────────────────────
 
+  tapes-build:
+    desc: Build the binaries the tapes run
+    cmds:
+      - mkdir -p {{.TAPE_BIN}}
+      - go build -o {{.TAPE_BIN}}/showcase ./examples/showcase
+
   tapes:
     desc: Record every tape (GIF + .ascii transcript)
+    deps: [tapes-build]
     cmds:
       - |
         for tape in {{.TAPE_DIR}}/*.tape; do
           [ "$(basename "$tape")" = "_base.tape" ] && continue
           echo "==> $tape"
-          docker run --rm -v "$PWD:/vhs" {{.VHS_IMAGE}} "$tape" || exit 1
+          docker run --rm \
+            -v "$PWD:/vhs" \
+            -e PATH="{{.CONTAINER_PATH}}" \
+            {{.VHS_IMAGE}} "$tape" || exit 1
         done
     sources:
       - "{{.TAPE_DIR}}/**/*.tape"
@@ -106,23 +125,51 @@ tasks:
 
   tapes-local:
     desc: Record with a locally installed vhs (faster; may differ from CI)
+    deps: [tapes-build]
     cmds:
       - |
         for tape in {{.TAPE_DIR}}/*.tape; do
           [ "$(basename "$tape")" = "_base.tape" ] && continue
           echo "==> $tape"
-          vhs "$tape" || exit 1
+          PATH="$PWD/{{.TAPE_BIN}}:$PATH" vhs "$tape" || exit 1
         done
 
+  check-transcripts:
+    desc: Record the tapes and check the transcripts against the committed ones
+    deps: [tapes-build]
+    cmds:
+      - rm -rf {{.TAPE_BIN}}/committed
+      - cp -r testdata/tapes {{.TAPE_BIN}}/committed
+      - task: tapes
+      - go run ./internal/transcript/cmd/check-transcripts testdata/tapes {{.TAPE_BIN}}/committed
+
+  check-transcripts-local:
+    desc: The same check, recorded locally
+    deps: [tapes-build]
+    cmds:
+      - rm -rf {{.TAPE_BIN}}/committed
+      - cp -r testdata/tapes {{.TAPE_BIN}}/committed
+      - task: tapes-local
+      - go run ./internal/transcript/cmd/check-transcripts testdata/tapes {{.TAPE_BIN}}/committed
+
   check-tapes:
-    desc: Fail if the manifest names a tape that does not exist
+    desc: Fail if the manifest and the tapes directory disagree
     cmds:
       - |
         status=0
-        implemented=$(awk '/^## Implemented/{f=1;next} /^## /{f=0} f' {{.TAPE_DIR}}/manifest.md)
-        for tape in $(echo "$implemented" | grep -o '`[a-z0-9-]*\.tape`' | tr -d '`' | sort -u); do
+        named=$(awk '/^## (Implemented|Written)/{f=1;next} /^## /{f=0} f' {{.TAPE_DIR}}/manifest.md \
+          | grep -o '`[a-z0-9-]*\.tape`' | tr -d '`' | sort -u)
+        for tape in $named; do
           if [ ! -f "{{.TAPE_DIR}}/$tape" ]; then
             echo "manifest names a missing tape: $tape"
+            status=1
+          fi
+        done
+        for tape in {{.TAPE_DIR}}/*.tape; do
+          name=$(basename "$tape")
+          [ "$name" = "_base.tape" ] && continue
+          if ! echo "$named" | grep -qx "$name"; then
+            echo "tape is not in the manifest: $name"
             status=1
           fi
         done
@@ -135,3 +182,4 @@ tasks:
     cmds:
       - rm -f coverage.out
       - rm -rf testdata/failures
+      - rm -rf .tapes

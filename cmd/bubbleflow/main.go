@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command bubbleflow is the project's command-line interface.
 //
 // It has three subcommands:
@@ -7,14 +5,10 @@
 //	bubbleflow demo             run the built-in demo editor
 //	bubbleflow render <file>    render a flow file to the terminal
 //	bubbleflow serve --addr     serve the editor over SSH
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see cmd/bubbleflow/README.md.
 package main
 
 import (
 	"context"
-	"fmt"
 	"os"
 
 	"github.com/charmbracelet/fang"
@@ -50,10 +44,4 @@ an SSH server.`,
 	root.AddCommand(serveCommand())
 
 	return root
-}
-
-// fatal prints an error and exits.
-func fatal(err error) {
-	fmt.Fprintln(os.Stderr, "bubbleflow:", err)
-	os.Exit(1)
 }

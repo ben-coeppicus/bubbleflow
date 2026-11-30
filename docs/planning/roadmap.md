@@ -80,28 +80,31 @@ type, edge type, theme, background and controls.
 
 **Outcome:** an interactive graph in a terminal.
 
-- `tea` adapter: `Model` implementing `tea.Model`, window resize handling, view
-  construction with mouse mode.
-- Pointer event translation; the interaction state machine.
-- Node drag, selection, rubber band, connect, reconnect, resize, pan, zoom.
-- Keyboard: focus, nudge, delete, select-all, zoom, fit.
-- `OnError`, `OnDelete`, `OnBeforeDelete`, `OnConnect`, `OnBeforeConnect`,
-  `OnSelectionChange`, `OnMove*`.
+- [x] `tea` package: the adapter, the key and mouse translation, the
+      double-click detection.
+- [x] `panels` package: the help bar, the inspector and the palette.
+- [x] Pointer and keyboard gestures: drag, connect, reconnect, resize,
+      rubber-band selection, keyboard navigation.
+- [x] Keyboard-driven connect, reconnect and resize modes, so that every
+      gesture the pointer can start has a keyboard equivalent.
+- [x] Event handlers: the whole callback surface.
+- [x] End-to-end tests that run the examples in a virtual terminal.
 
-**Exit criteria:** `REQ-INPUT-*`, `REQ-KEYS-*`, `REQ-EVENT-*` implemented and tested.
+**Exit criteria:** the examples run and are drivable with the keyboard alone.
 
 ## Phase 4 — Chrome & polish
 
 **Outcome:** it looks and feels like a product.
 
-- Controls, Panels.
-- Node/edge toolbars.
-- Edge labels, markers, animated edges.
-- Culling and edge path caching.
-- Text-zoom threshold behaviour.
-- Three glyph sets: ASCII, Unicode (default), Nerd Font (opt-in).
-- The panel API, plus the standard help bar, inspector and palette in the
-  `panels` package.
+- [x] Background (screen-space patterns).
+- [x] Controls (zoom in / out / fit view / lock), keyboard-reachable.
+- [x] The panel API, plus the standard help bar, inspector and palette in the
+      `panels` package.
+- [ ] Node/edge toolbars.
+- [ ] Edge labels, markers, animated edges.
+- [x] Culling and edge path caching.
+- [x] Text-zoom threshold behaviour.
+- [x] Three glyph sets: ASCII, Unicode (default), Nerd Font (opt-in).
 
 **Exit criteria:** batch 07 implemented.
 
@@ -117,16 +120,19 @@ type, edge type, theme, background and controls.
 
 **Outcome:** people can use it.
 
-- `examples/basic` — the 30-line graph.
-- `examples/workflow` — a full editor (drag, connect, select, delete).
-- `examples/subflow` — nested groups.
-- `examples/custom-nodes` — a registry with custom renderers.
-- `examples/markdown-node` — Glamour-rendered node content.
-- `examples/inspector` — Bubbles palette + inspector + help bar.
-- `examples/ssh` — a flow editor served over SSH via Wish.
-- `cmd/bubbleflow` — a Fang-powered CLI: `demo`, `render <file>`, `serve --addr`.
-- `cmd/bubbleflow serve` — the editor over SSH (Q-61 / ADR-0011).
-- README, godoc examples, a "porting from Svelte Flow" guide.
+- [x] `examples/basic` — the 30-line graph.
+- [x] `examples/workflow` — a full editor (drag, connect, select, delete).
+- [x] `examples/subflow` — nested groups.
+- [x] `examples/custom-nodes` — a registry with custom renderers.
+- [x] `examples/markdown-node` — Glamour-rendered node content.
+- [x] `examples/inspector` — the standard panels.
+- [x] `examples/showcase` — the seventeen demonstration scenes the tapes record.
+- [x] `examples/headless` — the engine without a terminal.
+- [x] `examples/ssh` — a flow editor served over SSH via Wish.
+- [x] `cmd/bubbleflow` — a Fang-powered CLI: `demo`, `render <file>`, `serve --addr`.
+- [x] `cmd/bubbleflow serve` — the editor over SSH (Q-61 / ADR-0011).
+- [ ] README, godoc examples, a "porting from Svelte Flow" guide.
+- [x] The tape suite: one per feature area, with a GIF and a transcript.
 
 ## Phase 7 — v1.0 hardening
 

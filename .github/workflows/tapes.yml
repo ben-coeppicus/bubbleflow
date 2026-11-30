@@ -1,0 +1,38 @@
+name: tapes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tapes:
+    name: record every tape
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+
+      - uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+
+      - name: Check that every feature has a tape
+        run: task check-tapes
+
+      - name: Record the tapes
+        run: task tapes
+
+      - name: Diff the transcripts
+        run: |
+          if ! git diff --exit-code testdata/tapes/; then
+            echo "::error::The recording transcripts changed — review the diff and commit the regenerated transcripts."
+            exit 1
+          fi

@@ -18,18 +18,18 @@ build the gap ourselves.
 | Bubble Tea | `charm.land/bubbletea/v2` | v2.2.0 | TUI framework: the Elm architecture, event loop, renderer, input decoding | **Use** — host framework |
 | Lip Gloss | `charm.land/lipgloss/v2` | v2.1.1 | Styling, layout, borders, colour, and (new) `Canvas`/`Layer`/`Compositor` | **Use** — styling *and* rendering substrate |
 | Bubbles | `charm.land/bubbles/v2` | v2.2.2 | Ready-made TUI components | **Use** — chrome components |
-| Ultraviolet | `charm.land/ultraviolet` | v0.0.0-2026… | Low-level terminal primitives: cells, screens, borders, layout, styled strings | **Use** — under Lip Gloss |
-| x/ansi | `charm.land/x/ansi` | v0.12.0 | ANSI escape sequence toolkit: parsing, styles, truncation, wrapping, hyperlinks, graphics | **Use** |
+| Ultraviolet | `github.com/charmbracelet/ultraviolet` | v0.0.0-2026… | Low-level terminal primitives: cells, screens, borders, layout, styled strings | **Use** — under Lip Gloss |
+| x/ansi | `github.com/charmbracelet/x/ansi` | v0.12.0 | ANSI escape sequence toolkit: parsing, styles, truncation, wrapping, hyperlinks, graphics | **Use** |
 | x/cellbuf | `charm.land/x/cellbuf` | v0.x | A general-purpose cell buffer with cells, lines, wrapping, pens | **Reference / possible use** |
 | x/input | `charm.land/x/input` | v0.x | Key and mouse input parsing | **Reference** |
-| x/vt | `charm.land/x/vt` | v0.x | A virtual terminal emulator | **Use** — headless tests |
-| x/exp/golden | `charm.land/x/exp/golden` | v0.1.0 | Golden-file assertions | **Use** — render tests |
-| x/exp/teatest | `charm.land/x/exp/teatest/v2` | v0.0.0-2026… | Drive a Bubble Tea program in tests, assert on output | **Use** — integration tests |
+| x/vt | `github.com/charmbracelet/x/vt` | v0.1.1 | A virtual terminal emulator | **Use** — under x/vttest |
+| x/exp/golden | `github.com/charmbracelet/x/exp/golden` | v0.1.0 | Golden-file assertions | **Use** — render tests |
+| x/exp/teatest | `github.com/charmbracelet/x/exp/teatest/v2` | v0.0.0-2026… | Drive a Bubble Tea program in tests, assert on output | **Use** — integration tests |
 | x/exp/charmtone | `charm.land/x/exp/charmtone` | v0.x | Generates a colour tone/palette from a base colour | **Could** — theme generation |
 | x/exp/toner | `charm.land/x/exp/toner` | v0.x | Colour tone manipulation | **Could** — theme generation |
 | x/colors | `charm.land/x/colors` | v0.x | Colour parsing and conversion | **Could** |
 | x/wcwidth | `charm.land/x/wcwidth` | v0.x | Wide-character width tables | **Indirect** (via lipgloss) |
-| x/vttest | `charm.land/x/vttest` | v0.x | Terminal recording / snapshot testing | **Could** |
+| x/vttest | `github.com/charmbracelet/x/vttest` | v0.0.0-2026… | A pseudo-terminal with a VT emulator behind it | **Use** — screen-level snapshot tests |
 | x/term | `charm.land/x/term` | v0.x | Terminal environment helpers | **Indirect** |
 | x/termios | `charm.land/x/termios` | v0.x | Terminal attribute control | **Indirect** |
 | x/powernap | `charm.land/x/powernap` | v0.x | Detect when the machine sleeps (so we can pause animations) | **Could** |
@@ -349,14 +349,18 @@ Detects the terminal's colour capability (`TrueColor`, `ANSI256`, `ANSI`, `Ascii
 ---
 
 ## 14. `x/exp/golden` and `x/exp/teatest/v2`
+
+Both are imported by their `github.com/charmbracelet/…` path — the
+`charm.land/x/…` vanity paths are not declared by these modules.
+
 ### `x/exp/golden`
 ```go
 golden.RequireEqual(tb, out)          // compare against testdata/*.golden
-golden.RequireEqualEscape(tb, out, true)
 // -update flag regenerates
 ```
-Perfect for our **render golden tests**. `RequireEqualEscape` can escape ANSI
-sequences so goldens are readable/diffable in a diff tool.
+Perfect for our **render golden tests**. `RequireEqual` escapes ANSI
+sequences when it reports a difference, so goldens stay reviewable and
+diffable in a diff tool.
 
 ### `x/exp/teatest/v2`
 ```go
@@ -378,9 +382,9 @@ hand-rolled test harness we would otherwise write.
 A full VT emulator with a screen buffer, scrollback, mouse and key decoding.
 
 ### Our use
-- **Headless visual tests**: run the app, feed it input, and assert on the
-  *emulated screen contents* rather than on raw ANSI bytes. Far more robust
-  golden files than byte-comparing escape sequences.
+- **Under `x/vttest`.** We depend on `x/vttest` rather than on `x/vt`
+  directly: `x/vt` is the screen buffer, and the pseudo-terminal is what
+  lets a program believe it has a terminal (ADR-0008).
 - Verifying that our output renders correctly in a real terminal emulator.
 
 ---
@@ -568,21 +572,28 @@ github.com/bencoeppicus/bubbleflow
 ├── charm.land/lipgloss/v2         (core + render packages)
 ├── charm.land/ultraviolet         (render package — cells, borders, layout)
 ├── charm.land/x/ansi              (render package — styles, truncation)
-├── charm.land/x/exp/golden        (test only)
-├── charm.land/x/exp/teatest/v2    (test only)
-├── charm.land/x/vt                (test only)
+├── github.com/charmbracelet/x/exp/golden     (test only)
+├── github.com/charmbracelet/x/exp/teatest/v2 (test only)
+├── github.com/charmbracelet/x/vttest         (test only)
 └── charm.land/harmonica           (tea package — animations)
 ```
+
+> The `charm.land/…` vanity paths are not yet declared by the `x/` modules:
+> `go get charm.land/x/vttest` fails with *"module declares its path as:
+> github.com/charmbracelet/x/vttest"*. The `charm.land` paths work for
+> `lipgloss`, `bubbletea`, `bubbles`, `glamour`, `wish` and `fang`; the `x/`
+> modules are imported by their `github.com/charmbracelet/…` path.
 
 Optional, behind build tags or separate example programs:
 
 ```
 charm.land/bubbles/v2             (examples: palette, inspector, help bar)
-charm.land/glamour                (examples: markdown node content)
+charm.land/glamour/v2             (examples: markdown node content)
 charm.land/huh/v2                 (examples: node property form)
-charm.land/wish                   (cmd/bubbleflow: serve over SSH)
-charm.land/fang                   (cmd/bubbleflow: CLI)
-charm.land/log                    (diagnostics)
+charm.land/wish/v2                (cmd/bubbleflow: serve over SSH)
+charm.land/ssh                    (cmd/bubbleflow: serve over SSH)
+github.com/charmbracelet/fang     (cmd/bubbleflow: CLI)
+charm.land/log/v2                 (diagnostics)
 charm.land/x/exp/charmtone        (procedural themes)
 ```
 

@@ -1004,16 +1004,16 @@ func DefaultLightTheme() Theme
 
 ## 6. Package `panels`
 
-The standard chrome panels.
+The standard chrome panels: the key-binding help bar, the node inspector and the
+node palette.
 
 ```go
 package panels
 
-// Panel is a block of content positioned in the canvas.
 type Panel interface {
     ID() string
     Position() core.PanelPosition
-    Lines(ctx core.Snapshot) []string
+    Lines(snapshot core.Snapshot) []string
 }
 
 func NewHelpBar(opts HelpOptions) Panel
@@ -1045,6 +1045,11 @@ type PaletteEntry struct {
 }
 ```
 
+> **Note:** a panel is *content*, not drawing. The renderer draws it, which
+> keeps this package free of drawing code and free of a dependency on the
+> renderer. A host supplies its own panels by implementing `render.PanelContent`,
+> which `panels.Panel` satisfies.
+
 ---
 
 ## 7. Package `tea`
@@ -1054,27 +1059,39 @@ The Bubble Tea adapter.
 ```go
 package tea
 
-type Model struct{ /* … */ }
-
 type Options struct {
-    Store       *core.Store
-    Renderer    *render.Renderer
-    KeyMap      core.KeyMap
-    EnableMouse bool
-    Theme       render.Theme
+    // Store is the graph the flow shows. It is required.
+    Store *core.Store
+
+    // Renderer draws the graph. When it is nil a renderer with the dark
+    // theme is used.
+    Renderer *render.Renderer
+
+    // Title is set as the terminal's window title.
+    Title string
+
+    // DisableAltScreen keeps the flow in the normal screen buffer.
+    DisableAltScreen bool
+
+    // Panels are the blocks of content drawn on top of the graph. When it is
+    // nil the standard panels are used, as enabled by the store's options.
+    Panels []render.PanelContent
 }
 
-func New(opts Options) *Model
+type Model struct{ /* … */ }
 
+func New(opts Options) *Model
 func (m *Model) Init() tea.Cmd
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd)
 func (m *Model) View() tea.View
-
-// Handle lets a host embed the flow and decide what it consumes.
 func (m *Model) Handle(msg tea.Msg) (handled bool, cmd tea.Cmd)
-
 func (m *Model) Store() *core.Store
 ```
+
+> **Note:** the model implements `tea.Model`, so it can be given straight to
+> `tea.NewProgram`. A host that embeds the flow in a larger program calls
+> `Handle` instead of `Update`, and keeps the messages the flow did not
+> consume.
 
 ---
 
@@ -1131,3 +1148,4 @@ Nothing. Every open question has been answered:
 | v0.1 | 2026-11-30 | Initial naming proposal. Conventions confirmed: `core` package, subpackages only, plain type names, `OnXxx` callbacks, `SourceHandleID`, type-prefixed constants, hybrid parity. |
 | v0.2 | 2026-11-30 | All open questions resolved: `HandleMode`, `Label`+`Lines`, Bubbles hosting, undo/redo left to the host, `DragHandle` tokens, explicit `Batch`, unsubscribe functions. Rules 9 and 10 added. |
 | v0.3 | 2026-11-30 | The edge path geometry moved into `core` (the engine needs it to hit-test edges), and the `render` section was rewritten to match the implementation. `Theme.NodePadding` added. |
+| v0.4 | 2026-11-30 | Added the `panels` and `tea` sections, and `render.NodeRenderResult` for custom node renderers. |

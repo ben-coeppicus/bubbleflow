@@ -109,6 +109,58 @@ appeared"). A user does not experience a state; they experience a journey. Both
 are required, and the transcript diff is far more actionable when the cell-level
 snapshot tells you which cell moved.
 
+### The transcript is the session, not the screen
+
+VHS's `.ascii` output is the terminal's entire scrollback, with the frames
+separated by a line of `─`. It is not the final screen.
+
+Two things follow, and both shape the tapes:
+
+- The shell's prompt and any echoed command are in the transcript, so the tapes
+  set `Env PS1 ""`. With an empty prompt the transcript holds the graph and
+  nothing else, and two runs of the same tape produce byte-identical files.
+- The alternate screen is restored when the program exits, so a transcript taken
+  after the program has gone holds the shell prompt and no graph. The tapes
+  therefore start the application while the recording is still hidden, and only
+  begin capturing once the application has drawn:
+
+  ```
+  Hide
+  Type "clear"
+  Enter
+  Type "showcase -scene basic"
+  Enter
+  Wait+Screen /Hello/
+  Show
+  ```
+
+### The container has no Go toolchain
+
+The `ghcr.io/charmbracelet/vhs` image carries `vhs`, `ttyd` and `ffmpeg`, but no
+Go. The binaries the tapes run are built on the host (`task tapes-build`) and
+mounted into the container, and each tape `Require`s the binary it runs, so a
+missing binary fails fast with a clear message.
+
+### The frame count varies, so the transcripts are normalised
+
+How many times an identical frame appears in a transcript depends on how long the
+program was on screen and on where the recorder's sampling happened to land. Two
+runs of the same tape show the same thing and record a different number of
+repeated frames — and a prompt that is partially overwritten differs too
+(`/tmp/>` one time, `/tm> ` the next), which is why the tapes set an empty
+prompt.
+
+The transcripts are therefore normalised before they are compared: the ANSI
+sequences are stripped, the trailing spaces on each line are removed, empty frames
+are dropped, and consecutive identical frames collapse into one.
+
+A transcript that captured **nothing** is a failure in its own right. It means
+the application never drew, or the recorder missed it, and that is worth knowing
+about even when the content happens to match.
+
+The committed `.ascii` files stay the raw recordings; the normalisation only
+applies to the comparison.
+
 ## Consequences
 
 - Every user-visible feature needs a tape and a manifest row. That is real

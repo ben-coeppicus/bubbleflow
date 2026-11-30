@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command workflow is the full editor demo: a CI/CD pipeline you can drag,
 // connect, select and delete.
 //
@@ -9,9 +7,6 @@
 // Run it with:
 //
 //	go run ./examples/workflow
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see examples/README.md.
 package main
 
 import (

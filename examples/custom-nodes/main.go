@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command custom-nodes registers its own node renderers.
 //
 // The renderer keeps a registry of node types. A type that is not registered
@@ -10,9 +8,6 @@
 // Run it with:
 //
 //	go run ./examples/custom-nodes
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see examples/README.md.
 package main
 
 import (

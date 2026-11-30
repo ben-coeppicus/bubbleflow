@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command ssh serves the flow editor over SSH.
 //
 // Wish runs one Bubble Tea program per connection, and the session's terminal
@@ -17,9 +15,6 @@
 // Then, from another terminal:
 //
 //	ssh localhost -p 2323
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see examples/README.md.
 package main
 
 import (

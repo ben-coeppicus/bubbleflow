@@ -1,0 +1,52 @@
+{
+  "nodes": [
+    {
+      "id": "checkout",
+      "type": "input",
+      "label": "Checkout",
+      "position": { "x": 0, "y": 6 },
+      "width": 20,
+      "height": 3
+    },
+    {
+      "id": "build",
+      "type": "service",
+      "label": "Build",
+      "position": { "x": 26, "y": 0 },
+      "width": 20,
+      "height": 3
+    },
+    {
+      "id": "test",
+      "type": "service",
+      "label": "Test",
+      "position": { "x": 26, "y": 6 },
+      "width": 20,
+      "height": 3
+    },
+    {
+      "id": "lint",
+      "type": "service",
+      "label": "Lint",
+      "position": { "x": 26, "y": 12 },
+      "width": 20,
+      "height": 3
+    },
+    {
+      "id": "deploy",
+      "type": "output",
+      "label": "Deploy",
+      "position": { "x": 52, "y": 6 },
+      "width": 20,
+      "height": 3
+    }
+  ],
+  "edges": [
+    { "id": "checkout-build", "source": "checkout", "target": "build" },
+    { "id": "checkout-test", "source": "checkout", "target": "test" },
+    { "id": "checkout-lint", "source": "checkout", "target": "lint" },
+    { "id": "build-deploy", "source": "build", "target": "deploy" },
+    { "id": "test-deploy", "source": "test", "target": "deploy" },
+    { "id": "lint-deploy", "source": "lint", "target": "deploy" }
+  ]
+}

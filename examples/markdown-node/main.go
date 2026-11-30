@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command markdown-node renders a node's content with Glamour.
 //
 // A node's content is just a list of lines, so anything that can be turned
@@ -9,9 +7,6 @@
 // Run it with:
 //
 //	go run ./examples/markdown-node
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see examples/README.md.
 package main
 
 import (

@@ -76,10 +76,14 @@ func (s *Screen) Run(cmd *exec.Cmd) {
 	if err := s.Start(cmd); err != nil {
 		s.tb.Fatalf("testutil: start %s: %v", cmd.Path, err)
 	}
+
 	s.tb.Cleanup(func() {
 		if cmd.Process != nil {
 			_ = cmd.Process.Kill()
 		}
+		// Reap the process. Without this it lingers as a zombie, and the
+		// pseudo-terminal never sees the end of its output.
+		_ = cmd.Wait()
 	})
 }
 

@@ -51,11 +51,12 @@ func nodeContent(node core.Node, interiorWidth, maxRows int, theme Theme) []stri
 
 // drawNode draws a node into the canvas.
 //
-// The node's rect is in screen space.
+// The node's rect is in screen space. A node type with a registered renderer
+// draws itself; everything else uses the standard frame.
 func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.Rect, theme Theme, focused bool) {
 	width := int(rect.Width)
 	height := int(rect.Height)
-	if width < 2 || height < 2 {
+	if width < 1 || height < 1 {
 		return
 	}
 
@@ -86,6 +87,33 @@ func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.R
 	if rows < 0 {
 		rows = 0
 	}
+
+	// A registered renderer draws the node itself.
+	if fn, ok := r.nodeRenderers[node.Type]; ok {
+		result := fn(NodeRenderContext{Node: node, Rect: rect, Theme: theme})
+
+		if !result.Frame {
+			for i, line := range result.Lines {
+				if i >= height {
+					break
+				}
+				drawText(canvas, int(rect.X), int(rect.Y)+i, line, style, width)
+			}
+			return
+		}
+
+		content := styleLines(result.Lines, node, interior, rows, theme)
+		box := style.
+			Border(entry.Border).
+			Padding(0, padding).
+			Width(width).
+			Height(height).
+			Render(strings.Join(content, "\n"))
+
+		drawBox(canvas, box, rect, width, height)
+		return
+	}
+
 	content := nodeContent(node, interior, rows, theme)
 
 	// Lip Gloss's Width and Height both include the border, so they are set
@@ -96,13 +124,40 @@ func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.R
 		Width(width).
 		Height(height)
 
-	box := style.Render(strings.Join(content, "\n"))
+	drawBox(canvas, style.Render(strings.Join(content, "\n")), rect, width, height)
+}
 
+// drawBox draws a rendered box into the canvas at a rect.
+func drawBox(canvas *lipgloss.Canvas, box string, rect core.Rect, width, height int) {
 	area := uv.Rectangle{
 		Min: uv.Position{X: int(rect.X), Y: int(rect.Y)},
 		Max: uv.Position{X: int(rect.X) + width, Y: int(rect.Y) + height},
 	}
 	uv.NewStyledString(box).Draw(canvas, area)
+}
+
+// styleLines applies the title and body styles to a set of content lines.
+func styleLines(lines []string, node core.Node, interiorWidth, maxRows int, theme Theme) []string {
+	entry := theme.nodeTheme(node.Type)
+
+	styled := make([]string, 0, len(lines))
+	for i, line := range lines {
+		line = truncate(line, interiorWidth)
+		if i == 0 && node.Label != "" {
+			styled = append(styled, entry.Title.Inherit(theme.NodeTitle).Render(line))
+			continue
+		}
+		styled = append(styled, entry.Body.Inherit(theme.NodeBody).Render(line))
+	}
+
+	if len(styled) == 0 {
+		styled = append(styled, "")
+	}
+	if maxRows > 0 && len(styled) > maxRows {
+		styled = styled[:maxRows]
+	}
+
+	return styled
 }
 
 // drawHandles draws a node's handles.

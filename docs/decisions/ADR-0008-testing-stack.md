@@ -1,4 +1,4 @@
-# ADR-0008 — Testing stack: x/exp/golden, x/exp/teatest/v2 and x/vt
+# ADR-0008 — Testing stack: x/exp/golden, x/exp/teatest/v2 and x/vttest
 
 - **Status:** Accepted
 - **Date:** 2026-11-30
@@ -20,20 +20,22 @@ ecosystem provides both.
 
 ## Decision
 
-### Golden files: `charm.land/x/exp/golden`
+### Golden files: `github.com/charmbracelet/x/exp/golden`
 
 ```go
 golden.RequireEqual(tb, out)             // compare with testdata/*.golden
-golden.RequireEqualEscape(tb, out, true) // escape ANSI so goldens are diffable
 ```
 
 The `-update` flag regenerates goldens.
 
-We use `RequireEqualEscape` for the render tests, because a golden full of raw
-escape bytes is unreviewable. The escaped form shows the intended colours as
-readable markers.
+`RequireEqual` escapes ANSI sequences when it *reports* a difference, so a
+failing golden is readable in a terminal and reviewable in a pull request
+while the golden file itself holds the raw bytes.
 
-### Integration tests: `charm.land/x/exp/teatest/v2`
+> The `charm.land/x/…` vanity paths are not declared by the `x/` modules: the
+> import path is `github.com/charmbracelet/x/exp/golden`.
+
+### Integration tests: `github.com/charmbracelet/x/exp/teatest/v2`
 
 ```go
 tm := teatest.NewTestModel(t, model, teatest.WithInitialTermSize(120, 40))
@@ -47,12 +49,33 @@ out := tm.FinalOutput(t)
 `teatest` drives a real `tea.Program` with synthetic input, so our tests exercise
 the actual Bubble Tea integration, not a mock of it.
 
-### Screen-level assertions: `charm.land/x/vt`
+### Screen-level assertions: `github.com/charmbracelet/x/vttest`
 
-`x/vt` is a VT emulator with a screen buffer. We use it to assert on the
-*emulated screen contents* (which runes are at which cells) rather than on raw
-ANSI bytes. This gives far more robust assertions: "cell (10, 5) contains `┐`"
-rather than "the output contains `\x1b[1;31m┐\x1b[0m`".
+`x/vttest` is a **pseudo-terminal with a VT emulator behind it**: a program
+under test believes it is talking to a terminal, while the test inspects the
+resulting screen.
+
+```go
+term, err := vttest.NewTerminal(t, 120, 40)
+require.NoError(t, err)
+
+cmd := exec.Command("go", "run", "./examples/workflow")
+require.NoError(t, term.Start(cmd))
+
+term.SendText("\x1b[C") // right arrow
+snap := term.Snapshot()
+```
+
+`Snapshot` is a JSON document of every cell's content, style and link, plus
+the cursor position, the alt-screen flag and the terminal modes. Assertions
+are made on the **cell grid**, not on the bytes the program happened to
+write: "cell (10, 5) contains `┐`" rather than "the output contains
+`\x1b[1;31m┐\x1b[0m`". `term.Image()` renders the screen to a PNG, which is
+what the test helper writes to `testdata/failures/` when an assertion fails.
+
+`x/vttest` builds on `charm.land/x/vt`, the VT emulator itself. We depend on
+`x/vttest`, not on `x/vt` directly: `x/vt` is the screen buffer, and the
+pseudo-terminal is what lets a program believe it has a terminal.
 
 ### Pure-function requirement
 
@@ -64,7 +87,14 @@ of `render.Renderer`.
 
 - No hand-rolled golden helper or test harness.
 - Test dependencies are Charm libraries, consistent with the rest of the stack.
-- `x/vt` adds a heavier dependency, but it is test-only and gives us
+- `x/vttest` adds a heavier dependency, but it is test-only and gives us
   screen-level assertions that are worth it.
 - The renderer must not depend on wall-clock time, randomness, or global state;
   animated edges take the animation phase as an explicit parameter.
+
+## Revision log
+
+| Version | Date | Change |
+| --- | --- | --- |
+| v0.1 | 2026-11-30 | Initial decision. |
+| v0.2 | 2026-11-30 | Screen-level assertions move from `charm.land/x/vt` to `charm.land/x/vttest`. Batch 11 specifies `vttest.NewTerminal`, `Snapshot` and `Image`, which are the APIs the screen-snapshot tests need; `x/vt` alone is the emulator behind them. |

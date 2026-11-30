@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command inspector demonstrates the standard chrome panels.
 //
 // The library ships three panels (REQ-CHROME-022):
@@ -17,9 +15,6 @@
 // Run it with:
 //
 //	go run ./examples/inspector
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see examples/README.md.
 package main
 
 import (

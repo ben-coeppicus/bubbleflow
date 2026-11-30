@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command basic is the smallest useful bubbleflow program.
 //
 // It is the "30 lines to a first interactive graph" of the project's goals: a
@@ -8,9 +6,6 @@
 // Run it with:
 //
 //	go run ./examples/basic
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see examples/README.md.
 package main
 
 import (

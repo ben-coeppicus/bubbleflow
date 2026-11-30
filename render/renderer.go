@@ -28,6 +28,7 @@ type Renderer struct {
 
 	nodeRenderers map[string]NodeRenderer
 	edgeRenderers map[string]EdgeRenderer
+	panels        []PanelContent
 
 	// viewport is the transform of the render in progress. It is a field
 	// because the drawing helpers need it, and a renderer is used by one
@@ -43,6 +44,9 @@ type Options struct {
 	// GlyphSet is the set of glyphs to draw with. Defaults to
 	// [core.GlyphSetUnicode].
 	GlyphSet core.GlyphSet
+
+	// Panels are the blocks of content drawn on top of the graph.
+	Panels []PanelContent
 }
 
 // New returns a renderer.
@@ -57,6 +61,7 @@ func New(opts Options) *Renderer {
 		glyphs:        glyphSetFor(opts.GlyphSet),
 		nodeRenderers: map[string]NodeRenderer{},
 		edgeRenderers: map[string]EdgeRenderer{},
+		panels:        opts.Panels,
 	}
 }
 
@@ -84,7 +89,25 @@ func (r *Renderer) RegisterEdgeType(name string, fn EdgeRenderer) {
 }
 
 // NodeRenderer draws the content of a node.
-type NodeRenderer func(ctx NodeRenderContext) []string
+type NodeRenderer func(ctx NodeRenderContext) NodeRenderResult
+
+// NodeRenderResult is what a node renderer produces.
+//
+// A renderer returns the node's content lines. It may also say that the node
+// should not be framed — a free-floating note, say — or report the size it
+// needs, which the store then remembers as the node's measured size.
+type NodeRenderResult struct {
+	// Lines are the node's content, without the frame.
+	Lines []string
+
+	// Size is the size the content needs, in cells. It is nil when the
+	// renderer does not care.
+	Size *core.Dimensions
+
+	// Frame says whether the node is drawn inside a border. It is true
+	// unless the renderer says otherwise.
+	Frame bool
+}
 
 // NodeRenderContext is what a node renderer is given.
 type NodeRenderContext struct {
@@ -186,6 +209,7 @@ func (r *Renderer) Render(snapshot core.Snapshot, width, height int) *Frame {
 	r.drawEdges(canvas, snapshot)
 	r.drawNodes(canvas, snapshot)
 	r.drawOverlays(canvas, snapshot)
+	r.drawPanels(canvas, snapshot)
 
 	return &Frame{canvas: canvas}
 }

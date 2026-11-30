@@ -73,8 +73,6 @@ Everything inherits from `tapes/_base.tape`:
 # tapes/_base.tape
 # Shared terminal configuration for every bubbleflow recording.
 
-Output docs/assets/_placeholder.gif
-
 Set Shell "bash"
 Set FontSize 18
 Set FontFamily "JetBrains Mono"
@@ -90,6 +88,21 @@ Set CursorBlink false
 Set TypingSpeed 50ms
 Set Framerate 30
 ```
+
+There is deliberately **no `Output` in the base tape**. Every tape declares its
+own two outputs, so the base holds settings only.
+
+A tape sources it with a path **relative to the repository root**:
+
+```elixir
+Source tapes/_base.tape
+```
+
+VHS resolves a `Source` path against the working directory, and its parser
+requires the path to contain a slash — `Source _base.tape` is rejected with
+*"Expected path after Source"*. The recording runner starts in the repository
+root (`vhs tapes/basic.tape`, or the container with the repository mounted at
+`/vhs`), so `tapes/_base.tape` is the path that works in both.
 
 Notes on the choices:
 
@@ -112,30 +125,32 @@ A tape that demonstrates dragging a node might look like this:
 
 ```elixir
 # tapes/drag-node.tape
-# Demonstrates dragging a node and the live edge following it.
+# Demonstrates moving a node and the live edge following it.
 
 Output docs/assets/drag-node.gif
 Output testdata/tapes/drag-node.ascii
 
-Require go
+Require showcase
 
-Source _base.tape
+Source tapes/_base.tape
 
+# Start the application while the recording is still hidden, and wait for it
+# to draw.
 Hide
-Type "go run ./examples/workflow > /dev/null 2>&1 &"
+Type "clear"
+Enter
+Type "showcase -scene drag"
 Enter
 Wait+Screen /Drag me/
 Show
 
-Sleep 500ms
-
-# Select the node.
-Type " "
+# Focus the node.
+Tab
 Sleep 300ms
 
-# Drag it to the right.
-Type@100ms "              "
-Sleep 500ms
+# Move it four cells to the right.
+Right 4
+Sleep 1s
 ```
 
 The important parts:
@@ -143,11 +158,26 @@ The important parts:
 | Rule | Why |
 | --- | --- |
 | `Output` for the GIF **and** the transcript | One tape, two artefacts. |
-| `Require go` | Fail fast if the toolchain is missing. |
-| `Source _base.tape` | One place for the terminal setup. |
-| `Hide` / `Show` around the build | The recording opens on the application, not on `go build`. |
+| `Require showcase` | Fail fast if the binary has not been built. |
+| `Source tapes/_base.tape` | One place for the terminal setup. |
+| `Hide` / `Show` around the setup | The recording opens on the application, not on a build. |
 | `Wait+Screen /regex/` to synchronise | Never race a fixed sleep. |
 | `Sleep` only for deliberate pauses | `Sleep` is for "let the user see this", not for "wait until ready". |
+
+### Start the application before you start recording
+
+The recording only begins **after** the application has drawn. That is what
+makes the transcript reproducible (REQ-REC-011).
+
+VHS samples the screen at a fixed rate, and a `.ascii` transcript holds
+*every* frame of the session, separated by a rule. If the application is
+started after `Show`, the first frames are blank and the number of blank
+frames depends on how quickly the application starts — so two runs of the
+same tape produce transcripts that differ by a few lines.
+
+Starting the application while hidden, and waiting for it with
+`Wait+Screen`, means the recording begins on a settled screen. Two runs then
+produce byte-identical transcripts.
 
 ### Waiting is the hard part
 
@@ -211,16 +241,28 @@ version: '3'
 vars:
   VHS_IMAGE: ghcr.io/charmbracelet/vhs
   TAPE_DIR: tapes
+  TAPE_BIN: .tapes/bin
+  CONTAINER_PATH: /vhs/.tapes/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
 
 tasks:
+  tapes-build:
+    desc: Build the binaries the tapes run
+    cmds:
+      - mkdir -p {{.TAPE_BIN}}
+      - go build -o {{.TAPE_BIN}}/showcase ./examples/showcase
+
   tapes:
     desc: Record every tape (GIF + .ascii transcript)
+    deps: [tapes-build]
     cmds:
       - |
         for tape in {{.TAPE_DIR}}/*.tape; do
           [ "$(basename "$tape")" = "_base.tape" ] && continue
           echo "==> $tape"
-          docker run --rm -v "$PWD:/vhs" {{.VHS_IMAGE}} "$tape" || exit 1
+          docker run --rm \
+            -v "$PWD:/vhs" \
+            -e PATH="{{.CONTAINER_PATH}}" \
+            {{.VHS_IMAGE}} "$tape" || exit 1
         done
     sources:
       - "{{.TAPE_DIR}}/**/*.tape"
@@ -230,34 +272,44 @@ tasks:
 
   tapes-local:
     desc: Record with a locally installed vhs (faster; may differ from CI)
+    deps: [tapes-build]
     cmds:
       - |
         for tape in {{.TAPE_DIR}}/*.tape; do
           [ "$(basename "$tape")" = "_base.tape" ] && continue
           echo "==> $tape"
-          vhs "$tape" || exit 1
+          PATH="$PWD/{{.TAPE_BIN}}:$PATH" vhs "$tape" || exit 1
         done
 
   check-tapes:
-    desc: Fail if the manifest names a tape that does not exist
+    desc: Fail if the manifest and the tapes directory disagree
     cmds:
       - |
         status=0
-        implemented=$(awk '/^## Implemented/{f=1;next} /^## /{f=0} f' {{.TAPE_DIR}}/manifest.md)
-        for tape in $(echo "$implemented" | grep -o '`[a-z0-9-]*\.tape`' | tr -d '`' | sort -u); do
+        named=$(awk '/^## (Implemented|Written)/{f=1;next} /^## /{f=0} f' {{.TAPE_DIR}}/manifest.md \
+          | grep -o '`[a-z0-9-]*\.tape`' | tr -d '`' | sort -u)
+        for tape in $named; do
           if [ ! -f "{{.TAPE_DIR}}/$tape" ]; then
             echo "manifest names a missing tape: $tape"
+            status=1
+          fi
+        done
+        for tape in {{.TAPE_DIR}}/*.tape; do
+          name=$(basename "$tape")
+          [ "$name" = "_base.tape" ] && continue
+          if ! echo "$named" | grep -qx "$name"; then
+            echo "tape is not in the manifest: $name"
             status=1
           fi
         done
         exit $status
 ```
 
-`check-tapes` reads the tape names straight out of the **Implemented** section of
-`manifest.md`, so the manifest stays the single source of truth and cannot drift
-from the filesystem. The **Planned** section is the checklist for features that
-do not exist yet; a row moves up to *Implemented* when its tape lands, and CI
-holds you to it from then on.
+`check-tapes` reads the tape names straight out of the **Implemented** and
+**Written** sections of `manifest.md`, so the manifest stays the single source
+of truth and cannot drift from the filesystem. The check runs in both
+directions: a manifest row without a tape fails, and a tape without a
+manifest row fails too.
 
 ### The local escape hatch
 
@@ -272,6 +324,99 @@ brew install vhs ttyd ffmpeg   # only for tapes-local
 
 The task must fail loudly if the runner is missing, rather than producing a
 half-updated `docs/assets/`.
+
+---
+
+## 5a. What VHS actually does
+
+The things that are not in VHS's documentation, and that cost an afternoon to
+learn.
+
+### Paths need a slash, and are relative to the working directory
+
+`Source _base.tape` is **rejected by the parser** — it reports
+`Invalid command: base.tape`. A `Source` path has to contain a slash, and it is
+resolved against the directory the recorder was started in, which is the
+repository root. So the convention is `Source tapes/_base.tape`.
+
+`Output` paths behave the same way: `Output docs/assets/basic.gif` is fine,
+`Output basic.gif` is fine, but a path that VHS cannot make sense of is
+reported as `Invalid command: <last segment>`.
+
+### The `.ascii` transcript is the whole session, not one screen
+
+The transcript is the terminal's entire scrollback, with the frames separated by
+a line of `─`. It is **not** the final screen.
+
+Two consequences:
+
+- Anything the shell printed — the prompt, an echoed command — is in it. That
+  noise is why the tapes set `Env PS1 ""`: with an empty prompt the transcript
+  holds the graph and nothing else.
+- The graph appears as many times as the program redrew it. That is fine for a
+  regression check, which is what the transcript is for.
+
+### The alternate screen is restored when the program exits
+
+A Bubble Tea program that uses the alternate screen hands the terminal back when
+it exits, so a transcript taken afterwards holds the *normal* screen — the shell
+prompt, and no graph.
+
+This is why the tapes start the application while the recording is still hidden
+and only begin capturing once the application has drawn:
+
+```
+Hide
+Type "clear"
+Enter
+Type "showcase -scene basic"
+Enter
+Wait+Screen /Hello/
+Show
+```
+
+The application is up and settled before the first frame is captured.
+
+### The official image has no Go toolchain
+
+The `ghcr.io/charmbracelet/vhs` image carries `vhs`, `ttyd` and `ffmpeg`, but no
+Go. So the binaries the tapes run are built on the host and mounted into the
+container:
+
+```sh
+task tapes-build   # builds .tapes/bin/showcase
+task tapes         # records every tape in the container
+```
+
+A tape then `Require`s the binary it runs, which fails fast with a clear message
+when the binary has not been built.
+
+### Synchronisation is by condition
+
+`Wait+Screen /Hello/` blocks until the word appears on the screen. This is what
+makes a recording the same on a fast machine and a slow one, and it is why the
+tapes never use `Sleep` to wait for the application to start.
+
+### The frame count varies, so the transcripts are normalised
+
+How many times an identical frame appears in a transcript depends on how long
+the program was on screen and on where the recorder's sampling happened to land.
+Two runs of the same tape show the same thing and record a different number of
+repeated frames.
+
+So the transcripts are normalised before they are compared: the ANSI sequences
+are stripped, the trailing spaces on each line are removed, empty frames are
+dropped, and consecutive identical frames collapse into one
+([internal/transcript](../internal/transcript/transcript.go)).
+
+`task check-transcripts` records every tape and compares the normalised
+transcripts with the committed ones. A transcript that captured **nothing** is a
+failure in its own right — it means the application never drew, or the recorder
+missed it, and that is worth knowing about even when the content happens to
+match.
+
+The committed `.ascii` files are the raw recordings; the normalisation only
+applies to the comparison.
 
 ---
 

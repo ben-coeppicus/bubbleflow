@@ -140,7 +140,7 @@ and hygiene.
 | **Statement** | Rendering tests shall assert on emulated screen contents (which rune is at which cell) in addition to golden strings. |
 | **Rationale** | Cell-level assertions are far more robust than byte-comparing escape sequences. |
 | **Acceptance** | A test asserts that cell (10, 5) contains `┐`. |
-| **Notes** | ADR-0008: `x/vt`. |
+| **Notes** | ADR-0008: `charm.land/x/vttest`. |
 
 ### REQ-QUAL-024 — Fuzzing
 

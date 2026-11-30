@@ -1,5 +1,3 @@
-//go:build bubbleflow_pending
-
 // Command showcase shows one of the project's demonstration scenes.
 //
 // The recordings are made from this program. Each scene sets up a graph, a
@@ -17,9 +15,6 @@
 // List the scenes with:
 //
 //	go run ./examples/showcase -list
-//
-// The build tag is temporary. It is removed once the `render` and `tea`
-// packages land — see examples/README.md.
 package main
 
 import (
@@ -82,6 +77,13 @@ var scenes = map[string]scene{
 		name:  "multi-select",
 		label: "First",
 		store: multiSelectScene,
+		options: func(o *core.Options) {
+			// Ctrl+Enter is the library's default, but a terminal cannot
+			// tell Ctrl+Enter from Enter: both arrive as a carriage
+			// return. Ctrl+Space arrives as NUL, which every terminal
+			// delivers, so the scene rebinds the toggle.
+			o.Interaction.KeyMap.ToggleSelect = []string{"ctrl+space"}
+		},
 	},
 	"delete": {
 		name:  "delete",
@@ -185,9 +187,17 @@ func main() {
 		os.Exit(1)
 	}
 
-	// The text export is not a screen; it prints and exits.
+	// The text export is not a screen; it prints the tree and waits for a
+	// keypress. The wait matters: a recording needs the text to stay on
+	// screen long enough to be captured.
 	if sc.name == "export-text" {
-		core.WriteText(os.Stdout, store.Snapshot())
+		if err := core.WriteText(os.Stdout, store.Snapshot()); err != nil {
+			fmt.Fprintf(os.Stderr, "showcase: write text: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("\n(press any key to exit)")
+		var key [1]byte
+		_, _ = os.Stdin.Read(key[:])
 		return
 	}
 
