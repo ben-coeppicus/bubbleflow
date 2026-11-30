@@ -268,6 +268,7 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | **Rationale** | Direction is essential information in a graph. |
 | **Acceptance** | `MarkerArrow` draws `>`, `MarkerArrowClosed` draws `▶`, `MarkerCircle` `○`, `MarkerSquare` `□`, `MarkerDiamond` `◆`. |
 | **Edge cases** | A marker is clipped at the canvas edge. A target-end marker is drawn outside the target node's border so the node does not cover it. |
+| **Notes** | An arrow points the way the edge travels, so it has a glyph per direction: `▶◀▼▲` for the closed arrow, `> < v ^` for the open one. The marker sits one cell outside the node it points at, so the node's border does not cover it. |
 
 ### REQ-RENDER-037 — Edge labels
 
@@ -278,6 +279,7 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | **Rationale** | Svelte Flow's `<EdgeLabel/>`. |
 | **Acceptance** | The label is centred on the path's midpoint. |
 | **Edge cases** | A label that would not fit at its position is skipped rather than moved. |
+| **Notes** | The label sits on top of the path, so the path is cleared under it: the text has to be readable, not sit on a line. |
 
 ### REQ-RENDER-038 — Animated edges
 
@@ -288,6 +290,7 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | **Rationale** | Svelte Flow's animated edges communicate flow direction. |
 | **Acceptance** | The path is drawn with alternating drawn and omitted cells. |
 | **Edge cases** | The dash phase is a render parameter, so animation is deterministic under test. |
+| **Notes** | The phase is a parameter of `RenderFrame`, and the adapter advances it on a tick. The pattern is measured along the path, not along the screen, so a curve is dashed evenly. |
 
 ### REQ-RENDER-039 — Braille edge renderer
 
@@ -384,6 +387,7 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | **Rationale** | Svelte Flow's `<NodeToolbar/>` and `<EdgeToolbar/>`. |
 | **Acceptance** | A toolbar on a node near the right edge is flipped to the node's left. |
 | **Edge cases** | A toolbar larger than the canvas is clipped. |
+| **Notes** | The renderer draws whatever a `ToolbarProvider` returns, so the library decides nothing about *when* a toolbar appears: that is the host's business, and Svelte Flow's is the selection. A node toolbar is drawn above its node and centred on it; an edge toolbar is drawn on the edge's label position. |
 
 ---
 
@@ -534,3 +538,4 @@ Q-23, Q-26, Q-54).
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. Answers incorporated: box-drawing default with optional Braille; conflicts resolved by z-index then insertion order; handles visible only when relevant. |
 | v0.3 | 2026-11-30 | Defaults confirmed. Three glyph sets added (REQ-RENDER-044/045), with Nerd Font opt-in. |
+| v0.4 | 2026-11-30 | Markers, animated edges and toolbars implemented. The arrow vocabulary, the label background and the toolbar anchoring are recorded as notes. |

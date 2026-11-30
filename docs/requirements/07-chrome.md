@@ -221,7 +221,7 @@ element.
 | **Statement** | A toolbar shall render host-supplied content and shall be interactive by delegating its hit-testing to the host. |
 | **Rationale** | Toolbars contain buttons; the library must not steal their clicks. |
 | **Acceptance** | A click on a toolbar button does not start a node drag or clear the selection. |
-| **Notes** | Chrome hit-testing uses `lipgloss.Compositor.Hit` (ADR-0007), so the toolbar is a layer with an id and its own hit region. |
+| **Notes** | Chrome hit-testing uses `lipgloss.Compositor.Hit` (ADR-0007), so the toolbar is a layer with an id and its own hit region. **Partly implemented:** a toolbar is drawn above its node, outside the node's box, so a click on it hits nothing and starts no drag. The host's own hit-testing — telling the host *which* button was clicked — is not yet delegated, and is still open. |
 
 ---
 

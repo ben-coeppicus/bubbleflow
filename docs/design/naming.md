@@ -306,7 +306,7 @@ type Edge struct {
 
 type Marker struct {
     Type   MarkerType
-    Color  *color.Color
+    Color  color.Color
     Width  float64
     Height float64
 }
@@ -332,6 +332,8 @@ func (e *Edge) WithType(t string) *Edge
 func (e *Edge) WithLabel(label string) *Edge
 func (e *Edge) WithHandles(source, target string) *Edge
 func (e *Edge) WithMarkerEnd(m Marker) *Edge
+func (e *Edge) WithMarkerStart(m Marker) *Edge
+func (e *Edge) WithAnimated(animated bool) *Edge
 ```
 
 The `With*` methods mutate the receiver and return it, so they chain:
@@ -923,12 +925,42 @@ type Renderer struct{ /* … */ }
 type Options struct {
     Theme    Theme
     GlyphSet core.GlyphSet
+
+    // Panels are the blocks of content drawn on top of the graph.
+    Panels []PanelContent
+
+    // Toolbars produces the node and edge toolbars drawn on top of the
+    // graph. It is nil when there are none.
+    Toolbars ToolbarProvider
 }
 
 func New(opts Options) *Renderer
 func (r *Renderer) RegisterNodeType(name string, fn NodeRenderer)
 func (r *Renderer) RegisterEdgeType(name string, fn EdgeRenderer)
 func (r *Renderer) Render(snapshot core.Snapshot, w, h int) *Frame
+
+// RenderFrame draws a snapshot at a given dash phase.
+//
+// The phase shifts the dash pattern of an animated edge along its path, so
+// drawing the same snapshot at successive phases is what makes the animation
+// move. Render is RenderFrame with a phase of zero.
+func (r *Renderer) RenderFrame(snapshot core.Snapshot, w, h int, phase int) *Frame
+
+// SetToolbars replaces the provider of the toolbars the renderer draws.
+func (r *Renderer) SetToolbars(provider ToolbarProvider)
+
+// Toolbar is a block of content anchored to an element.
+type Toolbar struct {
+    NodeID string
+    EdgeID string
+    Lines  []string
+}
+
+// ToolbarProvider produces the toolbars for a snapshot.
+//
+// A host that wants toolbars supplies one; the renderer draws whatever it
+// returns.
+type ToolbarProvider func(snapshot core.Snapshot) []Toolbar
 
 // Frame is the result of a render pass.
 type Frame struct{ /* … */ }
@@ -983,6 +1015,7 @@ type Theme struct {
     SelectionRect     lipgloss.Style
     Controls          lipgloss.Style
     Panel             lipgloss.Style
+    Toolbar           lipgloss.Style
 }
 
 type NodeTheme struct {

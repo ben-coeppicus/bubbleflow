@@ -41,7 +41,10 @@ unchanged.
 | Nested groups | `subflow.tape` | `subflow.gif` | `subflow.ascii` | REQ-SUB-001, REQ-SUB-020 | |
 | Background and controls | `chrome.tape` | `chrome.gif` | `chrome.ascii` | REQ-CHROME-001, REQ-CHROME-010 | |
 | The standard panels | `panels.tape` | `panels.gif` | `panels.ascii` | REQ-CHROME-022 | |
-| Edge types and markers | `edge-types.tape` | `edge-types.gif` | `edge-types.ascii` | REQ-RENDER-031, REQ-RENDER-036 | |
+| Edge types | `edge-types.tape` | `edge-types.gif` | `edge-types.ascii` | REQ-RENDER-031 | |
+| Edge markers | `markers.tape` | `markers.gif` | `markers.ascii` | REQ-RENDER-036 | The five marker shapes, one per edge. |
+| Animated edges | `animated.tape` | `animated.gif` | — | REQ-RENDER-038 | Documentation only: an animation depends on the clock, so its recording cannot be byte-reproducible (REQ-REC-020). |
+| Node and edge toolbars | `toolbars.tape` | `toolbars.gif` | `toolbars.ascii` | REQ-RENDER-062 | A toolbar appears for the selected element. |
 | The zoomed-out overview | `zoomed-out.tape` | `zoomed-out.gif` | `zoomed-out.ascii` | REQ-RENDER-070, REQ-RENDER-071 | |
 | The text export | `export-text.tape` | `export-text.gif` | `export-text.ascii` | REQ-QUAL-032 | The scene is not a screen: the program prints the text tree and exits. |
 
@@ -58,7 +61,10 @@ _(none — every feature area in the requirements has a tape)_
 - Every tape begins with `Source tapes/_base.tape`. The path is relative to
   the repository root, which is where the recording runner starts, and it has
   to contain a slash: VHS rejects `Source _base.tape`.
-- Every tape declares **two** `Output`s: a GIF and an `.ascii` transcript.
+- Every tape declares **two** `Output`s: a GIF and an `.ascii` transcript. The
+  one exception is a tape that cannot be byte-reproducible — an animation —
+  which declares a GIF alone. Its transcript cell reads `—`, and CI leaves its
+  recording alone.
 - Every tape declares its `Require`s. The official VHS image has no Go
   toolchain, so the binaries the tapes run are built by `task tapes-build` on
   the host and put on the container's `PATH`; a tape then `Require`s the

@@ -107,11 +107,16 @@ bubbleflow serve --addr localhost:2323
 | **Connecting two nodes** — `c` on the source, `c` on the target | **Nested groups** — a node that contains other nodes |
 | ![The standard panels](docs/assets/panels.gif) | ![Edge types](docs/assets/edge-types.gif) |
 | **The standard panels** — help bar, inspector, palette | **Edge types** — bezier, straight, step, smoothstep |
-| ![The zoomed-out overview](docs/assets/zoomed-out.gif) | ![Background and controls](docs/assets/chrome.gif) |
-| **Zoomed out** — past the text threshold, only the frames remain | **Chrome** — the background pattern and the zoom controls |
+| ![Edge markers](docs/assets/markers.gif) | ![Node and edge toolbars](docs/assets/toolbars.gif) |
+| **Edge markers** — arrow, closed arrow, circle, square, diamond | **Toolbars** — a toolbar for the selected node or edge |
+| ![Animated edges](docs/assets/animated.gif) | ![The zoomed-out overview](docs/assets/zoomed-out.gif) |
+| **Animated edges** — the dash pattern moves along the path | **Zoomed out** — past the text threshold, only the frames remain |
+| ![Background and controls](docs/assets/chrome.gif) | |
+| **Chrome** — the background pattern and the zoom controls | |
 
 Every recording is made from the same program the documentation describes,
-and every one has a committed text transcript that CI diffs.
+and every one has a committed text transcript that CI diffs — except the
+animated one, whose recording depends on the clock.
 
 ## The keyboard is the interface
 

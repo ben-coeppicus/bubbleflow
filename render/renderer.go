@@ -34,6 +34,14 @@ type Renderer struct {
 	// because the drawing helpers need it, and a renderer is used by one
 	// goroutine at a time.
 	viewport core.Viewport
+
+	// dashPhase is the position of the dash pattern along an animated
+	// edge's path. It advances once per frame, which is what makes an
+	// animated edge look like it is moving.
+	dashPhase int
+
+	// toolbars produces the toolbars drawn on top of the graph.
+	toolbars ToolbarProvider
 }
 
 // Options configures a renderer.
@@ -47,6 +55,10 @@ type Options struct {
 
 	// Panels are the blocks of content drawn on top of the graph.
 	Panels []PanelContent
+
+	// Toolbars produces the node and edge toolbars drawn on top of the
+	// graph. It is nil when there are none.
+	Toolbars ToolbarProvider
 }
 
 // New returns a renderer.
@@ -62,6 +74,7 @@ func New(opts Options) *Renderer {
 		nodeRenderers: map[string]NodeRenderer{},
 		edgeRenderers: map[string]EdgeRenderer{},
 		panels:        opts.Panels,
+		toolbars:      opts.Toolbars,
 	}
 }
 
@@ -198,16 +211,27 @@ func (f *Frame) Canvas() *lipgloss.Canvas {
 //
 // The drawing is a pure function of the snapshot, the size and the theme.
 func (r *Renderer) Render(snapshot core.Snapshot, width, height int) *Frame {
+	return r.RenderFrame(snapshot, width, height, 0)
+}
+
+// RenderFrame draws a snapshot at a given dash phase.
+//
+// The phase shifts the dash pattern of an animated edge along its path, so
+// drawing the same snapshot at successive phases is what makes the animation
+// move. Render is RenderFrame with a phase of zero.
+func (r *Renderer) RenderFrame(snapshot core.Snapshot, width, height int, phase int) *Frame {
 	if width <= 0 || height <= 0 {
 		return &Frame{canvas: lipgloss.NewCanvas(0, 0)}
 	}
 
 	canvas := lipgloss.NewCanvas(width, height)
 	r.viewport = snapshot.Viewport()
+	r.dashPhase = phase
 
 	r.drawBackground(canvas, snapshot, width, height)
 	r.drawEdges(canvas, snapshot)
 	r.drawNodes(canvas, snapshot)
+	r.drawToolbars(canvas, snapshot)
 	r.drawOverlays(canvas, snapshot)
 	r.drawPanels(canvas, snapshot)
 
@@ -277,7 +301,20 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
 		}
 		style = edge.Style.Inherit(style)
 
-		r.drawEdge(canvas, geometry, styleOf(style), r.glyphs)
+		// An animated edge's dash pattern shifts along the path, which is
+		// what makes it look like it is moving. The phase is a render
+		// parameter, so the animation is deterministic under test.
+		phase := 0
+		if edge.Animated {
+			phase = r.dashPhase
+		}
+
+		r.drawEdge(canvas, geometry, styleOf(style), r.glyphs, edge.Animated, phase)
+
+		// The markers are drawn after the path, so that they sit on top of
+		// it, and outside the node they point at.
+		r.drawMarker(canvas, geometry, edge.MarkerStart, false, styleOf(style), r.glyphs)
+		r.drawMarker(canvas, geometry, edge.MarkerEnd, true, styleOf(style), r.glyphs)
 
 		// The label is hidden when the graph is zoomed out.
 		if edge.Label == "" || viewport.Zoom < textThreshold {
@@ -288,12 +325,20 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
 }
 
 // drawEdgeLabel draws an edge's label at the middle of its path.
+//
+// The label sits on top of the path, so the path is cleared under it first:
+// the text has to be readable, not sit on a line.
 func (r *Renderer) drawEdgeLabel(canvas *lipgloss.Canvas, edge core.Edge, geometry edgeGeometry) {
 	style := edge.LabelStyle.Inherit(r.theme.EdgeLabel)
 	width := ansiWidth(edge.Label)
 
 	x := int(geometry.LabelPos.X) - width/2
 	y := int(geometry.LabelPos.Y)
+
+	// A cell of padding on each side of the text.
+	for i := -1; i <= width+1; i++ {
+		setCell(canvas, x+i, y, ' ', uv.Style{})
+	}
 
 	drawText(canvas, x, y, edge.Label, style, width+2)
 }

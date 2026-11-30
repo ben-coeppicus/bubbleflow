@@ -12,6 +12,12 @@ vars:
   VHS_IMAGE: ghcr.io/charmbracelet/vhs
   TAPE_DIR: tapes
   TAPE_BIN: .tapes/bin
+  # The container's copy of the binaries.
+  #
+  # The recording container runs Linux, so it needs a Linux binary even when
+  # the host is not Linux. It is a separate directory from the host binary,
+  # because `task tapes-local` runs the host one.
+  TAPE_CONTAINER_BIN: .tapes/container-bin
   # The PATH the recording container sees.
   #
   # The official VHS image has no Go toolchain, so the binaries the tapes
@@ -19,7 +25,7 @@ vars:
   # the container. They are put on the container's PATH so that a tape can
   # `Require showcase` and fail fast with a clear message when the binary
   # has not been built.
-  CONTAINER_PATH: /vhs/.tapes/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
+  CONTAINER_PATH: /vhs/.tapes/container-bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
 
 tasks:
   default:
@@ -101,8 +107,23 @@ tasks:
   tapes-build:
     desc: Build the binaries the tapes run
     cmds:
-      - mkdir -p {{.TAPE_BIN}}
+      - mkdir -p {{.TAPE_BIN}} {{.TAPE_CONTAINER_BIN}}
       - go build -o {{.TAPE_BIN}}/showcase ./examples/showcase
+      - |
+        # The recording container runs Linux, so it needs a Linux binary
+        # even when the host is not Linux. The architecture follows the
+        # container's, which follows the host's.
+        #
+        # `docker info` is parsed rather than templated, because Task reads
+        # a double brace as a variable of its own.
+        arch=$(docker info 2>/dev/null | sed -n 's/^ *Architecture: *//p' | head -1)
+        case "$arch" in
+          aarch64|arm64) goarch=arm64 ;;
+          "") goarch=$(uname -m | sed -n 's/x86_64/amd64/;s/aarch64/arm64/;s/^arm64$/arm64/p') ;;
+          *) goarch=amd64 ;;
+        esac
+        echo "building the container binary for linux/$goarch"
+        CGO_ENABLED=0 GOOS=linux GOARCH=$goarch go build -o {{.TAPE_CONTAINER_BIN}}/showcase ./examples/showcase
 
   tapes:
     desc: Record every tape (GIF + .ascii transcript)
@@ -117,11 +138,10 @@ tasks:
             -e PATH="{{.CONTAINER_PATH}}" \
             {{.VHS_IMAGE}} "$tape" || exit 1
         done
-    sources:
-      - "{{.TAPE_DIR}}/**/*.tape"
-    generates:
-      - "docs/assets/*.gif"
-      - "testdata/tapes/*.ascii"
+    # There are no `sources` and `generates` here on purpose: the recording
+    # is always redone. The task's point is to compare a fresh recording
+    # with the committed one, and a cached run would compare the committed
+    # one with itself.
 
   tapes-local:
     desc: Record with a locally installed vhs (faster; may differ from CI)
@@ -174,6 +194,49 @@ tasks:
           fi
         done
         exit $status
+
+  check-recordings:
+    desc: Fail if a recording is missing
+    cmds:
+      - |
+        # Every tape in the manifest must have its recording committed: the
+        # GIF for the documentation, and the transcript for the regression
+        # check — unless the tape is documentation only.
+        #
+        # The GIFs are *not* compared byte for byte: a GIF is a video, and
+        # how many frames the recorder caught depends on the clock. The
+        # transcripts are the golden files.
+        status=0
+        for gif in $(awk -F'|' '/^\|/ {
+          gsub(/[` ]/, "", $4)
+          if ($4 ~ /\.gif$/) print $4
+        }' {{.TAPE_DIR}}/manifest.md); do
+          if [ ! -f "docs/assets/$gif" ]; then
+            echo "missing recording: docs/assets/$gif"
+            status=1
+          fi
+        done
+        for transcript in $(awk -F'|' '/^\|/ {
+          gsub(/[` ]/, "", $5)
+          if ($5 ~ /\.ascii$/) print $5
+        }' {{.TAPE_DIR}}/manifest.md); do
+          if [ ! -f "testdata/tapes/$transcript" ]; then
+            echo "missing recording: testdata/tapes/$transcript"
+            status=1
+          fi
+        done
+        exit $status
+
+  recordings:
+    desc: Regenerate the recordings page
+    cmds:
+      - go run ./internal/transcript/cmd/recordings
+
+  check-recordings-page:
+    desc: Fail if the recordings page is out of date
+    cmds:
+      - |
+        go run ./internal/transcript/cmd/recordings --check
 
   # ── Housekeeping ────────────────────────────────────────────────────────
 

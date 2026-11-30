@@ -64,6 +64,9 @@ type Theme struct {
 	// Controls and Panel style the chrome.
 	Controls lipgloss.Style
 	Panel    lipgloss.Style
+
+	// Toolbar styles a node or edge toolbar.
+	Toolbar lipgloss.Style
 }
 
 // NodeTheme is the per-type appearance of a node.
@@ -115,6 +118,7 @@ func DefaultDarkTheme() Theme {
 		SelectionRect: lipgloss.NewStyle().Foreground(lipgloss.Color("213")),
 		Controls:      lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
 		Panel:         lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
+		Toolbar:       lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
 	}
 }
 

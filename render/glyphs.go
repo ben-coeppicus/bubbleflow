@@ -1,6 +1,8 @@
 package render
 
 import (
+	"math"
+
 	uv "github.com/charmbracelet/ultraviolet"
 
 	"github.com/bencoeppicus/bubbleflow/core"
@@ -55,18 +57,50 @@ type glyphs struct {
 	// fallback is used for a mask the junction table does not cover.
 	fallback rune
 
-	handleSource    rune
-	handleTarget    rune
-	handleHover     rune
-	handleInvalid   rune
-	markerArrow     rune
-	markerArrowOpen rune
+	handleSource  rune
+	handleTarget  rune
+	handleHover   rune
+	handleInvalid rune
+
+	// markerArrow and markerArrowClosed are indexed by direction: east,
+	// west, south, north. An arrow points the way the edge goes.
+	markerArrow       [4]rune
+	markerArrowClosed [4]rune
+
 	markerCircle    rune
 	markerSquare    rune
 	markerDiamond   rune
 	backgroundDot   rune
 	backgroundLineH rune
 	backgroundLineV rune
+}
+
+// The directions an arrow can point.
+const (
+	arrowEast = iota
+	arrowWest
+	arrowSouth
+	arrowNorth
+)
+
+// arrowDirection returns the index of the direction a step points in.
+//
+// The dominant axis wins, so that a step that is mostly horizontal points
+// east or west even when it drifts a little vertically.
+func arrowDirection(dx, dy float64) int {
+	switch {
+	case dx == 0 && dy == 0:
+		return arrowEast
+	case math.Abs(dx) >= math.Abs(dy):
+		if dx > 0 {
+			return arrowEast
+		}
+		return arrowWest
+	case dy > 0:
+		return arrowSouth
+	default:
+		return arrowNorth
+	}
 }
 
 // unicodeGlyphs is the default set: Unicode box-drawing characters.
@@ -94,19 +128,19 @@ var unicodeGlyphs = glyphs{
 		dirNE:                     '╱',
 		dirSW:                     '╱',
 	},
-	fallback:        ' ',
-	handleSource:    '●',
-	handleTarget:    '○',
-	handleHover:     '◉',
-	handleInvalid:   '×',
-	markerArrow:     '▶',
-	markerArrowOpen: '›',
-	markerCircle:    '○',
-	markerSquare:    '□',
-	markerDiamond:   '◆',
-	backgroundDot:   '·',
-	backgroundLineH: '─',
-	backgroundLineV: '│',
+	fallback:          ' ',
+	handleSource:      '●',
+	handleTarget:      '○',
+	handleHover:       '◉',
+	handleInvalid:     '×',
+	markerArrow:       [4]rune{'>', '<', 'v', '^'},
+	markerArrowClosed: [4]rune{'▶', '◀', '▼', '▲'},
+	markerCircle:      '○',
+	markerSquare:      '□',
+	markerDiamond:     '◆',
+	backgroundDot:     '·',
+	backgroundLineH:   '─',
+	backgroundLineV:   '│',
 }
 
 // asciiGlyphs is the fallback set for terminals that mangle Unicode.
@@ -134,19 +168,19 @@ var asciiGlyphs = glyphs{
 		dirNE:                     '/',
 		dirSW:                     '/',
 	},
-	fallback:        ' ',
-	handleSource:    '*',
-	handleTarget:    'o',
-	handleHover:     '+',
-	handleInvalid:   'x',
-	markerArrow:     '>',
-	markerArrowOpen: '>',
-	markerCircle:    'o',
-	markerSquare:    '#',
-	markerDiamond:   '*',
-	backgroundDot:   '.',
-	backgroundLineH: '-',
-	backgroundLineV: '|',
+	fallback:          ' ',
+	handleSource:      '*',
+	handleTarget:      'o',
+	handleHover:       '+',
+	handleInvalid:     'x',
+	markerArrow:       [4]rune{'>', '<', 'v', '^'},
+	markerArrowClosed: [4]rune{'>', '<', 'v', '^'},
+	markerCircle:      'o',
+	markerSquare:      '#',
+	markerDiamond:     '*',
+	backgroundDot:     '.',
+	backgroundLineH:   '-',
+	backgroundLineV:   '|',
 }
 
 // nerdFontGlyphs uses Nerd Font icons for the handles and the markers.
@@ -175,19 +209,19 @@ var nerdFontGlyphs = glyphs{
 		dirN:                      '\u2502',
 		dirS:                      '\u2502',
 	},
-	fallback:        ' ',
-	handleSource:    '\uf111', // fa-circle
-	handleTarget:    '\uf0c8', // fa-square
-	handleHover:     '\uf111',
-	handleInvalid:   '\uf00d', // fa-times
-	markerArrow:     '\uf061', // fa-arrow-right
-	markerArrowOpen: '\uf061',
-	markerCircle:    '\uf111',
-	markerSquare:    '\uf0c8',
-	markerDiamond:   '\uf111',
-	backgroundDot:   '\u00b7',
-	backgroundLineH: '\u2500',
-	backgroundLineV: '\u2502',
+	fallback:          ' ',
+	handleSource:      '\uf111', // fa-circle
+	handleTarget:      '\uf0c8', // fa-square
+	handleHover:       '\uf111',
+	handleInvalid:     '\uf00d',                                        // fa-times
+	markerArrow:       [4]rune{'\uf061', '\uf060', '\uf063', '\uf062'}, // fa-arrow-*
+	markerArrowClosed: [4]rune{'\uf061', '\uf060', '\uf063', '\uf062'},
+	markerCircle:      '\uf111',
+	markerSquare:      '\uf0c8',
+	markerDiamond:     '\uf111',
+	backgroundDot:     '\u00b7',
+	backgroundLineH:   '\u2500',
+	backgroundLineV:   '\u2502',
 }
 
 // glyphSetFor returns the glyph set for the given option.

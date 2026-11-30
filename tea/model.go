@@ -68,6 +68,14 @@ type Model struct {
 	lastClick  time.Time
 	lastClickX int
 	lastClickY int
+
+	// frame counts the frames drawn. It is what shifts the dash pattern of
+	// an animated edge, which is what makes the animation move.
+	frame int
+
+	// animating records that an animation tick is pending, so that the
+	// adapter does not schedule one tick per message.
+	animating bool
 }
 
 // New returns a model for the given options.
@@ -147,10 +155,7 @@ func (m *Model) Init() tea.Cmd { return nil }
 // It forwards the messages the flow cares about and ignores the rest, so that a
 // host may use the same program for the flow and for its own chrome.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	handled, cmd := m.Handle(msg)
-	if !handled {
-		return m, nil
-	}
+	_, cmd := m.Handle(msg)
 	return m, cmd
 }
 
@@ -159,6 +164,21 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // A host that embeds the flow calls this instead of [Model.Update], and keeps
 // the messages the flow did not consume.
 func (m *Model) Handle(msg tea.Msg) (bool, tea.Cmd) {
+	handled, cmd := m.handle(msg)
+
+	// An animated edge needs a tick to move its dash pattern. The tick is
+	// scheduled here rather than in Update, so that a host that drives the
+	// flow through Handle animates too.
+	if !m.animating && m.hasAnimatedEdges() {
+		m.animating = true
+		return handled, tea.Batch(cmd, m.animationTick())
+	}
+
+	return handled, cmd
+}
+
+// handle processes a message.
+func (m *Model) handle(msg tea.Msg) (bool, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -194,14 +214,45 @@ func (m *Model) Handle(msg tea.Msg) (bool, tea.Cmd) {
 	case tea.MouseWheelMsg:
 		m.store.HandlePointer(wheelEvent(tea.Mouse(msg)))
 		return true, nil
+
+	case frameMsg:
+		m.frame++
+		if m.hasAnimatedEdges() {
+			return true, m.animationTick()
+		}
+		m.animating = false
+		return true, nil
 	}
 
 	return false, nil
 }
 
+// frameMsg asks for the next frame of an animation.
+type frameMsg struct{}
+
+// animationTick schedules the next frame of an animation.
+func (m *Model) animationTick() tea.Cmd {
+	return tea.Tick(animationInterval, func(time.Time) tea.Msg {
+		return frameMsg{}
+	})
+}
+
+// animationInterval is how often an animated edge is redrawn.
+const animationInterval = 100 * time.Millisecond
+
+// hasAnimatedEdges reports whether the graph has an animated edge.
+func (m *Model) hasAnimatedEdges() bool {
+	for _, edge := range m.store.Snapshot().Edges() {
+		if edge.Animated {
+			return true
+		}
+	}
+	return false
+}
+
 // View implements [tea.Model].
 func (m *Model) View() tea.View {
-	frame := m.renderer.Render(m.store.Snapshot(), m.width, m.height)
+	frame := m.renderer.RenderFrame(m.store.Snapshot(), m.width, m.height, m.frame)
 
 	view := tea.NewView(frame.String())
 	view.AltScreen = m.useAltScreen()

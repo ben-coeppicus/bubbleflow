@@ -248,14 +248,20 @@ vars:
   VHS_IMAGE: ghcr.io/charmbracelet/vhs
   TAPE_DIR: tapes
   TAPE_BIN: .tapes/bin
-  CONTAINER_PATH: /vhs/.tapes/bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
+  TAPE_CONTAINER_BIN: .tapes/container-bin
+  CONTAINER_PATH: /vhs/.tapes/container-bin:/usr/local/bin:/usr/bin:/bin:/usr/local/sbin:/usr/sbin:/sbin
 
 tasks:
   tapes-build:
     desc: Build the binaries the tapes run
     cmds:
-      - mkdir -p {{.TAPE_BIN}}
+      - mkdir -p {{.TAPE_BIN}} {{.TAPE_CONTAINER_BIN}}
       - go build -o {{.TAPE_BIN}}/showcase ./examples/showcase
+      - |
+        # The container runs Linux, so it needs a Linux binary even when the
+        # host is not Linux.
+        CGO_ENABLED=0 GOOS=linux GOARCH=$goarch go build \
+          -o {{.TAPE_CONTAINER_BIN}}/showcase ./examples/showcase
 
   tapes:
     desc: Record every tape (GIF + .ascii transcript)
@@ -270,11 +276,6 @@ tasks:
             -e PATH="{{.CONTAINER_PATH}}" \
             {{.VHS_IMAGE}} "$tape" || exit 1
         done
-    sources:
-      - "{{.TAPE_DIR}}/**/*.tape"
-    generates:
-      - "docs/assets/*.gif"
-      - "testdata/tapes/*.ascii"
 
   tapes-local:
     desc: Record with a locally installed vhs (faster; may differ from CI)
@@ -316,6 +317,49 @@ tasks:
 of truth and cannot drift from the filesystem. The check runs in both
 directions: a manifest row without a tape fails, and a tape without a
 manifest row fails too.
+
+### The GIF is not a golden file; the transcript is
+
+The `.ascii` transcript is reproducible: two runs of the same tape in the
+container produce byte-identical files, once the frames are normalised. The
+**GIF is not** — it is a video, and how many frames the recorder caught, and
+when, depends on the clock. Two runs of the same tape produce two GIFs that
+show the same thing and differ in their bytes.
+
+So CI compares the **transcripts**, and the GIFs are committed as they are
+last recorded. `task check-recordings` checks that every tape in the manifest
+has its recording committed; it does not compare the GIFs byte for byte.
+
+### A tape that cannot be reproduced is documentation only
+
+An animated edge moves because of the clock, so its recording cannot be
+reproduced: the GIF differs from run to run, and the transcript differs in the
+number of frames it caught. REQ-REC-020 allows a tape with no golden
+transcript, and the manifest marks it with `—` in the transcript column. The
+animated tape is the only one.
+
+### The container needs a Linux binary
+
+The container runs Linux, so the binary it executes has to be a Linux binary —
+even when the host is a Mac. `task tapes-build` therefore builds **two**
+binaries: `.tapes/bin/showcase` for the host, which `task tapes-local` runs,
+and `.tapes/container-bin/showcase` for the container, cross-compiled for the
+container's architecture. Without the cross-build the container fails with
+`Exec format error`, which looks like a broken tape rather than a broken
+build.
+
+### The recordings page is generated
+
+`docs/recordings.md` pairs every GIF with its transcript, so that the
+documentation works without seeing a frame. It is generated:
+
+```sh
+task recordings              # write the page
+task check-recordings-page   # fail if it is out of date
+```
+
+The order and the titles come from the manifest, which is the index of what is
+recorded; the prose comes from the generator.
 
 ### The local escape hatch
 
@@ -425,9 +469,12 @@ Go. So the binaries the tapes run are built on the host and mounted into the
 container:
 
 ```sh
-task tapes-build   # builds .tapes/bin/showcase
+task tapes-build   # builds .tapes/bin/showcase and .tapes/container-bin/showcase
 task tapes         # records every tape in the container
 ```
+
+The container's copy is cross-compiled for Linux, because the container is
+Linux even when the host is not.
 
 A tape then `Require`s the binary it runs, which fails fast with a clear message
 when the binary has not been built.

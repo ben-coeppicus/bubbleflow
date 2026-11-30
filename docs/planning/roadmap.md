@@ -100,8 +100,8 @@ type, edge type, theme, background and controls.
 - [x] Controls (zoom in / out / fit view / lock), keyboard-reachable.
 - [x] The panel API, plus the standard help bar, inspector and palette in the
       `panels` package.
-- [ ] Node/edge toolbars.
-- [ ] Edge labels, markers, animated edges.
+- [x] Node/edge toolbars.
+- [x] Edge labels, markers, animated edges.
 - [x] Culling and edge path caching.
 - [x] Text-zoom threshold behaviour.
 - [x] Three glyph sets: ASCII, Unicode (default), Nerd Font (opt-in).

@@ -167,7 +167,7 @@ changed.
 | **Statement** | Every tape shall declare a second `Output` producing a `.ascii` transcript alongside its GIF. |
 | **Rationale** | This is the whole point of using VHS for regression rather than only for documentation: the tape drives the real binary, and the transcript is the assertion. |
 | **Acceptance** | A tape declares `Output docs/assets/drag-node.gif` and `Output testdata/tapes/drag-node.ascii`. |
-| **Edge cases** | A tape with no `.ascii` output may be recorded for documentation only; the manifest marks it. |
+| **Edge cases** | A tape with no `.ascii` output may be recorded for documentation only; the manifest marks it (REQ-REC-021a). |
 
 ### REQ-REC-021 — Golden transcripts are committed and diffed
 
@@ -177,7 +177,17 @@ changed.
 | **Statement** | The `.ascii` transcripts shall be committed, and CI shall re-run every tape and fail if any transcript differs from the committed one. |
 | **Rationale** | A golden file that is not diffed is decoration. |
 | **Acceptance** | A change in rendering that alters the transcript fails CI with a diff. |
-| **Edge cases** | The diff must be surfaced in the CI log so the failure is actionable. |
+| **Edge cases** | The diff must be surfaced in the CI log so the failure is actionable. The **GIFs** are not diffed: a GIF is a video, and how many frames the recorder caught depends on the clock. The transcript is the golden file; the GIF is documentation. |
+
+### REQ-REC-021a — A tape that cannot be reproduced is documentation only
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | A tape whose content depends on the clock — an animation — shall declare no `.ascii` output, and the manifest shall mark it as documentation only. |
+| **Rationale** | An animation cannot produce a byte-reproducible recording, so it cannot be a golden file. Pretending otherwise would make CI fail for environmental reasons. |
+| **Acceptance** | The animated tape's manifest row has `—` in the transcript column, and CI neither diffs its transcript nor its GIF. |
+| **Edge cases** | The feature is still covered: by a unit test, and by the GIF in the documentation. |
 
 ### REQ-REC-022 — Transcripts are reviewed, not auto-accepted
 

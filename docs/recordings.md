@@ -1,7 +1,7 @@
 # Recordings
 
 Every feature area of bubbleflow has a recording. Each one is a GIF for the
-documentation and an `.ascii` transcript for the regression check, and both
+documentation and an `.ascii» transcript for the regression check, and both
 are committed.
 
 The transcript is the accessible equivalent of the GIF: a GIF is opaque to a
@@ -32,10 +32,15 @@ To check that they have not drifted:
 task check-transcripts
 ```
 
-The tapes themselves live in [`../tapes/`](../tapes), and the index of which
-recording covers which requirement is in
-[`../tapes/manifest.md`](../tapes/manifest.md).
+This page is generated:
 
+```sh
+task recordings
+```
+
+The tapes themselves live in [../tapes/](../tapes), and the index of which
+recording covers which requirement is in
+[../tapes/manifest.md](../tapes/manifest.md).
 
 
 ## The basic graph
@@ -59,6 +64,35 @@ Two nodes and an edge, drawn on the canvas.
                           └╲  ╭────────────────╮
                             ╲─│ World          │
                               ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ```
 
@@ -164,6 +198,37 @@ The focused node is nudged with the arrow keys, and the edge follows it.
               ╭────────────────╮                  ╭────────────────╮
               ○ Drag me        ●──────────────────│ Other          │
               ╰────────────────╯                  ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ```
 
@@ -310,6 +375,37 @@ The connect key starts a connection on the source node; the same key completes i
         │ Connect from   │──────────────────────────○ Connect to     ●
         ╰────────────────╯                          ╰────────────────╯
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```
 
 </details>
@@ -414,6 +510,37 @@ The reconnect key detaches an edge's target end; the same key re-attaches it els
         ╭────────────────╮              ╭────────────────╮              ╭────────────────╮
         │ Reconnect me   │──────────────│ Reconnect to   │──────────────○ Elsewhere      ●
         ╰────────────────╯              ╰────────────────╯              ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ```
 
@@ -558,6 +685,39 @@ Enter selects the focused element, Ctrl+A selects everything, Escape clears the 
       ○ Select me      ●      │ Second         │      │ Third          │
       ╰────────────────╯      ╰────────────────╯      ╰────────────────╯
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```
 
 </details>
@@ -661,6 +821,39 @@ Ctrl+Space adds the focused element to the selection, and takes it out again.
       ○ First          ●      ○ Second         ●      │ Third          │
       ╰────────────────╯      ╰────────────────╯      ╰────────────────╯
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```
 
 </details>
@@ -763,6 +956,39 @@ The selected node is deleted, and the focus moves on.
                               ╭────────────────╮
                               │ Second         │
                               ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ```
 
@@ -961,6 +1187,25 @@ e            │
                                                         │ Third          │
                                                         ╰────────────────╯
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```
 
 </details>
@@ -1052,6 +1297,10 @@ A graph that starts too large for the canvas, framed by the fit-view key.
 
                                                                                                        ╭──────────────╮
                                                                                                        │ Third        │
+
+
+
+
 
 ```
 
@@ -1278,6 +1527,37 @@ Tab cycles the focus, Shift+Tab goes back, and the arrow keys nudge the focused 
          ○ Focus me       ●       ╰────────────────╯        ╰────────────────╯
          ╰────────────────╯
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```
 
 </details>
@@ -1424,6 +1704,35 @@ The resize key turns the arrow keys into a resize of the focused node.
           ○                    ●                  ╰────────────────╯
           │                    │
           ╰────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ```
 
@@ -1573,6 +1882,34 @@ A group containing two nodes, and an edge that leaves the group.
 │                                          │
 └──────────────────────────────────────────┘
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```
 
 </details>
@@ -1706,6 +2043,9 @@ The dotted background pattern and the zoom controls.
 
 ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
 
+
+
+
 ```
 
 </details>
@@ -1819,13 +2159,13 @@ The four built-in edge types: bezier, straight, step and smoothstep.
 ```text
                                               ╭────────────────╮
                                      ╱────────│ Bezier         │
-    ╭────────────────╮        Bezier╱         ╰────────────────╯
+    ╭────────────────╮        Bezier          ╰────────────────╯
     │ From           │───────────────╲───┐
     ╰────────────────╯   ╲────╲       ╲  │
                              Straight  ╲ │
                                      ╲──╲│╲   ╭────────────────╮
                                          ╲ ╲──│ Straight       │
-                          ┌────Step─────╱┘    ╰────────────────╯
+                          ┌─── Step  ───╱┘    ╰────────────────╯
                           │            ╱
                           │           ╱
                           │ Smoothstep
@@ -1860,19 +2200,19 @@ The four built-in edge types: bezier, straight, step and smoothstep.
                                                                                   ╭────────────────────────────────╮
                                                                                   │ Bezier                         │
                                                                        ╱──────────│                                │
-  ╭────────────────────────────────╮                    Bezier────────╱           │                                │
+  ╭────────────────────────────────╮                    Bezier  ──────╱           │                                │
   │ From                           │                    ╱──╱                      ╰────────────────────────────────╯
   │                                │         ╱─────────╱
   │                                │──────────────────────────────╲──────┐
   ╰────────────────────────────────╯   ╲─────╲                     ╲     │
                                               ╲─────╲               ╲    │
-                                                     ╲─Straight      ╲   │
+                                                     ╲ Straight      ╲   │
                                                            ╲─────╲    ╲  │
                                                                   ╲────╲╲│        ╭────────────────────────────────╮
                                                                         ╲│─────╲  │ Straight                       │
                                                                          ╲      ╲─│                                │
                                                                         ╱│        │                                │
-                                             ┌───────────Step──────────╱─┘        ╰────────────────────────────────╯
+                                             ┌────────── Step  ────────╱─┘        ╰────────────────────────────────╯
                                              │                        ╱
                                              │                       ╱
                                              │                       ╱
@@ -1896,6 +2236,366 @@ The four built-in edge types: bezier, straight, step and smoothstep.
                                                     ╲─────────────────────────────│                                │
                                                                                   │                                │
                                                                                   ╰────────────────────────────────╯
+
+
+```
+
+</details>
+
+
+## Edge markers
+
+The five marker shapes, one per edge: arrow, closed arrow, circle, square and diamond.
+
+![Edge markers](assets/markers.gif)
+
+<details>
+<summary>The transcript</summary>
+
+```text
+    ╭────────────────╮                  ╭────────────────╮
+    │ From           │───── Arrow  ────>│ Arrow          │
+    ╰────────────────╯                  ╰────────────────╯
+
+
+
+
+    ╭────────────────╮                  ╭────────────────╮
+    │ From           │──── Closed  ────▶│ Closed         │
+    ╰────────────────╯                  ╰────────────────╯
+
+
+
+
+    ╭────────────────╮                  ╭────────────────╮
+    │ From           │──── Circle  ────○│ Circle         │
+    ╰────────────────╯                  ╰────────────────╯
+
+
+
+
+    ╭────────────────╮                  ╭────────────────╮
+    │ From           │──── Square  ────□│ Square         │
+    ╰────────────────╯                  ╰────────────────╯
+
+
+
+
+    ╭────────────────╮                  ╭────────────────╮
+    │ From           │──── Diamond  ───◆│ Diamond        │
+    ╰────────────────╯                  ╰────────────────╯
+
+
+
+
+
+
+
+
+
+                         ╭─────────────────────╮                       ╭─────────────────────╮
+                         │ From                │──────── Arrow  ───────│ Arrow               │
+                         ╰─────────────────────╯                       ╰─────────────────────╯
+
+
+
+
+
+
+                         ╭─────────────────────╮                       ╭─────────────────────╮
+                         │ From                │─────── Closed  ───────│ Closed              │
+                         ╰─────────────────────╯                       ╰─────────────────────╯
+
+
+
+
+
+
+                         ╭─────────────────────╮                       ╭─────────────────────╮
+                         │ From                │─────── Circle  ───────│ Circle              │
+                         ╰─────────────────────╯                       ╰─────────────────────╯
+
+
+
+
+
+
+                         ╭─────────────────────╮                       ╭─────────────────────╮
+                         │ From                │─────── Square  ───────│ Square              │
+                         ╰─────────────────────╯                       ╰─────────────────────╯
+
+
+
+
+
+
+                         ╭─────────────────────╮                       ╭─────────────────────╮
+                         │ From                │─────── Diamond  ──────│ Diamond             │
+                         ╰─────────────────────╯                       ╰─────────────────────╯
+
+
+```
+
+</details>
+
+
+## Animated edges
+
+An animated edge, whose dash pattern moves along the path.
+
+![Animated edges](assets/animated.gif)
+
+
+## Node and edge toolbars
+
+A toolbar appears for the selected element, the way Svelte Flow's toolbars do.
+
+![Node and edge toolbars](assets/toolbars.gif)
+
+<details>
+<summary>The transcript</summary>
+
+```text
+
+
+
+
+
+
+
+
+          ╭────────────────╮                                ╭────────────────╮
+          │ Toolbar        │────────────────────────────────│ Second         │
+          ╰────────────────╯                                ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          ╭────────────────╮                                ╭────────────────╮
+          ○ Toolbar        ●────────────────────────────────│ Second         │
+          ╰────────────────╯                                ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+             ╭───────────╮
+             │ Duplicate │
+             │ Delete    │
+             ╰───────────╯
+          ╭────────────────╮                                ╭────────────────╮
+          ○ Toolbar        ●────────────────────────────────│ Second         │
+          ╰────────────────╯                                ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+             ╭───────────╮
+             │ Duplicate │
+             │ Delete    │
+             ╰───────────╯
+          ╭────────────────╮                                ╭────────────────╮
+          ○ Toolbar        ●────────────────────────────────○ Second         ●
+          ╰────────────────╯                                ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+             ╭───────────╮
+             │ Duplicate │
+             │ Delete    │
+             ╰───────────╯
+          ╭────────────────╮                                ╭────────────────╮
+          ○ Toolbar        ●────────────────────────────────│ Second         │
+          ╰────────────────╯                                ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                     ╭───────────╮
+                                     │ Edit path │
+          ╭────────────────╮         ╰───────────╯          ╭────────────────╮
+          │ Toolbar        │────────────────────────────────│ Second         │
+          ╰────────────────╯                                ╰────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ```
 
@@ -2096,6 +2796,23 @@ Zoomed out past the text threshold, where only the frames are drawn.
 
                                                                    ╭──────╮
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```
 
 </details>
@@ -2117,6 +2834,40 @@ showcase -scene export-text
 ▸ Deploy [service]
 
 (press any key to exit)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ```
 

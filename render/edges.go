@@ -24,6 +24,16 @@ type edgeMask struct {
 	// diagonal holds the corner connections. A cell with a diagonal
 	// connection is drawn as a diagonal glyph, whatever else it has.
 	diagonal map[[2]int]dirMask
+
+	// order is the cells the line passes through, in order. The index of a
+	// cell in this list is its position along the path, which is what the
+	// dash pattern is measured against.
+	order []pathCell
+}
+
+// cell is a position on the canvas.
+type pathCell struct {
+	x, y int
 }
 
 func newEdgeMask() *edgeMask {
@@ -140,6 +150,7 @@ func (m *edgeMask) walkSegment(a, b core.Point) {
 			y0 += sy
 		}
 		m.add(prevX, prevY, x0, y0)
+		m.order = append(m.order, pathCell{x: prevX, y: prevY})
 		prevX, prevY = x0, y0
 	}
 }
@@ -166,15 +177,40 @@ func screenPath(path core.Path, viewport core.Viewport) edgeGeometry {
 	}
 }
 
+// The dash pattern of an animated edge: one cell drawn, one omitted.
+const (
+	dashPeriod = 2
+	dashOn     = 1
+)
+
 // drawEdge draws an edge's path into the canvas.
 //
 // The edge is drawn as a polyline of box-drawing glyphs. Where two edges cross,
 // the one drawn later wins.
-func (r *Renderer) drawEdge(canvas *lipgloss.Canvas, geom edgeGeometry, style uv.Style, g glyphs) {
+//
+// An animated edge is drawn with a dash pattern; the phase shifts the pattern
+// along the path, which is what makes an animation look like it is moving.
+func (r *Renderer) drawEdge(canvas *lipgloss.Canvas, geom edgeGeometry, style uv.Style, g glyphs, animated bool, phase int) {
 	mask := newEdgeMask()
 	mask.walkPath(geom.Points)
 
+	// The index of each cell along the path, for the dash pattern.
+	index := make(map[pathCell]int, len(mask.order))
+	for i, c := range mask.order {
+		index[c] = i
+	}
+
+	drawn := func(c pathCell) bool {
+		if !animated {
+			return true
+		}
+		return (index[c]+phase)%dashPeriod < dashOn
+	}
+
 	for key := range mask.cardinal {
+		if !drawn(pathCell{x: key[0], y: key[1]}) {
+			continue
+		}
 		glyph, ok := mask.glyphFor(key[0], key[1], g)
 		if !ok {
 			continue
@@ -182,6 +218,9 @@ func (r *Renderer) drawEdge(canvas *lipgloss.Canvas, geom edgeGeometry, style uv
 		setCell(canvas, key[0], key[1], glyph, style)
 	}
 	for key := range mask.diagonal {
+		if !drawn(pathCell{x: key[0], y: key[1]}) {
+			continue
+		}
 		glyph, ok := mask.glyphFor(key[0], key[1], g)
 		if !ok {
 			continue
@@ -190,9 +229,99 @@ func (r *Renderer) drawEdge(canvas *lipgloss.Canvas, geom edgeGeometry, style uv
 	}
 }
 
+// drawMarker draws a marker at one end of an edge.
+//
+// The marker sits one cell *outside* the node it points at, so that the node's
+// border does not cover it.
+func (r *Renderer) drawMarker(canvas *lipgloss.Canvas, geom edgeGeometry, marker *core.Marker, atEnd bool, style uv.Style, g glyphs) {
+	if marker == nil || marker.Type == core.MarkerNone {
+		return
+	}
+
+	position, direction, ok := markerPlacement(geom.Points, atEnd)
+	if !ok {
+		return
+	}
+
+	var glyph rune
+	switch marker.Type {
+	case core.MarkerArrow:
+		glyph = g.markerArrow[direction]
+	case core.MarkerArrowClosed:
+		glyph = g.markerArrowClosed[direction]
+	case core.MarkerCircle:
+		glyph = g.markerCircle
+	case core.MarkerSquare:
+		glyph = g.markerSquare
+	case core.MarkerDiamond:
+		glyph = g.markerDiamond
+	default:
+		return
+	}
+
+	if marker.Color != nil {
+		style.Fg = marker.Color
+	}
+
+	// The path is rounded to the nearest cell, as the line itself is, so
+	// that the marker sits on the path rather than beside it.
+	setCell(canvas, int(math.Round(position.X)), int(math.Round(position.Y)), glyph, style)
+}
+
+// markerPlacement returns the cell a marker occupies and the direction it
+// points in.
+//
+// A marker points the way the edge travels. It is placed one cell back from the
+// end of the path, or one cell forward from the start, so that it sits outside
+// the node rather than on its border.
+func markerPlacement(points []core.Point, atEnd bool) (core.Point, int, bool) {
+	if len(points) < 2 {
+		return core.Point{}, 0, false
+	}
+
+	var from, to core.Point
+	if atEnd {
+		from, to = points[len(points)-2], points[len(points)-1]
+	} else {
+		from, to = points[0], points[1]
+	}
+
+	// The step is measured on the path itself, which is a curve, so the
+	// differences are small; the sign of the difference is what matters,
+	// not its size.
+	dx := to.X - from.X
+	dy := to.Y - from.Y
+	if dx == 0 && dy == 0 {
+		return core.Point{}, 0, false
+	}
+
+	sx := signFloat(dx)
+	sy := signFloat(dy)
+
+	position := to
+	if atEnd {
+		position = core.Point{X: to.X - sx, Y: to.Y - sy}
+	} else {
+		position = core.Point{X: to.X + sx, Y: to.Y + sy}
+	}
+
+	return position, arrowDirection(dx, dy), true
+}
+
 func abs(v int) int {
 	if v < 0 {
 		return -v
 	}
 	return v
+}
+
+// signFloat returns the sign of a value: -1, 0 or 1.
+func signFloat(v float64) float64 {
+	switch {
+	case v < 0:
+		return -1
+	case v > 0:
+		return 1
+	}
+	return 0
 }

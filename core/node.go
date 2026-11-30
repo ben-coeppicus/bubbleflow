@@ -129,7 +129,7 @@ type Marker struct {
 	Type MarkerType
 
 	// Color is the marker's colour. Nil uses the theme's edge colour.
-	Color *color.Color
+	Color color.Color
 
 	// Width and Height are the marker's size, in cells.
 	Width, Height float64
@@ -282,6 +282,18 @@ func (e *Edge) WithHandles(source, target string) *Edge {
 // WithMarkerEnd sets the marker drawn at the edge's target end.
 func (e *Edge) WithMarkerEnd(m Marker) *Edge {
 	e.MarkerEnd = &m
+	return e
+}
+
+// WithMarkerStart sets the marker drawn at the edge's source end.
+func (e *Edge) WithMarkerStart(m Marker) *Edge {
+	e.MarkerStart = &m
+	return e
+}
+
+// WithAnimated sets whether the edge is drawn with a dash pattern.
+func (e *Edge) WithAnimated(animated bool) *Edge {
+	e.Animated = animated
 	return e
 }
 

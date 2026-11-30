@@ -48,6 +48,9 @@ type scene struct {
 
 	// panels are the panels the host supplies, if any.
 	panels []render.PanelContent
+
+	// toolbars produces the node and edge toolbars the scene shows, if any.
+	toolbars render.ToolbarProvider
 }
 
 // scenes holds every scene, keyed by name.
@@ -144,6 +147,22 @@ var scenes = map[string]scene{
 		label: "Bezier",
 		store: edgeTypesScene,
 	},
+	"markers": {
+		name:  "markers",
+		label: "Arrow",
+		store: markersScene,
+	},
+	"animated": {
+		name:  "animated",
+		label: "Animated",
+		store: animatedScene,
+	},
+	"toolbars": {
+		name:     "toolbars",
+		label:    "Toolbar",
+		store:    toolbarsScene,
+		toolbars: sceneToolbars(),
+	},
 	"zoomed-out": {
 		name:  "zoomed-out",
 		label: "Overview",
@@ -208,7 +227,7 @@ func main() {
 
 	m := flowtea.New(flowtea.Options{
 		Store:    store,
-		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
+		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme(), Toolbars: sc.toolbars}),
 		Panels:   sc.panels,
 	})
 
@@ -462,6 +481,106 @@ func zoomedOutScene(opts core.Options) (*core.Store, error) {
 	)
 }
 
+// markersScene shows the five marker shapes.
+//
+// Each edge carries one marker type, and its label names the type, so that a
+// tape can synchronise on the label rather than on a glyph. Each marker gets
+// its own row, so that the shapes are seen side by side rather than tangled
+// in a fan of curves.
+func markersScene(opts core.Options) (*core.Store, error) {
+	types := []struct {
+		id     string
+		label  string
+		marker core.MarkerType
+	}{
+		{"arrow", "Arrow", core.MarkerArrow},
+		{"closed", "Closed", core.MarkerArrowClosed},
+		{"circle", "Circle", core.MarkerCircle},
+		{"square", "Square", core.MarkerSquare},
+		{"diamond", "Diamond", core.MarkerDiamond},
+	}
+
+	nodes := make([]core.Node, 0, len(types)*2)
+	edges := make([]core.Edge, 0, len(types))
+
+	for i, t := range types {
+		y := float64(i * 7)
+
+		from := node(t.id+"-from", 4, y, "From", "service")
+		to := node(t.id+"-to", 40, y, t.label, "service")
+
+		nodes = append(nodes, from, to)
+
+		edge := core.NewEdge(t.id, t.id+"-from", t.id+"-to")
+		edge.WithLabel(t.label).WithMarkerEnd(core.Marker{Type: t.marker})
+		edges = append(edges, edge)
+	}
+
+	return newStore(opts, nodes, edges)
+}
+
+// animatedScene shows an animated edge.
+//
+// The dash pattern moves along the path, which is what makes an animated edge
+// read as a flow.
+func animatedScene(opts core.Options) (*core.Store, error) {
+	animated := core.NewEdge("flow", "source", "sink")
+	animated.WithLabel("Animated").WithAnimated(true)
+
+	plain := core.NewEdge("plain", "source", "sink2")
+	plain.WithLabel("Plain")
+
+	return newStore(opts,
+		[]core.Node{
+			node("source", 8, 6, "Source", "service"),
+			node("sink", 56, 4, "Sink", "service"),
+			node("sink2", 56, 14, "Sink", "service"),
+		},
+		[]core.Edge{animated, plain},
+	)
+}
+
+// toolbarsScene shows a node toolbar and an edge toolbar.
+//
+// A toolbar appears for the selected element, the way Svelte Flow's
+// `<NodeToolbar/>` and `<EdgeToolbar/>` do.
+func toolbarsScene(opts core.Options) (*core.Store, error) {
+	return newStore(opts,
+		[]core.Node{
+			node("one", 10, 8, "Toolbar", "service"),
+			node("two", 60, 8, "Second", "service"),
+		},
+		[]core.Edge{core.NewEdge("one-two", "one", "two")},
+	)
+}
+
+// sceneToolbars builds the toolbars the toolbar scene shows.
+//
+// A host supplies them to the renderer; the renderer draws whatever the
+// provider returns.
+func sceneToolbars() render.ToolbarProvider {
+	return func(snapshot core.Snapshot) []render.Toolbar {
+		selection := snapshot.Selection()
+
+		var toolbars []render.Toolbar
+
+		for _, id := range selection.Nodes {
+			toolbars = append(toolbars, render.Toolbar{
+				NodeID: id,
+				Lines:  []string{"Duplicate", "Delete"},
+			})
+		}
+
+		for _, id := range selection.Edges {
+			toolbars = append(toolbars, render.Toolbar{
+				EdgeID: id,
+				Lines:  []string{"Edit path"},
+			})
+		}
+
+		return toolbars
+	}
+}
 func exportTextScene(opts core.Options) (*core.Store, error) {
 	return newStore(opts,
 		[]core.Node{

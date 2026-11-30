@@ -30,9 +30,8 @@ jobs:
       - name: Record the tapes and check the transcripts
         run: task check-transcripts
 
-      - name: Check that the recordings are up to date
-        run: |
-          if ! git diff --exit-code docs/assets/; then
-            echo "::error::The recordings changed — review the diff and commit the regenerated GIFs."
-            exit 1
-          fi
+      - name: Check that the recordings are committed
+        run: task check-recordings
+
+      - name: Check that the recordings page is up to date
+        run: task check-recordings-page

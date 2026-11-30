@@ -12,9 +12,17 @@ go.work.sum
 # Binaries the tapes run — built by `task tapes-build`
 /.tapes/
 
+# Task's own cache
+/.task/
+
 # Test artefacts — regenerated on demand, never committed
 /testdata/failures/
 *.tmp
+
+# Keys — a private key is never committed
+id_ed25519
+id_ed25519.pub
+*.pem
 
 # Editors and OS
 .vscode/
