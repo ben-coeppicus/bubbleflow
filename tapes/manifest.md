@@ -21,6 +21,10 @@ A row moves up as its tape lands, and CI holds you to it from then on.
 
 ## Implemented
 
+Every tape below has been written, recorded, and verified: `task
+check-transcripts` re-records them and confirms that the transcripts are
+unchanged.
+
 | Feature area | Tape | GIF | Transcript | Requirements | Notes |
 | --- | --- | --- | --- | --- | --- |
 | The basic graph | `basic.tape` | `basic.gif` | `basic.ascii` | REQ-MODEL-001, REQ-RENDER-020 | |

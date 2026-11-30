@@ -65,6 +65,66 @@ func NewDefaultScreen(tb testing.TB) *Screen {
 	return NewScreen(tb, DefaultCols, DefaultRows)
 }
 
+// Snapshot takes a cell-level snapshot of the screen.
+//
+// It reads the VT emulator directly rather than going through
+// vttest.Terminal.Snapshot, because the two take their locks in opposite
+// orders:
+//
+//   - vttest.Terminal.Snapshot takes the terminal's mutex, and then the
+//     emulator's;
+//   - the goroutine that feeds the emulator takes the emulator's lock, and
+//     then the terminal's mutex — from the alternate-screen callback.
+//
+// A snapshot taken while the application switches to the alternate screen
+// therefore deadlocks, and the test hangs until the Go test timeout. Reading
+// the emulator on its own breaks the cycle: the emulator's lock is never
+// held while the terminal's mutex is wanted.
+//
+// The snapshot is otherwise the same shape as vttest's: the cell grid, the
+// cursor and the alt-screen flag.
+func (s *Screen) Snapshot() vttest.Snapshot {
+	emulator := s.Emulator
+
+	cols := emulator.Width()
+	rows := emulator.Height()
+
+	snap := vttest.Snapshot{
+		Rows:      rows,
+		Cols:      cols,
+		AltScreen: emulator.IsAltScreen(),
+		Cursor: vttest.Cursor{
+			Position: vttest.Position(emulator.CursorPosition()),
+			Visible:  !emulator.CursorHidden(),
+		},
+		Cells: make([][]vttest.Cell, rows),
+	}
+
+	for y := range rows {
+		snap.Cells[y] = make([]vttest.Cell, cols)
+		for x := range cols {
+			cell := emulator.CellAt(x, y)
+			if cell == nil {
+				continue
+			}
+			snap.Cells[y][x] = vttest.Cell{
+				Content: cell.Content,
+				Width:   cell.Width,
+				Style: vttest.Style{
+					Fg:             vttest.Color{Color: cell.Style.Fg},
+					Bg:             vttest.Color{Color: cell.Style.Bg},
+					UnderlineColor: vttest.Color{Color: cell.Style.UnderlineColor},
+					Underline:      cell.Style.Underline,
+					Attrs:          cell.Style.Attrs,
+				},
+				Link: vttest.Link(cell.Link),
+			}
+		}
+	}
+
+	return snap
+}
+
 // Run starts cmd attached to the screen and fails the test if it cannot be
 // started.
 //
