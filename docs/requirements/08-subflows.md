@@ -1,6 +1,6 @@
 # Batch 08 — Subflows & grouping
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `SUB`
 **Depends on:** batch 01 (parent reference, extent), batch 05 (hit-testing)
 
@@ -28,14 +28,14 @@ Grouping: nodes that contain other nodes.
 | **Statement** | The library shall expose `Node.AbsolutePosition() Point` returning the node's position in flow space, composed through its ancestor chain. |
 | **Rationale** | Hit-testing, bounds and rendering all need the absolute position. |
 | **Acceptance** | A child of a parent at `(100, 100)` with `Position{10, 10}` has absolute position `(110, 110)`. |
-| **Edge cases** | A node with a broken parent chain is treated as a root. |
+| **Edge cases** | A node whose parent does not exist is treated as a root, and reported through `OnError`. |
 
 ### REQ-SUB-003 — Cyclic parents are rejected
 
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | A mutation that would create a cycle in the parent chain shall be rejected with an error. |
+| **Statement** | A mutation that would create a cycle in the parent chain shall be rejected with an error, and the store shall be left unchanged. |
 | **Rationale** | A cycle would make absolute positions undefined. |
 | **Acceptance** | Setting a node's `ParentID` to one of its own descendants returns an error and changes nothing. |
 
@@ -69,6 +69,7 @@ Grouping: nodes that contain other nodes.
 | **Statement** | A child shall not be drawn outside its parent's box, unless the parent has `ExpandParent` enabled or the child is dragged beyond it. |
 | **Rationale** | Svelte Flow clips children to the parent, giving the group a container semantic. |
 | **Acceptance** | A child positioned partly outside the parent is drawn only within the parent's rect. |
+| **Notes** | The cells outside the parent's rect are erased, and the background pattern is drawn into them again. See ADR-0016. |
 | **Edge cases** | A parent with `ExpandParent` grows to contain its children instead of clipping them. |
 
 ### REQ-SUB-012 — The parent is drawn first
@@ -221,3 +222,4 @@ None. Every question that touched this batch has been answered (Q-09, Q-52).
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. Answers incorporated: child positions are relative to the parent's origin; deleting a group deletes its children too. |
 | v0.3 | 2026-11-30 | Defaults confirmed; group drag does not change the selection. |
+| v1.0 | 2026-12-01 | Implemented in full. The store resolves the parent chain once and writes the absolute position onto each node; a cycle is rejected rather than tolerated; a child is clipped by erasing what falls outside its group. See ADR-0016. |

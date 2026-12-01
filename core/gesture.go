@@ -40,6 +40,30 @@ func (g GestureKind) String() string {
 	return "none"
 }
 
+// ResizeCorner is one of a node's four resize corners.
+//
+// The signs say which edges the corner moves: -1 for the left or the top, 1
+// for the right or the bottom.
+type ResizeCorner struct {
+	// X is -1 for the left edge, 1 for the right edge.
+	X int
+
+	// Y is -1 for the top edge, 1 for the bottom edge.
+	Y int
+}
+
+// The four resize corners.
+var (
+	// ResizeTopLeft is the node's top left corner.
+	ResizeTopLeft = ResizeCorner{X: -1, Y: -1}
+	// ResizeTopRight is the node's top right corner.
+	ResizeTopRight = ResizeCorner{X: 1, Y: -1}
+	// ResizeBottomLeft is the node's bottom left corner.
+	ResizeBottomLeft = ResizeCorner{X: -1, Y: 1}
+	// ResizeBottomRight is the node's bottom right corner.
+	ResizeBottomRight = ResizeCorner{X: 1, Y: 1}
+)
+
 // Gesture is the gesture currently in progress.
 type Gesture struct {
 	// Kind is the kind of gesture.

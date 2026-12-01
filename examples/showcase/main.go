@@ -20,6 +20,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"log"
 	"os"
 	"sort"
 
@@ -46,8 +47,9 @@ type scene struct {
 	// options adjusts the engine's configuration for the scene.
 	options func(*core.Options)
 
-	// panels are the panels the host supplies, if any.
-	panels []render.PanelContent
+	// panels are the panels the host supplies, if any. It takes the
+	// renderer, so that a panel can read its registry.
+	panels func(renderer *render.Renderer) []render.PanelContent
 
 	// toolbars produces the node and edge toolbars the scene shows, if any.
 	toolbars render.ToolbarProvider
@@ -140,7 +142,7 @@ var scenes = map[string]scene{
 			o.Chrome.Panels.EnableInspector = true
 			o.Chrome.Panels.EnablePalette = true
 		},
-		panels: scenePanels(),
+		panels: scenePanels,
 	},
 	"edge-types": {
 		name:  "edge-types",
@@ -225,11 +227,24 @@ func main() {
 		return
 	}
 
-	m := flowtea.New(flowtea.Options{
+	renderer := render.New(render.Options{Theme: render.DefaultDarkTheme(), Toolbars: sc.toolbars})
+	registerTypes(renderer)
+
+	// The panels are built after the renderer, so that the palette can
+	// read the renderer's registry (REQ-CHROME-025).
+	var hostPanels []render.PanelContent
+	if sc.panels != nil {
+		hostPanels = sc.panels(renderer)
+	}
+
+	m, err := flowtea.New(flowtea.Options{
 		Store:    store,
-		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme(), Toolbars: sc.toolbars}),
-		Panels:   sc.panels,
+		Renderer: renderer,
+		Panels:   hostPanels,
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if _, err := tea.NewProgram(m).Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "showcase: %v\n", err)
@@ -240,9 +255,9 @@ func main() {
 // scenePanels builds the panels the panel scene shows.
 //
 // A host supplies its own panels to replace the standard ones at the same
-// position (REQ-CHROME-023). The palette lists the node types the scene
-// uses, because a palette reads the registry of the renderer it belongs to.
-func scenePanels() []render.PanelContent {
+// position (REQ-CHROME-023). The palette reads the renderer's registry, so
+// registering a node type adds it to the palette (REQ-CHROME-025).
+func scenePanels(renderer *render.Renderer) []render.PanelContent {
 	return []render.PanelContent{
 		panels.NewHelpBar(panels.HelpOptions{
 			KeyMap: core.DefaultKeyMap(),
@@ -256,13 +271,29 @@ func scenePanels() []render.PanelContent {
 			},
 		}),
 		panels.NewPalette(panels.PaletteOptions{
-			Types: []panels.PaletteEntry{
-				{Type: "input", Label: "Input", Description: "where the flow starts"},
-				{Type: "service", Label: "Service", Description: "a unit of work"},
-				{Type: "output", Label: "Output", Description: "where the flow ends"},
-			},
+			Registry: renderer,
 		}),
 	}
+}
+
+// registerTypes registers the node types the scenes use.
+//
+// A host that uses a type of its own registers a renderer for it, and the
+// palette picks it up from the registry.
+func registerTypes(renderer *render.Renderer) {
+	renderer.RegisterNodeType("service", func(ctx render.NodeRenderContext) render.NodeRenderResult {
+		lines := make([]string, 0, len(ctx.Node.Lines)+1)
+		if ctx.Node.Label != "" {
+			lines = append(lines, ctx.Node.Label)
+		}
+		lines = append(lines, ctx.Node.Lines...)
+
+		return render.NodeRenderResult{Lines: lines}
+	})
+
+	renderer.DescribeNodeType("service", "Service", "a unit of work")
+	renderer.DescribeNodeType("input", "Input", "where the flow starts")
+	renderer.DescribeNodeType("output", "Output", "where the flow ends")
 }
 
 // node is a small helper for the scenes.
@@ -405,19 +436,30 @@ func resizeScene(opts core.Options) (*core.Store, error) {
 }
 
 func subflowScene(opts core.Options) (*core.Store, error) {
-	group := node("group", 0, 0, "Group", "group")
+	// The group is a container: it is drawn behind its children, and the
+	// children's positions are measured from the group's origin rather
+	// than from the flow's (REQ-SUB-001).
+	group := node("group", 6, 4, "Group", "group")
 	group.WithSize(44, 12)
 
-	compile := node("compile", 4, 4, "Compile", "service")
+	compile := node("compile", 2, 3, "Compile", "service")
+	compile.WithSize(16, 3)
 	compile.WithParent("group")
 
-	package_ := node("package", 24, 4, "Package", "service")
+	package_ := node("package", 20, 3, "Package", "service")
+	package_.WithSize(16, 3)
 	package_.WithParent("group")
 
-	publish := node("publish", 52, 4, "Publish", "service")
+	// The last child hangs out of the group, and is clipped by it
+	// (REQ-SUB-011).
+	overflow := node("overflow", 38, 3, "Clipped", "service")
+	overflow.WithSize(16, 3)
+	overflow.WithParent("group")
+
+	publish := node("publish", 62, 10, "Publish", "service")
 
 	return newStore(opts,
-		[]core.Node{group, compile, package_, publish},
+		[]core.Node{group, compile, package_, overflow, publish},
 		[]core.Edge{
 			core.NewEdge("compile-package", "compile", "package"),
 			core.NewEdge("package-publish", "package", "publish"),

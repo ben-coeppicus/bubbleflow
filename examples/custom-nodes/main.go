@@ -35,10 +35,13 @@ func main() {
 	renderer := render.New(render.Options{Theme: render.DefaultDarkTheme()})
 	register(renderer)
 
-	m := flowtea.New(flowtea.Options{
+	m, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: renderer,
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if _, err := tea.NewProgram(m).Run(); err != nil {
 		log.Fatal(err)
@@ -52,7 +55,7 @@ func register(r *render.Renderer) {
 		title := strings.ToUpper(ctx.Node.Label)
 
 		return render.NodeRenderResult{
-			Frame: true,
+
 			Lines: []string{
 				title,
 				strings.Repeat("─", max(0, len(title))),
@@ -65,8 +68,8 @@ func register(r *render.Renderer) {
 	// free-floating annotation looks like.
 	r.RegisterNodeType("note", func(ctx render.NodeRenderContext) render.NodeRenderResult {
 		return render.NodeRenderResult{
-			Frame: false,
-			Lines: []string{ctx.Node.Label},
+			NoFrame: true,
+			Lines:   []string{ctx.Node.Label},
 		}
 	})
 }

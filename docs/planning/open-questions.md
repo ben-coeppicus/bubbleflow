@@ -68,6 +68,12 @@ what it affects. They are ordered by how much they block progress.
 | — | Glyph sets | ASCII / Unicode (default) / Nerd Font (opt-in) | REQ-RENDER-044 |
 | — | Defaults sweep | Every batch's proposed defaults confirmed | batches 01–09 |
 | Q-15 | Naming | Hybrid: Svelte Flow vocabulary, Go ergonomics | ADR-0012 / `design/naming.md` |
+| Q-65 | Chrome focus | The chrome has its own focus, reached with `ctrl+g` | ADR-0015 / REQ-CHROME-012 |
+| Q-66 | Chrome hit-testing | The chrome is composited; the frame answers `ChromeHit` | ADR-0015 / REQ-CHROME-040 |
+| Q-67 | Group clipping | A child is clipped by erasing what falls outside its group | ADR-0016 / REQ-SUB-011 |
+| Q-68 | Cyclic parents | Rejected at the mutation, with an error | ADR-0016 / REQ-SUB-003 |
+| Q-69 | Unregistered types | Reported through an opt-in hook, not the log | REQ-RENDER-023 |
+| Q-70 | Reconnect anchors | Two cells out from the handle, live only when the edge is hovered | REQ-INPUT-080 |
 
 ---
 
@@ -75,6 +81,12 @@ what it affects. They are ordered by how much they block progress.
 
 **None.** Every question raised during the research, requirements and design
 phases has been answered. The remaining decisions are recorded in §0 and §1a.
+
+The questions that came up while the requirements were being implemented —
+the chrome's focus, the chrome's hit-testing, the group's clipping, the
+cyclic parent, the unregistered types and the reconnect anchors — were
+answered at the same time, and are recorded in §0 with the ADR that holds the
+reasoning.
 
 If a new question arises during implementation, it is added here with its
 options, a recommendation, and the requirements it blocks.

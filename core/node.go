@@ -36,6 +36,11 @@ type Node struct {
 	// rendered yet.
 	InitialWidth, InitialHeight float64
 
+	// MinWidth and MinHeight are the smallest sizes a resize may leave the
+	// node at, in cells. Zero means the default of two cells, which is the
+	// smallest a bordered box can be.
+	MinWidth, MinHeight float64
+
 	// Measured is the size the library resolved for the node. It is set by
 	// the store and is read-only to hosts.
 	Measured *Dimensions
@@ -98,6 +103,42 @@ type Node struct {
 
 	// Lines are the node's body lines, below the title.
 	Lines []string
+
+	// absolute is the node's position in flow space, composed through its
+	// ancestor chain. The store resolves it; a node that has not been
+	// resolved is its own root.
+	absolute Point
+
+	// absoluteSet says whether absolute has been resolved. It is false for a
+	// node built by hand and true for one the store has seen.
+	absoluteSet bool
+}
+
+// The built-in node types.
+//
+// A node type outside this set needs a registered renderer; one inside it is
+// drawn by the engine.
+const (
+	// NodeTypeDefault is the built-in default renderer.
+	NodeTypeDefault = "default"
+
+	// NodeTypeInput is a node with a target handle on its left.
+	NodeTypeInput = "input"
+
+	// NodeTypeOutput is a node with a source handle on its right.
+	NodeTypeOutput = "output"
+)
+
+// IsBuiltInNodeType reports whether a node type is one of the built-in ones.
+//
+// The built-in types are drawn by the engine itself; only a type outside this
+// set needs a registered renderer.
+func IsBuiltInNodeType(nodeType string) bool {
+	switch nodeType {
+	case "", NodeTypeDefault, NodeTypeInput, NodeTypeOutput, GroupType:
+		return true
+	}
+	return false
 }
 
 // Handle is a connection point on a node's border.
@@ -337,16 +378,28 @@ func (e Edge) IsEdgeDeletable(def bool) bool { return Deref(e.Deletable, def) }
 func (e Edge) IsEdgeSelectable(def bool) bool { return Deref(e.Selectable, def) }
 
 // Bounds returns the node's box in flow space, honouring its origin.
+//
+// For a child node the box is measured from the node's absolute position,
+// which the store has composed through the parent chain (REQ-SUB-002).
 func (n Node) Bounds() Rect {
 	size := n.EffectiveSize()
 	ox := clampFloat(n.Origin.X, 0, 1)
 	oy := clampFloat(n.Origin.Y, 0, 1)
+	anchor := n.absolutePosition()
 	return Rect{
-		X:      n.Position.X - ox*size.Width,
-		Y:      n.Position.Y - oy*size.Height,
+		X:      anchor.X - ox*size.Width,
+		Y:      anchor.Y - oy*size.Height,
 		Width:  size.Width,
 		Height: size.Height,
 	}
+}
+
+// Anchor returns the node's anchor point in flow space.
+//
+// The anchor is the node's `Position`, composed through its parent chain. It
+// is the point the node's `Origin` refers to.
+func (n Node) Anchor() Point {
+	return n.absolutePosition()
 }
 
 // EffectiveSize returns the node's resolved size: the declared size if it has
@@ -405,8 +458,7 @@ func (n Node) derivedHandles() []Handle {
 	return handles
 }
 
-// HandlePosition returns the position of the node's handle in flow space,
-// relative to the node's box.
+// HandlePosition returns the position of the node's handle in flow space.
 //
 // The offset is measured across the *rows* of the side, so a handle at the
 // centre of a three-row node lands on the middle row rather than on the

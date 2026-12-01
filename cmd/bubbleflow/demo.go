@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"log"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/spf13/cobra"
@@ -27,10 +28,13 @@ and delete them. Press ? for the key bindings.`,
 				return err
 			}
 
-			m := flowtea.New(flowtea.Options{
+			m, err := flowtea.New(flowtea.Options{
 				Store:    store,
 				Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
 			})
+			if err != nil {
+				log.Fatal(err)
+			}
 
 			if _, err := tea.NewProgram(m).Run(); err != nil {
 				return fmt.Errorf("run: %w", err)

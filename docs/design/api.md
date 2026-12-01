@@ -188,7 +188,7 @@ func (e *Edge) WithLabel(l string) *Edge
 ```go
 type Store struct { /* … */ }
 
-func NewStore(opts Options) *Store
+func NewStore(opts Options) (*Store, error)
 
 // Collections
 func (s *Store) Nodes() []Node
@@ -230,9 +230,28 @@ func (s *Store) Outgoers(nodeID string) []Node
 func (s *Store) ConnectedEdges(nodeID string) []Edge
 func (s *Store) NodeBounds() Rect
 
+// Subflows
+func (s *Store) Children(id string) []string
+func (s *Store) Descendants(id string) []string
+func (s *Store) AbsolutePosition(id string) Point
+func (s *Store) ApplyLayout(layout Layout) error
+
+// Chrome
+func (s *Store) ControlIDs() []string
+func (s *Store) SetChromeFocus(id string)
+func (s *Store) ChromeFocus() string
+func (s *Store) ActivateControl(id string) bool
+func (s *Store) SetInteractive(interactive bool)
+func (s *Store) Interactive() bool
+
+// Keys and time
+func (s *Store) SetKeyHeld(key string, held bool)
+func (s *Store) KeyHeld(key string) bool
+func (s *Store) Tick(dt time.Duration) bool
+
 // Events
-func (s *Store) OnChange(fn func(ChangeSet))
-func (s *Store) OnError(fn func(id, message string))
+func (s *Store) OnChange(fn func(ChangeSet)) func()
+func (s *Store) OnError(fn func(id, message string)) func()
 
 // Lifecycle
 func (s *Store) Reset()
@@ -310,7 +329,15 @@ type InteractionOptions struct {
     PaneDragThreshold  float64
     ClickConnect       bool
     EnableMouse        bool
-    KeyMap             KeyMap
+
+    // NodeExtent constrains every node to a region of flow space.
+    NodeExtent *Extent
+
+    // DragHandleLookup resolves the content token at a screen position
+    // inside a node.
+    DragHandleLookup func(node Node, screen Point) (string, bool)
+
+    KeyMap KeyMap
 }
 
 type ChromeOptions struct {
@@ -323,6 +350,7 @@ type ChromeOptions struct {
 type RenderingOptions struct {
     GlyphSet                   GlyphSet
     OnlyRenderVisibleElements  bool
+    AlwaysShowHandles          bool
     ElevateNodesOnSelect       bool
     ElevateEdgesOnSelect       bool
     ZIndexMode                 ZIndexMode
@@ -401,8 +429,11 @@ func AddEdge(edge Edge, edges []Edge) ([]Edge, bool)
 
 ### 5.1 Edge path geometry
 
+The path maths lives in `core`, not in a separate package: it is part of the
+model, and the renderer needs it.
+
 ```go
-package path
+package core
 
 type Path struct {
     Points    []Point   // polyline in flow space
@@ -411,23 +442,25 @@ type Path struct {
     Target    Point
 }
 
-type Params struct {
+type PathParams struct {
     SourceX, SourceY float64
     TargetX, TargetY float64
-    SourcePosition, TargetPosition core.Position
+    SourcePosition, TargetPosition Position
     Curvature float64     // bezier
     BorderRadius float64  // smoothstep
     Offset float64        // step / smoothstep
 }
 
-func Bezier(p Params) Path
-func Straight(p Params) Path
-func Step(p Params) Path
-func SmoothStep(p Params) Path
+func BezierPath(p PathParams) Path
+func StraightPath(p PathParams) Path
+func StepPath(p PathParams) Path
+func SmoothStepPath(p PathParams) Path
 
-func EdgePath(edgeType string, p Params) Path
+func EdgePath(edgeType string, p PathParams) Path
 
 func EdgeCenter(p Path) Point
+
+func IsBuiltInEdgeType(edgeType string) bool
 ```
 
 These are direct ports of the xyflow algorithms so that edge shapes match
@@ -440,7 +473,8 @@ drawn on a grid — it comes out as a staircase of diagonal glyphs. The bezier i
 still available by naming the type `"bezier"`.
 
 The other built-in types are `"straight"`, `"smoothstep"` and `"bezier"`. An
-unregistered type falls back to the default.
+unregistered type falls back to the default, and is reported once through the
+renderer's warning hook.
 
 Two of xyflow's constants are measured in SVG units, where a node is much wider
 than it is here, so they are scaled down to cells: the edge `offset` is 2 cells
@@ -459,13 +493,19 @@ type Renderer struct {
     edgeRenderers map[string]EdgeRenderer
 }
 
-type NodeRenderer func(ctx NodeRenderContext) []string
+type NodeRenderer func(ctx NodeRenderContext) NodeRenderResult
 type EdgeRenderer func(ctx EdgeRenderContext) EdgeGeometry
 
-func New(opts RendererOptions) *Renderer
+func New(opts Options) *Renderer
 func (r *Renderer) RegisterNodeType(name string, fn NodeRenderer)
 func (r *Renderer) RegisterEdgeType(name string, fn EdgeRenderer)
+func (r *Renderer) RegisterBrailleEdgeType(name string, fn EdgeRenderer)
+func (r *Renderer) DescribeNodeType(nodeType, name, description string)
+func (r *Renderer) NodeTypes() []string
+func (r *Renderer) SetPanels(panels []PanelContent)
+func (r *Renderer) SetToolbars(provider ToolbarProvider)
 func (r *Renderer) Render(st core.Snapshot, w, h int) *Frame
+func (r *Renderer) RenderFrame(st core.Snapshot, w, h int, phase int) *Frame
 ```
 
 `core.Snapshot` is an immutable read-only view of the store handed to the renderer,
@@ -494,6 +534,9 @@ func (f *Frame) Canvas() *lipgloss.Canvas
 
 // CellAt returns the rune at a screen position, for hit-testing and tests.
 func (f *Frame) CellAt(x, y int) rune
+
+// ChromeHit returns the id of the chrome element under a screen position.
+func (f *Frame) ChromeHit(x, y int) (string, bool)
 ```
 
 ```go
@@ -501,12 +544,18 @@ type NodeRenderContext struct {
     Node  core.Node
     Rect  core.Rect      // screen-space rect
     Theme Theme
-    Index int
+}
+
+// NodeRenderResult is what a node renderer produces.
+type NodeRenderResult struct {
+    Lines   []string
+    Size    *core.Dimensions
+    NoFrame bool           // the frame is drawn unless this is set
 }
 
 type EdgeRenderContext struct {
     Edge  core.Edge
-    Path  path.Path      // flow space
+    Path  core.Path       // flow space
     Theme Theme
 }
 ```
@@ -515,30 +564,80 @@ type EdgeRenderContext struct {
 
 ```go
 type Theme struct {
-    Background      lipgloss.Style
-    NodeBorder      lipgloss.Style
-    NodeSelected    lipgloss.Style
-    NodeTitle       lipgloss.Style
-    NodeBody        lipgloss.Style
-    NodeTypes       map[string]NodeTheme
-    Edge            lipgloss.Style
-    EdgeSelected    lipgloss.Style
-    EdgeLabel       lipgloss.Style
-    Handle          lipgloss.Style
-    HandleTarget    lipgloss.Style
-    ConnectionLine  lipgloss.Style
-    ConnectionValid lipgloss.Style
+    Background        lipgloss.Style
+    Node              lipgloss.Style
+    NodeSelected      lipgloss.Style
+    NodeFocused       lipgloss.Style
+    NodeTitle         lipgloss.Style
+    NodeBody          lipgloss.Style
+    Focus             lipgloss.Style
+    NodePadding       int
+    NodeTypes         map[string]NodeTheme
+    Edge              lipgloss.Style
+    EdgeSelected      lipgloss.Style
+    EdgeLabel         lipgloss.Style
+    EdgeLabelBackground lipgloss.Style
+    Handle            lipgloss.Style
+    HandleTarget      lipgloss.Style
+    ConnectionLine    lipgloss.Style
+    ConnectionValid   lipgloss.Style
     ConnectionInvalid lipgloss.Style
-    SelectionRect   lipgloss.Style
+    SelectionRect     lipgloss.Style
 
-
-    Controls        lipgloss.Style
-    Panel           lipgloss.Style
+    Controls          lipgloss.Style
+    Panel             lipgloss.Style
+    Toolbar           lipgloss.Style
 }
 
 func DefaultDarkTheme() Theme
 func DefaultLightTheme() Theme
 ```
+
+---
+
+## 6.5 `panels` — the standard panels
+
+```go
+package panels
+
+type Panel interface {
+    ID() string
+    Position() core.PanelPosition
+    Lines(snapshot core.Snapshot) []string
+}
+
+func NewHelpBar(opts HelpOptions) Panel
+func NewInspector(opts InspectorOptions) Panel
+func NewPalette(opts PaletteOptions) Panel
+
+type HelpOptions struct {
+    KeyMap core.KeyMap
+    Width  int
+}
+
+type InspectorOptions struct {
+    Fields []Field
+}
+
+type Field struct {
+    Label string
+    Value func(n core.Node) string
+}
+
+type PaletteOptions struct {
+    Types    []PaletteEntry
+    Registry PaletteRegistry
+}
+
+type PaletteEntry struct {
+    Type        string
+    Label       string
+    Description string
+}
+```
+
+The palette reads the renderer's registry, so that registering a node type
+adds it to the palette.
 
 ---
 
@@ -550,14 +649,17 @@ package tea
 type Options struct {
     Store    *core.Store
     Renderer *render.Renderer
-    KeyMap   core.KeyMap
     Title    string
-    EnableMouse bool
+    DisableAltScreen bool
+    Panels   []render.PanelContent
+    OnChromeClick func(id string, ev core.PointerEvent) bool
+    OnToolbarClick func(id string, ev core.PointerEvent) bool
 }
 
 type Model struct { /* … */ }
 
-func New(opts Options) *Model
+func New(opts Options) (*Model, error)
+func MustNew(opts Options) *Model
 func (m *Model) Init() tea.Cmd
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd)
 func (m *Model) View() tea.View
@@ -565,6 +667,10 @@ func (m *Model) View() tea.View
 // Convenience for embedding into a host model.
 func (m *Model) Handle(msg tea.Msg) (handled bool, cmd tea.Cmd)
 func (m *Model) Store() *core.Store
+
+// Suspending the flow, for a host that runs a modal interaction of its own.
+func (m *Model) Suspend()
+func (m *Model) Resume()
 ```
 
 ### 7.1 Host embedding example
@@ -605,10 +711,15 @@ func main() {
     })
     store.SetEdges([]core.Edge{core.NewEdge("a-b", "a", "b")})
 
-    m := model{flow: flowtea.New(flowtea.Options{
+    flow, err := flowtea.New(flowtea.Options{
         Store:    store,
-        Renderer: render.New(render.RendererOptions{}),
-    })}
+        Renderer: render.New(render.Options{}),
+    })
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    m := model{flow: flow}
     p := tea.NewProgram(m)
     p.Run()
 }
@@ -634,13 +745,18 @@ type KeyMap struct {
     MoveStepLarge   float64
     FocusNext       []string
     FocusPrev       []string
+    ChromeFocus     []string
     Confirm         []string
     ToggleSelect    []string
+    Connect         []string
+    Reconnect       []string
+    Resize          []string
     ZoomIn          []string
     ZoomOut         []string
     ZoomReset       []string
     FitView         []string
     FocusSelection  []string
+    Cancel          []string
 }
 
 func DefaultKeyMap() KeyMap
@@ -657,6 +773,8 @@ type Layout interface {
 
 type LayoutFunc func(nodes []Node, edges []Edge) ([]Node, error)
 func (f LayoutFunc) Layout(nodes []Node, edges []Edge) ([]Node, error) { return f(nodes, edges) }
+
+func (s *Store) ApplyLayout(layout Layout) error
 ```
 
 ---

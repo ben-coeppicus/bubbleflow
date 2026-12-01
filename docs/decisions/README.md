@@ -37,20 +37,26 @@ What becomes easier, what becomes harder, what we must now do.
 | [ADR-0010](ADR-0010-scope-decisions.md) | Scope decisions: minimap removed, standard panels shipped | Accepted |
 | [ADR-0011](ADR-0011-api-shape.md) | API shape: nested options, snapshots, Frame wrapper, panels package | Accepted |
 | [ADR-0012](ADR-0012-naming.md) | Naming conventions | Accepted |
-| [ADR-0012](ADR-0012-drawing-into-cells.md) | Drawing into cells: Lip Gloss for boxes, Ultraviolet for glyphs | Accepted |
-| [ADR-0013](ADR-0013-recording-and-visual-regression.md) | Recording and visual regression strategy | Accepted |
+| [ADR-0013](ADR-0013-drawing-into-cells.md) | Drawing into cells: Lip Gloss for boxes, Ultraviolet for glyphs | Accepted |
+| [ADR-0014](ADR-0014-recording-and-visual-regression.md) | Recording and visual regression strategy | Accepted |
+| [ADR-0015](ADR-0015-the-chrome.md) | The chrome: controls, chrome focus and composited hit-testing | Accepted |
+| [ADR-0016](ADR-0016-the-subflow-model.md) | The subflow model: relative positions and clipping | Accepted |
 
 ## Themes
 
-The nine ADRs cluster into three themes:
+The sixteen ADRs cluster into four themes:
 
 1. **Separation** (0001, 0002, 0009) — the engine is framework-free and owns its
    state; the host owns everything else.
-2. **Terminal honesty** (0004, 0005) — we do not pretend the terminal is a browser.
-   Sizes are declared, text does not scale, and the differences are documented.
-3. **Borrow, don't rebuild** (0003, 0007, 0008) — the Charm ecosystem already has
-   cells, canvases, layers, hit-testing, golden files and a test harness. We use
-   them rather than writing our own.
+2. **Terminal honesty** (0004, 0005, 0016) — we do not pretend the terminal is a
+   browser. Sizes are declared, text does not scale, a group is a container and
+   clips its children, and the differences are documented.
+3. **Borrow, don't rebuild** (0003, 0007, 0008, 0013) — the Charm ecosystem
+   already has cells, canvases, layers, hit-testing, golden files and a test
+   harness. We use them rather than writing our own.
+4. **The keyboard comes first** (0015) — every action the pointer can perform
+   is reachable from the keyboard, and the chrome has its own focus so that it
+   does not take `Tab` away from the host.
 
 ADR-0011 and ADR-0012 together settle the *shape* of the public API: how options
 are grouped, what renderers receive, and how every exported identifier is named.

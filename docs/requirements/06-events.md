@@ -1,6 +1,6 @@
 # Batch 06 — Events & callbacks
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `EVENT`
 **Depends on:** batch 02 (change stream), batch 05 (gestures)
 
@@ -389,3 +389,4 @@ None. Every question that touched this batch has been answered (Q-11, Q-13).
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. Answers incorporated: handlers receive immutable snapshots; `OnBeforeDelete` may veto or filter; pointer enter/leave fire only on change; `OnBeforeConnect` may modify or veto. |
 | v0.3 | 2026-11-30 | Defaults confirmed. |
+| v1.0 | 2026-12-01 | Every handler fires now. The `Before*` handlers are consulted outside the lock, so a handler may call back into the store. |

@@ -34,6 +34,12 @@ func WriteText(w io.Writer, snapshot Snapshot) error {
 			roots = append(roots, node.ID)
 			continue
 		}
+		if _, ok := byID[node.ParentID]; !ok {
+			// A parent that does not exist leaves the node a root
+			// (REQ-SUB-002).
+			roots = append(roots, node.ID)
+			continue
+		}
 		children[node.ParentID] = append(children[node.ParentID], node.ID)
 	}
 

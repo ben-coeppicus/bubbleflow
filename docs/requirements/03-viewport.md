@@ -1,6 +1,6 @@
 # Batch 03 — Viewport & transform
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `VIEW`
 **Depends on:** ADR-0005 (continuous zoom + text threshold), batch 01 (geometry), batch 02 (store ownership)
 
@@ -505,3 +505,4 @@ Q-51).
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. Answers incorporated: context-dependent zoom anchoring; fit bounds include edge endpoints; padding is cells or percent-of-content; multiplicative zoom step; fit centres small content. |
 | v0.2 | 2026-11-30 | Defaults confirmed. `FitView` subset semantics clarified. |
+| v1.0 | 2026-12-01 | The viewport fires its move events, and the auto-pan is driven by the adapter's tick. |

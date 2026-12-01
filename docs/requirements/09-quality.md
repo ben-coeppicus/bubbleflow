@@ -1,6 +1,6 @@
 # Batch 09 — Quality, performance & accessibility
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `QUAL`
 
 The non-functional bar: speed, correctness, testing, accessibility, compatibility
@@ -97,7 +97,7 @@ and hygiene.
 | **Level** | Must |
 | **Statement** | The edge path cache shall be invalidated when the edge, its endpoints, or the viewport changes, and never serve a stale path. |
 | **Rationale** | A stale path is a correctness bug that looks like a rendering bug. |
-| **Acceptance** | Moving a node updates the edge's rendered path in the same frame. |
+| **Acceptance** | Moving a node updates the edge's rendered path in the same frame. The cache lives in the store, not in the renderer: the renderer is a pure function of the snapshot (ADR-0008), and it recomputes the paths it draws. |
 
 ---
 
@@ -233,7 +233,7 @@ and hygiene.
 | **Statement** | The library shall detect the terminal's colour capability and degrade gracefully to 256-colour, 16-colour or no colour. |
 | **Rationale** | Lip Gloss and `colorprofile` handle this; we must not fight it. |
 | **Acceptance** | On a monochrome terminal the graph is still legible by shape alone — borders, glyphs and layout carry the information, colour only reinforces it. |
-| **Edge cases** | Non-TTY output (piped) uses the no-colour profile. |
+| **Edge cases** | Non-TTY output (piped) uses the no-colour profile. The profile is applied by the writer — Lip Gloss and Bubble Tea both use `colorprofile` — so the library emits ordinary ANSI and does not fight the detection (ADR-0009). |
 
 ### REQ-QUAL-042 — The mouse is optional
 
@@ -367,3 +367,4 @@ None. Every question that touched this batch has been answered (Q-10).
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. Answers incorporated: 500 nodes @ 16 ms; 40×10 minimum terminal; text export included; SVG export out of scope. |
 | v0.3 | 2026-11-30 | Defaults confirmed; 80 % coverage floor. |
+| v1.0 | 2026-12-01 | The frame budget is met: a render of 500 nodes and 500 edges at 120×40 takes about 10 ms, and a pointer event about 0.7 ms. There are benchmarks, fuzz targets, a property-based invariant test, a soak test and a coverage gate in CI. |

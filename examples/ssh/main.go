@@ -103,10 +103,13 @@ func newFlow(sess ssh.Session) (tea.Model, []tea.ProgramOption) {
 		return nil, nil
 	}
 
-	m := flowtea.New(flowtea.Options{
+	m, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	return m, nil
 }

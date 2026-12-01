@@ -1,6 +1,7 @@
 package render
 
 import (
+	"math"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -19,6 +20,8 @@ import (
 //
 // The title is the node's label; the body lines follow. Everything is truncated
 // to the interior width, because a terminal layout cannot afford to grow.
+//
+// A group is a container: it carries a title and nothing else (REQ-SUB-010).
 func nodeContent(node core.Node, interiorWidth, maxRows int, theme Theme) []string {
 	entry := theme.nodeTheme(node.Type)
 
@@ -27,8 +30,10 @@ func nodeContent(node core.Node, interiorWidth, maxRows int, theme Theme) []stri
 	if node.Label != "" {
 		lines = append(lines, truncate(node.Label, interiorWidth))
 	}
-	for _, line := range node.Lines {
-		lines = append(lines, truncate(line, interiorWidth))
+	if !isGroupNode(node) {
+		for _, line := range node.Lines {
+			lines = append(lines, truncate(line, interiorWidth))
+		}
 	}
 	if len(lines) == 0 {
 		lines = append(lines, "")
@@ -49,28 +54,43 @@ func nodeContent(node core.Node, interiorWidth, maxRows int, theme Theme) []stri
 	return lines
 }
 
+// isGroupNode reports whether a node is a group: a container for other nodes.
+func isGroupNode(node core.Node) bool {
+	return node.Type == core.GroupType
+}
+
 // drawNode draws a node into the canvas.
 //
 // The node's rect is in screen space. A node type with a registered renderer
 // draws itself; everything else uses the standard frame.
-func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.Rect, theme Theme, focused bool) {
-	width := int(rect.Width)
-	height := int(rect.Height)
+//
+// showText says whether the node's content is drawn: below the text zoom
+// threshold only the frame is drawn (REQ-RENDER-070).
+func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.Rect, theme Theme, focused, showText bool) {
+	width := int(math.Round(rect.Width))
+	height := int(math.Round(rect.Height))
 	if width < 1 || height < 1 {
 		return
 	}
 
 	entry := theme.nodeTheme(node.Type)
 
+	// A type the renderer does not know falls back to the default, and is
+	// reported once (REQ-RENDER-023).
+	if node.Type != "" && !core.IsBuiltInNodeType(node.Type) {
+		if _, ok := r.nodeRenderers[node.Type]; !ok {
+			r.warnOnce("node", node.Type)
+		}
+	}
+
 	// The node's own style wins; the theme fills in the rest.
-	style := node.Style.Inherit(theme.Node)
-	style = style.Inherit(entry.Style)
+	style := inherit(theme.Node, entry.Style, node.Style)
 
 	if node.Selected {
-		style = style.Inherit(theme.NodeSelected)
+		style = inherit(style, theme.NodeSelected)
 	}
 	if focused {
-		style = style.Inherit(theme.NodeFocused)
+		style = inherit(style, theme.NodeFocused)
 	}
 
 	padding := theme.NodePadding
@@ -92,19 +112,21 @@ func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.R
 	if fn, ok := r.nodeRenderers[node.Type]; ok {
 		result := fn(NodeRenderContext{Node: node, Rect: rect, Theme: theme})
 
-		if !result.Frame {
+		if result.NoFrame {
+			// The content is drawn on its own, without a frame: the
+			// style's own border would otherwise frame it anyway.
 			for i, line := range result.Lines {
 				if i >= height {
 					break
 				}
-				drawText(canvas, int(rect.X), int(rect.Y)+i, line, style, width)
+				drawText(canvas, int(rect.X), int(rect.Y)+i, line, withoutBorder(style), width)
 			}
 			return
 		}
 
-		content := styleLines(result.Lines, node, interior, rows, theme)
+		content := styleLines(result.Lines, node, interior, rows, theme, focused)
 		box := style.
-			Border(entry.Border).
+			Border(r.borderFor(entry)).
 			Padding(0, padding).
 			Width(width).
 			Height(height).
@@ -114,17 +136,60 @@ func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.R
 		return
 	}
 
-	content := nodeContent(node, interior, rows, theme)
+	var content []string
+	if showText {
+		content = nodeContent(node, interior, rows, theme)
+	} else {
+		content = make([]string, maxInt(rows, 1))
+	}
+
+	// A node too small for a border degrades to its content.
+	if width < 2 || height < 2 {
+		for i, line := range content {
+			if i >= height {
+				break
+			}
+			drawText(canvas, int(rect.X), int(rect.Y)+i, line, style, width)
+		}
+		return
+	}
 
 	// Lip Gloss's Width and Height both include the border, so they are set
 	// to the node's full size.
 	style = style.
-		Border(entry.Border).
+		Border(r.borderFor(entry)).
 		Padding(0, padding).
 		Width(width).
 		Height(height)
 
 	drawBox(canvas, style.Render(strings.Join(content, "\n")), rect, width, height)
+}
+
+// withoutBorder returns a style with no frame.
+//
+// A renderer that opts out of the frame draws its content on the canvas, and
+// the theme's own border must not frame it anyway.
+func withoutBorder(style lipgloss.Style) lipgloss.Style {
+	return style.
+		UnsetBorderStyle().
+		UnsetBorderTop().
+		UnsetBorderRight().
+		UnsetBorderBottom().
+		UnsetBorderLeft()
+}
+
+// borderFor returns the frame a node type is drawn with.
+//
+// The ASCII glyph set cannot draw box-drawing characters, so it uses its own
+// frame (REQ-QUAL-043).
+func (r *Renderer) borderFor(entry NodeTheme) lipgloss.Border {
+	if r.glyphs.ascii {
+		return asciiBorder
+	}
+	if entry.Border != (lipgloss.Border{}) {
+		return entry.Border
+	}
+	return lipgloss.RoundedBorder()
 }
 
 // drawBox draws a rendered box into the canvas at a rect.
@@ -137,14 +202,18 @@ func drawBox(canvas *lipgloss.Canvas, box string, rect core.Rect, width, height 
 }
 
 // styleLines applies the title and body styles to a set of content lines.
-func styleLines(lines []string, node core.Node, interiorWidth, maxRows int, theme Theme) []string {
+func styleLines(lines []string, node core.Node, interiorWidth, maxRows int, theme Theme, focused bool) []string {
 	entry := theme.nodeTheme(node.Type)
 
 	styled := make([]string, 0, len(lines))
 	for i, line := range lines {
 		line = truncate(line, interiorWidth)
 		if i == 0 && node.Label != "" {
-			styled = append(styled, entry.Title.Inherit(theme.NodeTitle).Render(line))
+			title := entry.Title.Inherit(theme.NodeTitle)
+			if focused {
+				title = inherit(theme.Focus, title)
+			}
+			styled = append(styled, title.Render(line))
 			continue
 		}
 		styled = append(styled, entry.Body.Inherit(theme.NodeBody).Render(line))
@@ -164,7 +233,7 @@ func styleLines(lines []string, node core.Node, interiorWidth, maxRows int, them
 //
 // Handles are only drawn when they are relevant: the node is hovered, selected
 // or focused, or a connection is in progress.
-func (r *Renderer) drawHandles(canvas *lipgloss.Canvas, node core.Node, rect core.Rect, theme Theme, g glyphs, visible bool) {
+func (r *Renderer) drawHandlesFor(canvas *lipgloss.Canvas, node core.Node, rect core.Rect, theme Theme, g glyphs, visible bool) {
 	if !visible {
 		return
 	}
@@ -185,4 +254,12 @@ func (r *Renderer) drawHandles(canvas *lipgloss.Canvas, node core.Node, rect cor
 
 		setCell(canvas, int(screen.X), int(screen.Y), glyph, style)
 	}
+}
+
+// maxInt returns the larger of two ints.
+func maxInt(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
 }

@@ -1,6 +1,6 @@
 # Batch 05 — Pointer & keyboard interaction
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `INPUT`, `KEYS`
 **Depends on:** batch 02 (gesture state machine), batch 03 (viewport), ADR-0001 (core is framework-free)
 
@@ -535,9 +535,10 @@ the usual source of bugs, so precedence is specified explicitly.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The default key map shall bind: `Delete`/`Backspace` → delete selection; `Tab`/`Shift+Tab` → cycle focus; `Enter`/`Space` → select focused; arrows → nudge; `Ctrl/Cmd+A` → select all; `Ctrl/Cmd+0` → fit view; `+`/`-` → zoom; `0` → reset zoom; `Shift+F` → focus selection; `Esc` → clear selection / cancel gesture. |
+| **Statement** | The default key map shall bind: `Delete`/`Backspace` → delete selection; `Tab`/`Shift+Tab` → cycle focus; `Enter`/`Space` → select focused; arrows → nudge; `Ctrl/Cmd+A` → select all; `Ctrl/Cmd+0` → fit view; `+`/`-` → zoom; `0` → reset zoom; `Shift+F` → focus selection; `Ctrl+G` → move the focus onto the chrome; `Esc` → clear selection / cancel gesture. |
 | **Rationale** | A complete keyboard model is the primary interaction path (Q-10). |
 | **Acceptance** | Every action listed is reachable without a mouse. |
+| **Notes** | `Ctrl+G` moves the focus onto the chrome, and cycles through the controls; `Enter` activates the focused one (REQ-CHROME-012). The key is separate from `Tab` so that the flow does not take `Tab` away from the host. See ADR-0015. |
 
 ### REQ-KEYS-004 — Focus cycling
 
@@ -692,3 +693,5 @@ Q-14, Q-16, Q-53).
 | v0.1 | 2026-11-30 | Initial batch. Answers incorporated: left acts / middle+right pan; pane drag pans by default with box-select on the modifier; both Delete and Backspace delete; arrows move the whole selection, or the focused node when nothing is selected. |
 | v0.2 | 2026-11-30 | Defaults confirmed. Self-connections permitted, host decides. |
 | v0.3 | 2026-11-30 | Q-14 resolved: node-level `DragHandle` tokens only. |
+| v1.0 | 2026-12-01 | The chrome focus has its own key, `ctrl+g`; `Space` selects the focused element, and the pan-activation key is a *held* key that the adapter reports; `Ctrl/Cmd+A` and `Ctrl/Cmd+0` are bound alongside their plain counterparts. |
+| v1.0 | 2026-12-01 | The chrome focus has its own key, `ctrl+g`; `Space` selects the focused element, and the pan-activation key is a *held* key that the adapter reports; `Ctrl/Cmd+A` and `Ctrl/Cmd+0` are bound alongside their plain counterparts. |

@@ -1,6 +1,6 @@
 # Batch 01 — Data model
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `MODEL`
 **Depends on:** ADR-0003 (Lip Gloss in core), ADR-0004 (node sizing), ADR-0005 (zoom model)
 
@@ -198,7 +198,7 @@ build graphs with struct literals.
 | **Statement** | A `Node` shall carry a `ParentID string` naming its parent node, empty for a root node, and an `ExpandParent bool`. |
 | **Rationale** | The basis of subflows. See [08-subflows.md](08-subflows.md). |
 | **Acceptance** | A node with `ParentID: "group-1"` is rendered inside `group-1` and its position is relative to the parent. |
-| **Edge cases** | A `ParentID` referring to a non-existent node is treated as a root node and reported via `OnError`. A cycle in the parent chain is detected and the node is treated as a root. |
+| **Edge cases** | A `ParentID` referring to a non-existent node is treated as a root node and reported via `OnError`. A mutation that would create a cycle in the parent chain is **rejected** with an error, and the store is left unchanged (REQ-SUB-003). |
 | **Notes** | See ADR for subflow semantics (Q-09). |
 
 ### REQ-MODEL-023 — Node extent
@@ -261,11 +261,11 @@ build graphs with struct literals.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | An `Edge` shall carry optional `MarkerStart *Marker` and `MarkerEnd *Marker`, where `Marker` has `Type MarkerType`, `Color *color.Color`, `Width` and `Height float64`. |
+| **Statement** | An `Edge` shall carry optional `MarkerStart *Marker` and `MarkerEnd *Marker`, where `Marker` has `Type MarkerType`, `Color color.Color`, `Width` and `Height float64`. |
 | **Rationale** | Arrowheads are how direction is communicated in a graph; in a terminal they are essential, not decorative. |
 | **Acceptance** | `Edge{MarkerEnd: &Marker{Type: MarkerArrowClosed}}` draws a filled arrowhead at the target end. |
 | **Edge cases** | A marker is clipped at the canvas edge. A marker at the target end is drawn *outside* the target node so the node's border does not cover it. |
-| **Notes** | Svelte Flow's `MarkerType` values are `marker`, `arrow`, `arrowclosed`, `circle`, `square`, `diamond`, `none`. Ours are Go-idiomatic constants. |
+| **Notes** | Svelte Flow's `MarkerType` values are `marker`, `arrow`, `arrowclosed`, `circle`, `square`, `diamond`, `none`. Ours are Go-idiomatic constants. The marker's colour is a `color.Color` rather than a `*color.Color`: an interface is already nilable, and a pointer to an interface would have to be dereferenced to be used. |
 
 ### REQ-MODEL-035 — Edge interaction width
 
@@ -361,3 +361,4 @@ Q-22, Q-26, Q-14).
 | v0.2 | 2026-11-30 | Defaults confirmed: size formula, `…` truncation tail. |
 | v0.3 | 2026-11-30 | Q-22, Q-26 and Q-14 resolved: `HandleMode`, `Label`+`Lines`, `DragHandle` tokens. |
 | v0.4 | 2026-11-30 | The default edge type is now the built-in orthogonal renderer rather than the bezier; the bezier is selected by name (REQ-MODEL-031). |
+| v1.0 | 2026-12-01 | A cyclic parent is rejected rather than treated as a root, so that the store never holds a graph it was not given (REQ-SUB-003). |

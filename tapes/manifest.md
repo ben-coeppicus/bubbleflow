@@ -36,11 +36,11 @@ unchanged.
 | Deleting the selection | `delete.tape` | `delete.gif` | `delete.ascii` | REQ-KEYS-007, REQ-EVENT-091 | |
 | Zooming the viewport | `pan-zoom.tape` | `pan-zoom.gif` | `pan-zoom.ascii` | REQ-VIEW-030, REQ-VIEW-040 | Panning is a pointer drag on the canvas, which VHS cannot record; the tape shows the zoom keys. |
 | Framing the graph | `fit-view.tape` | `fit-view.gif` | `fit-view.ascii` | REQ-VIEW-020, REQ-VIEW-025 | |
-| The keyboard model | `keyboard.tape` | `keyboard.gif` | `keyboard.ascii` | REQ-KEYS-004, REQ-KEYS-005, REQ-KEYS-006 | |
+| The keyboard model | `keyboard.tape` | `keyboard.gif` | `keyboard.ascii` | REQ-KEYS-004, REQ-KEYS-005, REQ-KEYS-006 | Every action the pointer can perform is reachable from the keyboard. The chrome's own focus — `ctrl+g` — is not shown, because the recorder cannot send a control character. |
 | Resizing a node | `resize.tape` | `resize.gif` | `resize.ascii` | REQ-INPUT-100, REQ-INPUT-103 | The gesture is a pointer drag on a resize corner; the tape shows the keyboard equivalent — the resize key turns the arrow keys into a resize. |
-| Nested groups | `subflow.tape` | `subflow.gif` | `subflow.ascii` | REQ-SUB-001, REQ-SUB-020 | |
-| Background and controls | `chrome.tape` | `chrome.gif` | `chrome.ascii` | REQ-CHROME-001, REQ-CHROME-010 | |
-| The standard panels | `panels.tape` | `panels.gif` | `panels.ascii` | REQ-CHROME-022 | |
+| Nested groups | `subflow.tape` | `subflow.gif` | `subflow.ascii` | REQ-SUB-001, REQ-SUB-010, REQ-SUB-011, REQ-SUB-020 | The children's positions are measured from the group's origin, and the last child hangs out of the group and is clipped by it. |
+| Background and controls | `chrome.tape` | `chrome.gif` | `chrome.ascii` | REQ-CHROME-001, REQ-CHROME-010, REQ-CHROME-014 | The zoom controls sit at the bottom left. Their *actions* are the zoom keys, which the `pan-zoom` tape shows; the buttons themselves cannot be clicked in a recording, because VHS cannot send mouse events. |
+| The standard panels | `panels.tape` | `panels.gif` | `panels.ascii` | REQ-CHROME-022, REQ-CHROME-025 | The palette lists the node types the renderer has registered. |
 | Edge types | `edge-types.tape` | `edge-types.gif` | `edge-types.ascii` | REQ-RENDER-031 | |
 | Edge markers | `markers.tape` | `markers.gif` | `markers.ascii` | REQ-RENDER-036 | The five marker shapes, one per edge. |
 | Animated edges | `animated.tape` | `animated.gif` | — | REQ-RENDER-038 | Documentation only: an animation depends on the clock, so its recording cannot be byte-reproducible (REQ-REC-020). |

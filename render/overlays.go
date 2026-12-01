@@ -17,8 +17,7 @@ func (r *Renderer) drawOverlays(canvas *lipgloss.Canvas, snapshot core.Snapshot)
 
 // drawSelectionRect draws the rubber-band rectangle.
 //
-// The engine keeps the rectangle's anchor, but the renderer is told where it
-// ended through the snapshot's gesture state.
+// The rectangle is in flow space, so it is projected before it is drawn.
 func (r *Renderer) drawSelectionRect(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
 	rect, ok := snapshot.SelectionRect()
 	if !ok || rect.IsEmpty() {
@@ -27,18 +26,21 @@ func (r *Renderer) drawSelectionRect(canvas *lipgloss.Canvas, snapshot core.Snap
 
 	style := styleOf(r.theme.SelectionRect)
 
-	top := int(rect.Y)
-	bottom := int(rect.Y+rect.Height) - 1
-	left := int(rect.X)
-	right := int(rect.X+rect.Width) - 1
+	topLeft := snapshot.Viewport().Project(core.Point{X: rect.X, Y: rect.Y})
+	bottomRight := snapshot.Viewport().Project(core.Point{X: rect.X + rect.Width, Y: rect.Y + rect.Height})
+
+	top := int(topLeft.Y)
+	bottom := int(bottomRight.Y)
+	left := int(topLeft.X)
+	right := int(bottomRight.X)
 
 	for x := left; x <= right; x++ {
-		setCell(canvas, x, top, r.glyphs.backgroundLineH, style)
-		setCell(canvas, x, bottom, r.glyphs.backgroundLineH, style)
+		setCell(canvas, x, top, r.glyphs.selectionH, style)
+		setCell(canvas, x, bottom, r.glyphs.selectionH, style)
 	}
 	for y := top; y <= bottom; y++ {
-		setCell(canvas, left, y, r.glyphs.backgroundLineV, style)
-		setCell(canvas, right, y, r.glyphs.backgroundLineV, style)
+		setCell(canvas, left, y, r.glyphs.selectionV, style)
+		setCell(canvas, right, y, r.glyphs.selectionV, style)
 	}
 }
 

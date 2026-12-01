@@ -151,6 +151,18 @@ type InteractionOptions struct {
 	// drag begins, in cells. Defaults to 1.
 	NodeDragThreshold float64
 
+	// NodeExtent constrains every node to a region of flow space. Nil means
+	// unbounded. A node's own extent narrows it further.
+	NodeExtent *Extent
+
+	// DragHandleLookup resolves the content token at a screen position
+	// inside a node. It is what makes a node's drag handle work: the
+	// handle is the token, and the rest of the node belongs to the host
+	// (REQ-MODEL-021).
+	//
+	// It is nil by default, which makes the whole node draggable.
+	DragHandleLookup func(node Node, screen Point) (string, bool)
+
 	// PaneDragThreshold is how far the pointer must move before a pane
 	// drag begins, in cells. Defaults to 1.
 	PaneDragThreshold float64
@@ -251,6 +263,7 @@ const (
 	PanelBottomCenter
 	PanelBottomRight
 	PanelCenterLeft
+	PanelCenter
 	PanelCenterRight
 )
 
@@ -263,6 +276,10 @@ type RenderingOptions struct {
 	// OnlyRenderVisibleElements skips elements outside the canvas. It
 	// defaults to true; set it to false to render everything.
 	OnlyRenderVisibleElements bool
+
+	// AlwaysShowHandles draws the handles of every node, whether or not the
+	// node is relevant to the current gesture. Defaults to false.
+	AlwaysShowHandles bool
 
 	// ElevateNodesOnSelect raises selected nodes above their peers.
 	// Defaults to true.

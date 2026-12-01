@@ -68,10 +68,13 @@ func main() {
 		log.Fatal(err)
 	}
 
-	m := flowtea.New(flowtea.Options{
+	m, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if _, err := tea.NewProgram(m).Run(); err != nil {
 		log.Fatal(err)
@@ -112,7 +115,7 @@ bubbleflow serve --addr localhost:2323
 | ![Animated edges](docs/assets/animated.gif) | ![The zoomed-out overview](docs/assets/zoomed-out.gif) |
 | **Animated edges** — the dash pattern moves along the path | **Zoomed out** — past the text threshold, only the frames remain |
 | ![Background and controls](docs/assets/chrome.gif) | |
-| **Chrome** — the background pattern and the zoom controls | |
+| **Chrome** — the background pattern, the zoom controls and the lock | |
 
 Every recording is made from the same program the documentation describes,
 and every one has a committed text transcript that CI diffs — except the
@@ -129,8 +132,8 @@ click target.
 | Key | Action |
 | --- | --- |
 | `Tab` / `Shift+Tab` | Move the focus |
-| `Enter` | Select the focused element |
-| `Ctrl+Space` | Add the focused element to the selection |
+| `Enter` / `Space` | Select the focused element |
+| `Ctrl+Enter` | Add the focused element to the selection |
 | `Ctrl+A` | Select everything |
 | Arrows | Nudge the selection by one cell (`Shift` for five) |
 | `c` | Connect: press on the source, then on the target |
@@ -140,7 +143,11 @@ click target.
 | `+` / `-` / `0` | Zoom in, out, reset |
 | `1` | Frame the whole graph |
 | `f` | Frame the selection |
+| `Ctrl+G` | Move the focus onto the zoom controls, then `Enter` to press one |
 | `Esc` | Cancel a gesture, or clear the selection |
+
+The zoom controls at the bottom left do the same thing with the mouse, and the
+lock button stops the pointer from changing the graph.
 
 Every binding is overridable, and every action is a key in one struct:
 
@@ -148,6 +155,10 @@ Every binding is overridable, and every action is a key in one struct:
 opts := core.DefaultOptions()
 opts.Interaction.KeyMap.Delete = []string{"x", "backspace"}
 ```
+
+The controls are drawn at the bottom left, and the lock button stops the
+pointer from changing the graph. They are reachable from the keyboard too:
+`Ctrl+G` moves the focus onto them and `Enter` presses the focused one.
 
 ## Headless
 

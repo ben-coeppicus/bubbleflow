@@ -32,10 +32,14 @@ func newModelWithEdge(t *testing.T, animated bool) *Model {
 		t.Fatalf("SetEdges: %v", err)
 	}
 
-	return New(Options{
+	model, err := New(Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return model
 }
 
 func TestAnimatedEdgeSchedulesATick(t *testing.T) {

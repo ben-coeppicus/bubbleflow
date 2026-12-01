@@ -1,6 +1,6 @@
 # Batch 02 — Store & state
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `STORE`
 **Depends on:** ADR-0002 (uncontrolled store + change stream), ADR-0001 (package split)
 
@@ -369,3 +369,4 @@ Q-16, Q-18).
 | v0.1 | 2026-11-30 | Initial batch. |
 | v0.2 | 2026-11-30 | Defaults confirmed; one store per flow. |
 | v0.3 | 2026-11-30 | Q-13 resolved (undo/redo left to the host). Added REQ-STORE-004a (unsubscribe) and REQ-STORE-004b (explicit batching). |
+| v1.0 | 2026-12-01 | The parent chain is resolved once per change, a cyclic parent is rejected, and a group is deleted with its subtree. |

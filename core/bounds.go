@@ -6,12 +6,53 @@ import "math"
 //
 // Hidden nodes are included; filter them out beforehand if they should not
 // count.
+//
+// A group's box grows to cover its children, so that a child that hangs out
+// of its group is still framed by a fit (REQ-SUB-034).
 func GetNodesBounds(nodes []Node) Rect {
+	if len(nodes) == 0 {
+		return Rect{}
+	}
+
+	// The boxes are indexed by position rather than by id: two nodes may
+	// share an id, and a node may have none.
+	index := make(map[string]int, len(nodes))
+	for i, n := range nodes {
+		if n.ID == "" {
+			continue
+		}
+		index[n.ID] = i
+	}
+
+	boxes := make([]Rect, len(nodes))
+	for i, n := range nodes {
+		boxes[i] = n.Bounds()
+	}
+
+	// Grow each group to cover its children. The loop repeats until the
+	// boxes stop growing, so that a group covers a group that covers a node.
+	for changed := true; changed; {
+		changed = false
+		for i, n := range nodes {
+			if n.ParentID == "" {
+				continue
+			}
+			parent, ok := index[n.ParentID]
+			if !ok {
+				continue
+			}
+			union := boxes[parent].Union(boxes[i])
+			if union != boxes[parent] {
+				boxes[parent] = union
+				changed = true
+			}
+		}
+	}
+
 	bounds := Rect{}
 	first := true
 
-	for _, n := range nodes {
-		b := n.Bounds()
+	for _, b := range boxes {
 		if first {
 			bounds = b
 			first = false

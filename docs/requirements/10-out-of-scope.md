@@ -1,6 +1,6 @@
 # Batch 10 — Explicit non-goals
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `OUT`
 
 The features we are deliberately **not** implementing. Writing these down is as
@@ -155,3 +155,4 @@ Each entry records *why not*, *what to do instead*, and *when it might change*.
 | Version | Date | Change |
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. The minimap was removed from the feature set (REQ-OUT-011). SVG export confirmed out of scope; plain-text export added to batch 09. |
+| v1.0 | 2026-12-01 | The `Layout` seam is in place, so that a host can plug in a layout engine. |

@@ -1,6 +1,6 @@
 # Batch 07 — Chrome (background, controls, panels, toolbars)
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `CHROME`
 **Depends on:** ADR-0007 (Compositor for chrome), batch 04 (rendering)
 
@@ -85,7 +85,7 @@ element.
 | **Rationale** | The keyboard model must be complete on its own (Q-10). A mouse-only control is an accessibility hole. |
 | **Acceptance** | Focus can be moved onto the controls and `Enter` activates the focused button. |
 | **Edge cases** | The focus indicator is visible on the focused button. |
-| **Notes** | The flow's focus model has two kinds of focus — *element* focus (nodes/edges) and *chrome* focus (buttons). Chrome focus is tracked separately. |
+| **Notes** | The flow's focus model has two kinds of focus — *element* focus (nodes/edges) and *chrome* focus (buttons). Chrome focus is tracked separately, and is reached with `KeyMap.ChromeFocus` (`ctrl+g` by default) so that `Tab` still cycles the elements. See ADR-0015. |
 
 ### REQ-CHROME-013 — The lock button
 
@@ -115,7 +115,7 @@ element.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The library shall support panels at the nine `PanelPosition` values: `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right`, `center-left`, `center-right`. |
+| **Statement** | The library shall support panels at the nine `PanelPosition` values: `top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right`, `center-left`, `center`, `center-right`. |
 | **Rationale** | Svelte Flow's `<Panel/>`. |
 | **Acceptance** | A panel placed at `bottom-right` is anchored to the canvas's bottom-right corner. |
 | **Edge cases** | A panel larger than the canvas is clipped to it. |
@@ -179,7 +179,7 @@ element.
 | **Statement** | The node palette shall list the node types registered with the renderer, with their display names and descriptions. |
 | **Rationale** | The palette and the registry cannot disagree if the palette reads the registry. |
 | **Acceptance** | Registering a node type adds it to the palette. |
-| **Edge cases** | Selecting a palette entry creates a node of that type at the viewport centre. |
+| **Edge cases** | Selecting a palette entry creates a node of that type at the viewport centre. The standard palette is *display-only* (see the notes on REQ-CHROME-022), so this is the host's job: a host that wants the palette to be interactive supplies its own panel. |
 
 ---
 
@@ -221,7 +221,7 @@ element.
 | **Statement** | A toolbar shall render host-supplied content and shall be interactive by delegating its hit-testing to the host. |
 | **Rationale** | Toolbars contain buttons; the library must not steal their clicks. |
 | **Acceptance** | A click on a toolbar button does not start a node drag or clear the selection. |
-| **Notes** | Chrome hit-testing uses `lipgloss.Compositor.Hit` (ADR-0007), so the toolbar is a layer with an id and its own hit region. **Partly implemented:** a toolbar is drawn above its node, outside the node's box, so a click on it hits nothing and starts no drag. The host's own hit-testing — telling the host *which* button was clicked — is not yet delegated, and is still open. |
+| **Notes** | Chrome hit-testing uses `lipgloss.Compositor.Hit` (ADR-0007), so the toolbar is a layer with an id and its own hit region. The adapter resolves the chrome *before* the event reaches the engine, and hands the event to `tea.Options.OnToolbarClick`, so a click on a toolbar button reaches the host and does not start a drag or clear the selection. See ADR-0015. |
 
 ---
 
@@ -310,3 +310,4 @@ Q-55, Q-56, Q-57, Q-64).
 | v0.1 | 2026-11-30 | Initial batch. The minimap was removed from the feature set. Answers incorporated: controls are keyboard-reachable; the library ships standard panels but consumers may replace them. |
 | v0.2 | 2026-11-30 | Defaults confirmed. Standard panels moved to their own package. |
 | v0.3 | 2026-11-30 | Q-24 resolved: panels render a Bubbles component's `View()` as a layer; interactive components belong to the host. |
+| v1.0 | 2026-12-01 | The ninth panel position is `center`. The chrome has its own focus, reached with `ctrl+g`; the controls are composited as layers, so a pointer event is resolved against them before it reaches the engine. See ADR-0015. |

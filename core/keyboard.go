@@ -13,14 +13,32 @@ import (
 // HandleKey feeds a key event to the flow. It reports whether the flow
 // consumed the key.
 func (s *Store) HandleKey(ev KeyEvent) bool {
-	s.mu.Lock()
-	var d deferred
-	handled := s.handleKeyLocked(ev, &d)
-	s.mu.Unlock()
-
-	d.run()
-	s.publish()
+	handled := false
+	s.withLock(func(d *deferred) {
+		if ev.Released {
+			// A release only records that the key is no longer held.
+			s.setKeyHeldLocked(ev.Key, false)
+			return
+		}
+		s.setKeyHeldLocked(ev.Key, true)
+		handled = s.handleKeyLocked(ev, d)
+	})
 	return handled
+}
+
+// setKeyHeldLocked records that a key is being held, or that it has been
+// released.
+//
+// The caller holds the lock.
+func (s *Store) setKeyHeldLocked(key string, held bool) {
+	if s.heldKeys == nil {
+		s.heldKeys = map[string]bool{}
+	}
+	if held {
+		s.heldKeys[key] = true
+	} else {
+		delete(s.heldKeys, key)
+	}
 }
 
 // handleKeyLocked dispatches a key event to the binding that matches it.
@@ -37,7 +55,7 @@ func (s *Store) handleKeyLocked(ev KeyEvent, d *deferred) bool {
 	case matchesKey(keymap.SelectAll, ev):
 		return s.handleSelectAllLocked(ev)
 	case matchesKey(keymap.Confirm, ev):
-		return s.handleConfirmLocked(ev)
+		return s.handleConfirmLocked(ev, d)
 	case matchesKey(keymap.ToggleSelect, ev):
 		return s.handleToggleSelectLocked(ev)
 	case matchesKey(keymap.Connect, ev):
@@ -50,6 +68,8 @@ func (s *Store) handleKeyLocked(ev KeyEvent, d *deferred) bool {
 		return s.focusNextLocked()
 	case matchesKey(keymap.FocusPrev, ev):
 		return s.focusPreviousLocked()
+	case matchesKey(keymap.ChromeFocus, ev):
+		return s.focusChromeLocked()
 	case matchesKey(keymap.MoveUp, ev):
 		return s.nudgeLocked(ev, 0, -1)
 	case matchesKey(keymap.MoveDown, ev):
@@ -87,7 +107,7 @@ func (s *Store) handleCancelLocked(ev KeyEvent, d *deferred) bool {
 	}
 
 	if s.state.gesture.Active() {
-		s.cancelGestureLocked()
+		s.cancelGestureLocked(d)
 		s.revision++
 		return true
 	}
@@ -124,29 +144,118 @@ func (s *Store) handleDeleteLocked(ev KeyEvent, d *deferred) bool {
 		return false
 	}
 
-	if handler := s.opts.Events.OnBeforeDelete; handler != nil {
-		ok, filteredNodes, filteredEdges := handler(nodes, edges)
-		if !ok {
-			return true
+	// The host's handler is consulted outside the lock, so that it may call
+	// back into the store (REQ-EVENT-004).
+	d.addPrepare(func() {
+		targetNodes, targetEdges := nodes, edges
+
+		if handler := s.opts.Events.OnBeforeDelete; handler != nil {
+			ok, filteredNodes, filteredEdges := handler(nodes, edges)
+			if !ok {
+				return
+			}
+			// The filtered lists must be a subset of the original;
+			// anything else is treated as a veto.
+			if !isNodeSubset(filteredNodes, nodes) || !isEdgeSubset(filteredEdges, edges) {
+				return
+			}
+			targetNodes, targetEdges = filteredNodes, filteredEdges
 		}
-		nodes, edges = filteredNodes, filteredEdges
+
+		var removedNodes []Node
+		var removedEdges []Edge
+
+		s.applyLocked(func() {
+			removedNodes, removedEdges = s.deleteLocked(targetNodes, targetEdges)
+		})
+
+		d.add(func() {
+			if handler := s.opts.Events.OnDelete; handler != nil {
+				handler(removedNodes, removedEdges)
+			}
+		})
+	})
+
+	return true
+}
+
+// deleteLocked removes the given nodes and edges.
+//
+// It reports everything that was removed, including the descendants of a
+// deleted group and the edges that went with them (REQ-EVENT-091).
+//
+// The caller holds the lock.
+func (s *Store) deleteLocked(nodes []Node, edges []Edge) ([]Node, []Edge) {
+	removedNodes := make([]Node, 0, len(nodes))
+	removedEdges := make([]Edge, 0, len(edges))
+
+	removeEdge := func(id string) {
+		edge, ok := s.edges[id]
+		if !ok {
+			return
+		}
+		delete(s.edges, id)
+		s.edgeOrder = remove(s.edgeOrder, id)
+		s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeRemove, ID: id})
+		removedEdges = append(removedEdges, *edge)
+	}
+
+	for _, edge := range edges {
+		removeEdge(edge.ID)
 	}
 
 	for _, node := range nodes {
-		s.removeNodeLocked(node.ID)
-	}
-	for _, edge := range edges {
-		if _, ok := s.edges[edge.ID]; ok {
-			delete(s.edges, edge.ID)
-			s.edgeOrder = remove(s.edgeOrder, edge.ID)
-			s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeRemove, ID: edge.ID})
+		if _, ok := s.nodes[node.ID]; !ok {
+			continue
 		}
+		// A group's descendants go with it.
+		for _, descendantID := range s.descendantsLocked(node.ID) {
+			if descendant, ok := s.nodes[descendantID]; ok {
+				removedNodes = append(removedNodes, *descendant)
+			}
+			removedEdges = append(removedEdges, s.removeOneNodeLocked(descendantID)...)
+		}
+		if current, ok := s.nodes[node.ID]; ok {
+			removedNodes = append(removedNodes, *current)
+		}
+		removedEdges = append(removedEdges, s.removeOneNodeLocked(node.ID)...)
 	}
 
 	s.revision++
 
-	if handler := s.opts.Events.OnDelete; handler != nil {
-		d.add(func() { handler(nodes, edges) })
+	return removedNodes, removedEdges
+}
+
+// isNodeSubset reports whether every node of the first list is in the second.
+func isNodeSubset(subset, superset []Node) bool {
+	for _, node := range subset {
+		found := false
+		for _, candidate := range superset {
+			if candidate.ID == node.ID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}
+
+// isEdgeSubset reports whether every edge of the first list is in the second.
+func isEdgeSubset(subset, superset []Edge) bool {
+	for _, edge := range subset {
+		found := false
+		for _, candidate := range superset {
+			if candidate.ID == edge.ID {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
 	}
 	return true
 }
@@ -162,7 +271,12 @@ func (s *Store) handleSelectAllLocked(ev KeyEvent) bool {
 // handleConfirmLocked selects the focused element.
 //
 // The caller holds the lock.
-func (s *Store) handleConfirmLocked(ev KeyEvent) bool {
+func (s *Store) handleConfirmLocked(ev KeyEvent, d *deferred) bool {
+	// The chrome has the focus: activating it performs its action.
+	if s.chromeFocus != "" {
+		return s.activateControlLocked(s.chromeFocus, d)
+	}
+
 	if s.focusedID == "" {
 		return false
 	}
@@ -194,6 +308,14 @@ func (s *Store) handleToggleSelectLocked(ev KeyEvent) bool {
 		}
 		return true
 	}
+	if _, ok := s.edges[s.focusedID]; ok {
+		if s.selection.HasEdge(s.focusedID) {
+			s.setSelectionLocked(s.selection.Nodes, remove(s.selection.Edges, s.focusedID))
+		} else {
+			s.setSelectionLocked(s.selection.Nodes, append(s.selection.Edges, s.focusedID))
+		}
+		return true
+	}
 	return false
 }
 
@@ -214,6 +336,10 @@ func (s *Store) focusPreviousLocked() bool {
 
 // focusBy moves the focus by delta places through the focusable elements.
 //
+// The focus order is the elements: the nodes in z-order and then the edges.
+// The chrome has its own focus, reached with the chrome-focus key, so that
+// the flow does not take Tab away from the host (REQ-CHROME-012).
+//
 // The caller holds the lock.
 func (s *Store) focusBy(delta int) bool {
 	ids := s.focusableIDsLocked()
@@ -232,7 +358,36 @@ func (s *Store) focusBy(delta int) bool {
 	}
 
 	next := (index + delta + len(ids)) % len(ids)
+	if next < 0 {
+		next += len(ids)
+	}
+
 	s.focusedID = ids[next]
+	s.chromeFocus = ""
+	s.revision++
+	return true
+}
+
+// focusChromeLocked moves the chrome focus to the next control.
+//
+// The caller holds the lock.
+func (s *Store) focusChromeLocked() bool {
+	controls := s.controlIDsLocked()
+	if len(controls) == 0 {
+		return false
+	}
+
+	index := -1
+	for i, id := range controls {
+		if id == s.chromeFocus {
+			index = i
+			break
+		}
+	}
+
+	next := (index + 1) % len(controls)
+	s.chromeFocus = controls[next]
+	s.focusedID = ""
 	s.revision++
 	return true
 }

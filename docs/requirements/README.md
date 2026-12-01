@@ -1,6 +1,6 @@
 # Requirements
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 
 Requirements are written in **batches**. Each batch covers one functional area and
 is expanded to full depth — statement, rationale, acceptance criteria, edge cases —
@@ -12,21 +12,25 @@ change is noted in the batch's revision log.
 
 | Batch | Area | File | Depth | Status |
 | --- | --- | --- | --- | --- |
-| 01 | Data model | [01-model.md](01-model.md) | Full | Draft — defaults confirmed |
-| 02 | Store & state | [02-store.md](02-store.md) | Full | Draft — defaults confirmed |
-| 03 | Viewport & transform | [03-viewport.md](03-viewport.md) | Full | Draft — defaults confirmed |
-| 04 | Rendering | [04-rendering.md](04-rendering.md) | Full | Draft — defaults confirmed |
-| 05 | Pointer & keyboard interaction | [05-interaction.md](05-interaction.md) | Full | Draft — defaults confirmed |
-| 06 | Events & callbacks | [06-events.md](06-events.md) | Full | Draft — defaults confirmed |
-| 07 | Chrome (background, controls, panels, toolbars) | [07-chrome.md](07-chrome.md) | Full | Draft — defaults confirmed |
-| 08 | Subflows & grouping | [08-subflows.md](08-subflows.md) | Full | Draft — defaults confirmed |
-| 09 | Quality, performance, accessibility | [09-quality.md](09-quality.md) | Full | Draft — defaults confirmed |
-| 10 | Explicit non-goals | [10-out-of-scope.md](10-out-of-scope.md) | Full | Draft — defaults confirmed |
-| 11 | Recordings & visual regression | [11-recording-and-visual-testing.md](11-recording-and-visual-testing.md) | Full | Draft — defaults confirmed |
+| 01 | Data model | [01-model.md](01-model.md) | Full | Agreed |
+| 02 | Store & state | [02-store.md](02-store.md) | Full | Agreed |
+| 03 | Viewport & transform | [03-viewport.md](03-viewport.md) | Full | Agreed |
+| 04 | Rendering | [04-rendering.md](04-rendering.md) | Full | Agreed |
+| 05 | Pointer & keyboard interaction | [05-interaction.md](05-interaction.md) | Full | Agreed |
+| 06 | Events & callbacks | [06-events.md](06-events.md) | Full | Agreed |
+| 07 | Chrome (background, controls, panels, toolbars) | [07-chrome.md](07-chrome.md) | Full | Agreed |
+| 08 | Subflows & grouping | [08-subflows.md](08-subflows.md) | Full | Agreed |
+| 09 | Quality, performance, accessibility | [09-quality.md](09-quality.md) | Full | Agreed |
+| 10 | Explicit non-goals | [10-out-of-scope.md](10-out-of-scope.md) | Full | Agreed |
+| 11 | Recordings & visual regression | [11-recording-and-visual-testing.md](11-recording-and-visual-testing.md) | Full | Agreed |
 
-All eleven batches are written to full depth, their **defaults are confirmed**, and
-**no blocking questions remain**. Every batch ends with a *Confirmed defaults*
+All eleven batches are written to full depth, their **defaults are confirmed**,
+and **no blocking questions remain**. Every batch ends with a *Confirmed defaults*
 table and a list of the questions that touched it.
+
+All eleven batches are now **Agreed**: every *Must* requirement has a passing
+test in the Go test suite. The batches that changed while they were being
+implemented carry the change in their revision log.
 
 The questions raised during research, requirements and design were all answered
 by 2026-11-30 and are recorded in
@@ -53,6 +57,22 @@ by 2026-11-30 and are recorded in
 `Store.Batch(func())` groups mutations into one change set (REQ-STORE-004b), and
 `OnChange`/`OnError` return an unsubscribe function (REQ-STORE-004a). Both were
 added after the defaults walkthrough.
+
+### Changes made while implementing
+
+Implementing the batches changed a few requirements. Each change is recorded in
+the revision log of the batch it belongs to:
+
+| Batch | Change |
+| --- | --- |
+| 01 | A cyclic parent is **rejected**, not treated as a root (REQ-MODEL-022). |
+| 04 | `NodeRenderResult.Frame bool` became `NoFrame bool`, so that the frame is drawn unless the renderer opts out (REQ-RENDER-024). |
+| 05 | The chrome focus has its own key, `ctrl+g`, so that `Tab` still belongs to the host (REQ-KEYS-003). |
+| 05 | `Space` selects the focused element; the pan-activation key is a *held* key, which the adapter reports (REQ-KEYS-003, REQ-INPUT-004). |
+| 07 | The ninth panel position is `center` (REQ-CHROME-020). |
+| 07 | The chrome has its own focus, and the controls are reachable from it (REQ-CHROME-012). See ADR-0015. |
+| 07 | The renderer reports an unregistered node or edge type through a hook, and the hook is **opt-in** (REQ-RENDER-023). |
+| 08 | A child is clipped by erasing what falls outside its group (REQ-SUB-011). See ADR-0016. |
 
 ## ID scheme
 

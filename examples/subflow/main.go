@@ -30,10 +30,13 @@ func main() {
 		log.Fatal(err)
 	}
 
-	m := flowtea.New(flowtea.Options{
+	m, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if _, err := tea.NewProgram(m).Run(); err != nil {
 		log.Fatal(err)
@@ -45,19 +48,22 @@ func main() {
 func seed(store *core.Store) error {
 	// The group. It is an ordinary node whose type is "group"; the renderer
 	// draws it as a labelled frame.
-	group := core.NewNode("group", core.Point{X: 0, Y: 0}, "Build")
+	group := core.NewNode("group", core.Point{X: 6, Y: 4}, "Build")
 	group.WithType("group").WithSize(44, 12)
 
-	// The children. Their positions are relative to the group's origin.
-	compile := core.NewNode("compile", core.Point{X: 4, Y: 4}, "Compile")
-	compile.WithType("service").WithSize(18, 3).WithParent("group")
+	// The children. Their positions are relative to the group's origin
+	// (REQ-SUB-001), so they move with the group when it is dragged.
+	compile := core.NewNode("compile", core.Point{X: 2, Y: 3}, "Compile")
+	compile.WithType("service").WithSize(16, 3)
+	compile.WithParent("group")
 
-	package_ := core.NewNode("package", core.Point{X: 24, Y: 4}, "Package")
-	package_.WithType("service").WithSize(18, 3).WithParent("group")
+	package_ := core.NewNode("package", core.Point{X: 20, Y: 3}, "Package")
+	package_.WithType("service").WithSize(16, 3)
+	package_.WithParent("group")
 
 	// A node outside the group, so the edge crossing the boundary is
 	// visible.
-	publish := core.NewNode("publish", core.Point{X: 52, Y: 4}, "Publish")
+	publish := core.NewNode("publish", core.Point{X: 62, Y: 10}, "Publish")
 	publish.WithType("output").WithSize(18, 3)
 
 	nodes := []core.Node{group, compile, package_, publish}

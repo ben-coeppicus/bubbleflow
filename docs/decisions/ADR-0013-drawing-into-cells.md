@@ -1,4 +1,4 @@
-# ADR-0012 — Drawing into cells: Lip Gloss for boxes, Ultraviolet for glyphs
+# ADR-0013 — Drawing into cells: Lip Gloss for boxes, Ultraviolet for glyphs
 
 - **Status:** Accepted
 - **Date:** 2026-11-30

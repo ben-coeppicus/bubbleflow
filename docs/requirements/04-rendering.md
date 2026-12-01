@@ -1,6 +1,6 @@
 # Batch 04 — Rendering
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `RENDER`
 **Depends on:** ADR-0007 (Lip Gloss Canvas substrate), ADR-0005 (zoom model), batch 01 (model), batch 03 (viewport)
 
@@ -154,16 +154,16 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | **Statement** | The renderer shall support a registry mapping a node type to a `NodeRenderer`, invoked with the node, its screen rect and the theme. |
 | **Rationale** | Svelte Flow's `nodeTypes`. Custom nodes are how a host adds domain-specific appearance. |
 | **Acceptance** | `RegisterNodeType("service", fn)` makes every node with `Type: "service"` render via `fn`. |
-| **Edge cases** | An unregistered type falls back to the default renderer and logs a warning once per type. |
+| **Edge cases** | An unregistered type falls back to the default renderer and is reported **once per type** through the renderer's warning hook. The hook is opt-in: `render.Options.Warn` is nil by default, because a library that writes to the host's log unbidden is rude. |
 
 ### REQ-RENDER-024 — Renderer output shape
 
 | | |
 | --- | --- |
 | **Level** | Should |
-| **Statement** | A `NodeRenderer` shall return the content lines of the node, and may optionally report a measured size and whether the frame should be drawn. |
+| **Statement** | A `NodeRenderer` shall return the content lines of the node, and may optionally report a measured size and say that the frame should not be drawn. |
 | **Rationale** | Most custom nodes want "content inside the standard frame"; some want "I drew everything". |
-| **Acceptance** | `func(ctx NodeRenderContext) NodeRenderResult` where `NodeRenderResult{Lines []string, Size *Dimensions, Frame bool}`. `Frame` defaults to true when omitted. |
+| **Acceptance** | `func(ctx NodeRenderContext) NodeRenderResult` where `NodeRenderResult{Lines []string, Size *Dimensions, NoFrame bool}`. The frame is drawn unless the renderer sets `NoFrame`, so a renderer that returns only its lines gets the standard frame. |
 | **Notes** | REQ-MODEL-012's auto-measure uses `Size` when the node declares no size. |
 
 ### REQ-RENDER-025 — Per-type theming
@@ -310,7 +310,7 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | **Level** | Should |
 | **Statement** | The renderer shall provide an optional Braille (U+2800–U+28FF) edge renderer giving 2×4 sub-cell resolution, selectable per edge type or globally. |
 | **Rationale** | Smoother curves for users whose terminal renders braille well. |
-| **Acceptance** | Registering the Braille renderer under a type name makes those edges render as braille dots. |
+| **Acceptance** | `r.RegisterBrailleEdgeType("braille", render.NewBrailleEdgeRenderer())` makes those edges render as braille dots. |
 | **Edge cases** | Braille edges cannot share a cell with text; the renderer shall treat the edge as occupying the whole cell. |
 
 ### REQ-RENDER-040 — Custom edge renderers
@@ -555,3 +555,4 @@ Q-23, Q-26, Q-54).
 | v0.3 | 2026-11-30 | Defaults confirmed. Three glyph sets added (REQ-RENDER-044/045), with Nerd Font opt-in. |
 | v0.4 | 2026-11-30 | Markers, animated edges and toolbars implemented. The arrow vocabulary, the label background and the toolbar anchoring are recorded as notes. |
 | v0.5 | 2026-11-30 | The default edge routing is now orthogonal with sharp ninety-degree corners, rather than a bezier (REQ-RENDER-031a). The edge offset and corner radius are scaled to cells. |
+| v1.0 | 2026-12-01 | Implemented in full: culling, the draw order, the text threshold, the reduced-detail mode, the Braille edge renderer, the edge labels and the theme's opaque chrome. |

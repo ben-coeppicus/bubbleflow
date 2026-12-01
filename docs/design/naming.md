@@ -354,6 +354,7 @@ n.WithType("service").WithSize(30, 8)
 ```go
 func (n Node) Bounds() Rect                 // the box in flow space
 func (n Node) AbsolutePosition() Point      // composed through the parent chain
+func (n Node) Anchor() Point                // the node's origin point, in flow space
 func (n Node) EffectiveSize() Dimensions    // declared, else measured, else default
 func (n Node) EffectiveHandles() []Handle   // explicit, else derived
 func (n Node) IsDraggable(def bool) bool
@@ -415,6 +416,25 @@ func (s *Store) ConnectedEdges(nodeID string) []Edge
 func (s *Store) NodeBounds() Rect
 func (s *Store) NodesInitialized() bool
 
+// Subflows
+func (s *Store) Children(id string) []string
+func (s *Store) Descendants(id string) []string
+func (s *Store) AbsolutePosition(id string) Point
+func (s *Store) ApplyLayout(layout Layout) error
+
+// Chrome
+func (s *Store) ControlIDs() []string
+func (s *Store) SetChromeFocus(id string)
+func (s *Store) ChromeFocus() string
+func (s *Store) ActivateControl(id string) bool
+func (s *Store) SetInteractive(interactive bool)
+func (s *Store) Interactive() bool
+
+// Keys and time
+func (s *Store) SetKeyHeld(key string, held bool)
+func (s *Store) KeyHeld(key string) bool
+func (s *Store) Tick(dt time.Duration) bool
+
 // Input
 func (s *Store) HandlePointer(ev PointerEvent) bool   // reports whether it was consumed
 func (s *Store) HandleKey(ev KeyEvent) bool          // reports whether it was consumed
@@ -437,6 +457,23 @@ func (s *Store) Batch(fn func())
 func (s *Store) Reset()
 ```
 
+### 3.6a The resize corner
+
+```go
+// ResizeCorner is one of a node's four resize corners.
+type ResizeCorner struct {
+    X int // -1 for the left edge, 1 for the right edge
+    Y int // -1 for the top edge, 1 for the bottom edge
+}
+
+var (
+    ResizeTopLeft     = ResizeCorner{X: -1, Y: -1}
+    ResizeTopRight    = ResizeCorner{X: 1, Y: -1}
+    ResizeBottomLeft  = ResizeCorner{X: -1, Y: 1}
+    ResizeBottomRight = ResizeCorner{X: 1, Y: 1}
+)
+```
+
 ### 3.7 Snapshot
 
 ```go
@@ -448,8 +485,17 @@ func (s Snapshot) Node(id string) (Node, bool)
 func (s Snapshot) Edge(id string) (Edge, bool)
 func (s Snapshot) Selection() Selection
 func (s Snapshot) FocusedID() string
+func (s Snapshot) ChromeFocus() string
+func (s Snapshot) Interactive() bool
+func (s Snapshot) HoveredNodeID() string
+func (s Snapshot) HoveredEdgeID() string
 func (s Snapshot) Viewport() Viewport
+func (s Snapshot) Size() (width, height int)
 func (s Snapshot) Options() Options
+func (s Snapshot) ConnectionState() ConnectionState
+func (s Snapshot) SelectionRect() (Rect, bool)
+func (s Snapshot) NodeBounds() Rect
+func (s Snapshot) AbsolutePosition(id string) Point
 ```
 
 ### 3.8 Selection
@@ -784,8 +830,12 @@ type KeyMap struct {
     MoveStepLarge  float64
     FocusNext      []string
     FocusPrev      []string
+    ChromeFocus    []string
     Confirm        []string
     ToggleSelect   []string
+    Connect        []string
+    Reconnect      []string
+    Resize         []string
     ZoomIn         []string
     ZoomOut        []string
     ZoomReset      []string
@@ -850,6 +900,32 @@ func Bool(b bool) *bool
 ```
 
 ### 3.17 Layout
+
+```go
+type Layout interface {
+    Layout(nodes []Node, edges []Edge) ([]Node, error)
+}
+
+type LayoutFunc func(nodes []Node, edges []Edge) ([]Node, error)
+
+func (s *Store) ApplyLayout(layout Layout) error
+```
+
+### 3.17a The built-in types
+
+```go
+const (
+    NodeTypeDefault = "default"
+    NodeTypeInput   = "input"
+    NodeTypeOutput  = "output"
+    GroupType       = "group"
+)
+
+func IsBuiltInNodeType(nodeType string) bool
+func IsBuiltInEdgeType(edgeType string) bool
+```
+
+### 3.17b Layout
 
 ```go
 type Layout interface {
@@ -952,11 +1028,22 @@ type Options struct {
     // Toolbars produces the node and edge toolbars drawn on top of the
     // graph. It is nil when there are none.
     Toolbars ToolbarProvider
+
+    // Warn receives the warnings about unregistered node and edge types.
+    // It is nil by default.
+    Warn func(format string, args ...any)
 }
 
 func New(opts Options) *Renderer
 func (r *Renderer) RegisterNodeType(name string, fn NodeRenderer)
 func (r *Renderer) RegisterEdgeType(name string, fn EdgeRenderer)
+func (r *Renderer) RegisterBrailleEdgeType(name string, fn EdgeRenderer)
+func (r *Renderer) DescribeNodeType(nodeType, name, description string)
+func (r *Renderer) NodeTypes() []string
+func (r *Renderer) EdgeTypes() []string
+func (r *Renderer) NodeTypeInfo(nodeType string) (name, description string)
+func (r *Renderer) SetPanels(panels []PanelContent)
+func (r *Renderer) Panels() []PanelContent
 func (r *Renderer) Render(snapshot core.Snapshot, w, h int) *Frame
 
 // RenderFrame draws a snapshot at a given dash phase.
@@ -971,6 +1058,7 @@ func (r *Renderer) SetToolbars(provider ToolbarProvider)
 
 // Toolbar is a block of content anchored to an element.
 type Toolbar struct {
+    ID     string
     NodeID string
     EdgeID string
     Lines  []string
@@ -991,8 +1079,18 @@ func (f *Frame) Height() int
 func (f *Frame) CellAt(x, y int) rune
 func (f *Frame) Canvas() *lipgloss.Canvas
 
+// ChromeHit returns the id of the chrome element under a screen position.
+func (f *Frame) ChromeHit(x, y int) (string, bool)
+
 // Node rendering
-type NodeRenderer func(ctx NodeRenderContext) []string
+type NodeRenderer func(ctx NodeRenderContext) NodeRenderResult
+
+// NodeRenderResult is what a node renderer produces.
+type NodeRenderResult struct {
+    Lines   []string
+    Size    *core.Dimensions
+    NoFrame bool
+}
 
 type NodeRenderContext struct {
     Node  core.Node
@@ -1027,6 +1125,8 @@ type Theme struct {
     Edge              lipgloss.Style
     EdgeSelected      lipgloss.Style
     EdgeLabel         lipgloss.Style
+    EdgeLabelBackground lipgloss.Style
+    Focus             lipgloss.Style
     Handle            lipgloss.Style
     HandleTarget      lipgloss.Style
     ConnectionLine    lipgloss.Style
@@ -1047,6 +1147,16 @@ type NodeTheme struct {
 
 func DefaultDarkTheme() Theme
 func DefaultLightTheme() Theme
+
+// StaticPanel is a panel with fixed content.
+type StaticPanel struct{ /* … */ }
+
+func NewStaticPanel(id string, position core.PanelPosition, lines []string) *StaticPanel
+
+// The Braille edge renderer draws its edges with dots rather than with
+// box-drawing glyphs.
+func NewBrailleEdgeRenderer() EdgeRenderer
+func NewBrailleEdgeRendererOfType(edgeType string) EdgeRenderer
 ```
 
 > **Note:** `GlyphSet` lives in `core`, not `render`, because
@@ -1128,17 +1238,33 @@ type Options struct {
 
     // Panels are the blocks of content drawn on top of the graph. When it is
     // nil the standard panels are used, as enabled by the store's options.
+    // A host panel at the same position as a standard one replaces it.
     Panels []render.PanelContent
+
+    // OnChromeClick is called when a pointer event lands on a piece of
+    // chrome: a panel, a toolbar or a control. It reports whether it
+    // handled the event.
+    OnChromeClick func(id string, ev core.PointerEvent) bool
+
+    // OnToolbarClick is called when a pointer event lands on a toolbar.
+    OnToolbarClick func(id string, ev core.PointerEvent) bool
 }
 
 type Model struct{ /* … */ }
 
-func New(opts Options) *Model
+func New(opts Options) (*Model, error)
+func MustNew(opts Options) *Model
 func (m *Model) Init() tea.Cmd
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd)
 func (m *Model) View() tea.View
 func (m *Model) Handle(msg tea.Msg) (handled bool, cmd tea.Cmd)
 func (m *Model) Store() *core.Store
+
+// Suspending the flow, for a host that runs a modal interaction of its own.
+func (m *Model) Suspend()
+func (m *Model) Resume()
+func (m *Model) SetEnabled(enabled bool)
+func (m *Model) Enabled() bool
 ```
 
 > **Note:** the model implements `tea.Model`, so it can be given straight to

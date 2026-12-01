@@ -103,4 +103,11 @@ type KeyEvent struct {
 
 	// Mods are the modifier keys that were held.
 	Mods Modifiers
+
+	// Released is true for a key being released. The zero value is a key
+	// press, which is what a host that does not report releases sends.
+	Released bool
 }
+
+// IsDown reports whether the event is a key press rather than a release.
+func (e KeyEvent) IsDown() bool { return !e.Released }

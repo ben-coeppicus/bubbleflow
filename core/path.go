@@ -48,6 +48,19 @@ const (
 	EdgeTypeSmoothStep = "smoothstep"
 )
 
+// IsBuiltInEdgeType reports whether an edge type is one of the built-in
+// geometries.
+//
+// The built-in types are drawn by the engine itself; only a type outside this
+// set needs a registered renderer.
+func IsBuiltInEdgeType(edgeType string) bool {
+	switch edgeType {
+	case "", EdgeTypeDefault, EdgeTypeBezier, EdgeTypeStraight, EdgeTypeStep, EdgeTypeSmoothStep:
+		return true
+	}
+	return false
+}
+
 // PathParams describes the endpoints of an edge.
 //
 // The zero value of SourcePosition and TargetPosition is
@@ -105,6 +118,11 @@ type Path struct {
 	// Source and Target are the edge's endpoints, in flow space.
 	Source Point
 	Target Point
+
+	// SourcePosition and TargetPosition are the sides the endpoints sit on.
+	// A renderer that rebuilds the geometry needs them (REQ-RENDER-039).
+	SourcePosition Position
+	TargetPosition Position
 }
 
 // EdgeCenter returns the point at the middle of the path, which is where a
@@ -156,8 +174,10 @@ func BezierPath(p PathParams) Path {
 			X: labelX,
 			Y: labelY,
 		},
-		Source: Point{X: p.SourceX, Y: p.SourceY},
-		Target: Point{X: p.TargetX, Y: p.TargetY},
+		Source:         Point{X: p.SourceX, Y: p.SourceY},
+		Target:         Point{X: p.TargetX, Y: p.TargetY},
+		SourcePosition: p.SourcePosition,
+		TargetPosition: p.TargetPosition,
 	}
 }
 
@@ -170,9 +190,11 @@ func StraightPath(p PathParams) Path {
 			{X: p.SourceX, Y: p.SourceY},
 			{X: p.TargetX, Y: p.TargetY},
 		},
-		LabelPos: Point{X: labelX, Y: labelY},
-		Source:   Point{X: p.SourceX, Y: p.SourceY},
-		Target:   Point{X: p.TargetX, Y: p.TargetY},
+		LabelPos:       Point{X: labelX, Y: labelY},
+		Source:         Point{X: p.SourceX, Y: p.SourceY},
+		Target:         Point{X: p.TargetX, Y: p.TargetY},
+		SourcePosition: p.SourcePosition,
+		TargetPosition: p.TargetPosition,
 	}
 }
 
@@ -204,10 +226,12 @@ func stepPath(p PathParams, radius float64) Path {
 	points = roundCorners(points, radius)
 
 	return Path{
-		Points:   points,
-		LabelPos: Point{X: labelX, Y: labelY},
-		Source:   Point{X: p.SourceX, Y: p.SourceY},
-		Target:   Point{X: p.TargetX, Y: p.TargetY},
+		Points:         points,
+		LabelPos:       Point{X: labelX, Y: labelY},
+		Source:         Point{X: p.SourceX, Y: p.SourceY},
+		Target:         Point{X: p.TargetX, Y: p.TargetY},
+		SourcePosition: p.SourcePosition,
+		TargetPosition: p.TargetPosition,
 	}
 }
 

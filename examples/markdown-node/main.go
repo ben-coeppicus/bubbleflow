@@ -51,15 +51,18 @@ func main() {
 	renderer := render.New(render.Options{Theme: render.DefaultDarkTheme()})
 	renderer.RegisterNodeType("markdown", func(ctx render.NodeRenderContext) render.NodeRenderResult {
 		return render.NodeRenderResult{
-			Frame: true,
+
 			Lines: ctx.Node.Lines,
 		}
 	})
 
-	m := flowtea.New(flowtea.Options{
+	m, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: renderer,
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if _, err := tea.NewProgram(m).Run(); err != nil {
 		log.Fatal(err)

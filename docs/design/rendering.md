@@ -113,17 +113,21 @@ Bottom → top:
 | --- | --- | --- | --- |
 | 1 | Background | pans & zooms | Dot/line/cross pattern |
 | 2 | Edges | pans & zooms | Below nodes, as in Svelte Flow |
-| 3 | Nodes | pans & zooms | Frames + content |
+| 3 | Node frames | pans & zooms | Frames + content |
 | 4 | Node/edge toolbars | pans & zooms | Anchored to element, clipped |
 | 5 | Selection rectangle | pans & zooms | Rubber band |
 | 6 | Connection line | pans & zooms | Live drag preview |
 | 7 | Handles | pans & zooms | Only on hovered/selected/connecting nodes |
-| 8 | Controls, Panels | fixed | Chrome |
-| 9 | Controls | fixed | Chrome |
-| 10 | Panels | fixed | Chrome |
+| 8 | Chrome | fixed | Controls and panels, composited |
 
 Chrome layers are drawn last and never occlude by accident: they are composited
-into the same buffer after the panned layers.
+into the same buffer after the panned layers, and they carry an opaque
+background (REQ-CHROME-041).
+
+The node frames are drawn in the order of the parent tree: a parent comes
+before its children, whatever their z-index, because a group is a container
+(REQ-SUB-012). The handles are a separate layer, so that the rubber band and
+the connection preview do not cover them.
 
 ### 3.1 Background pattern
 
@@ -369,29 +373,22 @@ Chrome is composited with `lipgloss.Layer` and `lipgloss.Compositor`, whose
 This is what makes a control button clickable without the graph layer needing to
 know about chrome.
 
-## 7. Controls
+## 7. The chrome in one place
 
-The controls are a vertical or horizontal stack of buttons in a corner. Each button
-is a 3×1 or 1×1 cell region with a glyph:
+The controls and the panels are the same kind of thing: a block of content at a
+fixed screen position, with an id, and a hit region.
 
-| Button | Glyph |
-| --- | --- |
-| Zoom in | `+` |
-| Zoom out | `-` |
-| Fit view | `⤢` |
-| Lock (toggle interactivity) | `🔒` / `🔓` (or `◉`/`○` for ASCII terminals) |
+| | Controls | Panels |
+| --- | --- | --- |
+| Content | a stack of buttons | whatever the host supplies |
+| Id | `control:zoom-in`, `control:zoom-out`, `control:fit-view`, `control:lock` | the panel's own id |
+| Position | one of the nine `PanelPosition`s | one of the nine `PanelPosition`s |
+| Hit region | the button's cells | the panel's box |
 
-Buttons are hoverable (highlighted) and clickable. When `ShowInteractive` is off,
-the lock button is hidden and all graph interactions are disabled — matching
-Svelte Flow's "lock" behaviour.
+The controls' ids are the *same* ids the engine uses for its chrome focus, so
+that the keyboard and the pointer can never disagree about what a button is.
 
-## 8. Panels
-
-A panel is a rectangular region at one of the nine `PanelPosition`s with a
-padding, drawn as an opaque (or translucent) rounded box. The host supplies its
-content as pre-rendered lines.
-
-## 9. Frames and performance
+## 8. Frames and performance
 
 Rendering is synchronous and runs on the Bubble Tea update loop. To avoid
 re-rendering when nothing changed, the adapter caches the last rendered
@@ -407,7 +404,7 @@ For very large graphs the renderer uses:
   the renderer switches to a "dots only" mode for edges and simple frames for
   nodes, and says so in the status bar.
 
-## 10. Theme
+## 9. Theme
 
 ```go
 type Theme struct { /* see api.md §6.2 */ }
@@ -418,7 +415,7 @@ holds Lip Gloss styles; `lipgloss` handles ANSI colour degradation automatically
 
 Node-type-specific styles live in `Theme.NodeTypes map[string]NodeTheme`.
 
-## 11. Golden-file tests
+## 10. Golden-file tests
 
 Each rendering test writes the canvas to a `.golden` file containing the raw text
 and (optionally) the ANSI styling. The test compares byte-for-byte. Reviewers

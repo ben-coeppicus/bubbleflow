@@ -1,6 +1,7 @@
 package tea
 
 import (
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -99,6 +100,15 @@ func button(b tea.MouseButton) core.MouseButton {
 func (m *Model) handleClick(msg tea.MouseClickMsg) (bool, tea.Cmd) {
 	mouse := tea.Mouse(msg)
 
+	// The chrome is resolved before the event reaches the engine: a click
+	// on a panel or a toolbar is not the graph's business, and a click on a
+	// control performs the control's action (REQ-CHROME-011).
+	if id, ok := m.chromeHit(mouse); ok {
+		if m.handleChrome(id, pointerEvent(core.PointerDown, mouse)) {
+			return true, nil
+		}
+	}
+
 	if m.isDoubleClick(mouse) {
 		m.lastClick = time.Time{}
 		m.store.HandlePointer(core.PointerEvent{
@@ -116,7 +126,43 @@ func (m *Model) handleClick(msg tea.MouseClickMsg) (bool, tea.Cmd) {
 	m.lastClickX, m.lastClickY = mouse.X, mouse.Y
 
 	m.store.HandlePointer(pointerEvent(core.PointerDown, mouse))
+	m.panning = m.store.Gesture().Active()
+
 	return true, nil
+}
+
+// chromeHit returns the id of the chrome element under the pointer.
+func (m *Model) chromeHit(mouse tea.Mouse) (string, bool) {
+	if m.lastFrame == nil {
+		return "", false
+	}
+	return m.lastFrame.ChromeHit(mouse.X, mouse.Y)
+}
+
+// handleChrome deals with a pointer event that landed on the chrome.
+//
+// It reports whether the event was consumed: it always is, because a click on
+// a panel must not clear the selection.
+func (m *Model) handleChrome(id string, ev core.PointerEvent) bool {
+	if strings.HasPrefix(id, "toolbar:") && m.opts.OnToolbarClick != nil {
+		if m.opts.OnToolbarClick(id, ev) {
+			return true
+		}
+	}
+
+	if m.opts.OnChromeClick != nil {
+		if m.opts.OnChromeClick(id, ev) {
+			return true
+		}
+	}
+
+	if strings.HasPrefix(id, core.ControlIDPrefix) {
+		m.store.ActivateControl(id)
+		return true
+	}
+
+	// A panel: the event is swallowed, so that the graph does not see it.
+	return true
 }
 
 // isDoubleClick reports whether this click follows another closely enough to

@@ -28,10 +28,16 @@ func (s *Store) resizeStartLocked(target hit, ev PointerEvent) bool {
 		resizeAnchor: s.viewport.Unproject(Point{X: ev.X, Y: ev.Y}),
 	}
 
+	node.Resizing = true
+	s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeUpdate, ID: node.ID, Node: node})
+
 	return true
 }
 
 // resizeMoveLocked resizes the node.
+//
+// The size always changes in whole cells: a terminal cannot lay out a
+// fraction of a cell (REQ-INPUT-101).
 //
 // The caller holds the lock.
 func (s *Store) resizeMoveLocked(ev PointerEvent, d *deferred) {
@@ -46,32 +52,40 @@ func (s *Store) resizeMoveLocked(ev PointerEvent, d *deferred) {
 
 	// Alt halves the step, for a fine resize.
 	if ev.Mods.Has(ModAlt) {
-		deltaX = math.Round(deltaX*2) / 2
-		deltaY = math.Round(deltaY*2) / 2
+		deltaX = math.Floor(deltaX*2) / 2
+		deltaY = math.Floor(deltaY*2) / 2
 	}
 
 	width := s.state.resizeStart.Width
 	height := s.state.resizeStart.Height
 
-	switch s.state.resizeCorner {
-	case PositionTop:
-		height -= deltaY
-	case PositionBottom:
-		height += deltaY
-	}
-
-	// The corner is horizontal, so the width follows the pointer's x.
-	width += deltaX
+	// The corner says which edges move. A corner on the left shrinks the
+	// node as the pointer moves left, and a corner on the right grows it.
+	width += deltaX * float64(s.state.resizeCorner.X)
+	height += deltaY * float64(s.state.resizeCorner.Y)
 
 	// Shift constrains the aspect ratio.
 	if ev.Mods.Has(ModShift) && s.state.resizeStart.Height > 0 {
 		ratio := s.state.resizeStart.Width / s.state.resizeStart.Height
-		height = width / ratio
+		height = math.Round(width / ratio)
+	}
+
+	// The size is a whole number of cells.
+	width = math.Trunc(width)
+	height = math.Trunc(height)
+
+	minWidth := node.MinWidth
+	if minWidth < 2 {
+		minWidth = 2
+	}
+	minHeight := node.MinHeight
+	if minHeight < 2 {
+		minHeight = 2
 	}
 
 	size := Dimensions{
-		Width:  clampFloat(width, 2, math.Inf(1)),
-		Height: clampFloat(height, 2, math.Inf(1)),
+		Width:  clampFloat(width, minWidth, math.Inf(1)),
+		Height: clampFloat(height, minHeight, math.Inf(1)),
 	}
 
 	if size == s.state.resizeStart {
@@ -80,6 +94,22 @@ func (s *Store) resizeMoveLocked(ev PointerEvent, d *deferred) {
 
 	node.Width = size.Width
 	node.Height = size.Height
+
+	// A corner on the top or the left moves the node, so that the
+	// opposite edge stays where it was.
+	if s.state.resizeCorner.Y < 0 || s.state.resizeCorner.X < 0 {
+		node.Position = Point{
+			X: node.Position.X + (s.state.resizeStart.Width-size.Width)*float64(s.state.resizeCorner.X),
+			Y: node.Position.Y + (s.state.resizeStart.Height-size.Height)*float64(s.state.resizeCorner.Y),
+		}
+		s.pending.NodeChanges = append(s.pending.NodeChanges, Change{
+			Kind:     ChangePosition,
+			ID:       node.ID,
+			Position: &node.Position,
+			Node:     node,
+		})
+	}
+
 	s.pending.NodeChanges = append(s.pending.NodeChanges, Change{
 		Kind:       ChangeDimensions,
 		ID:         node.ID,
@@ -96,6 +126,7 @@ func (s *Store) resizeEndLocked(ev PointerEvent, d *deferred) {
 	node, ok := s.nodes[s.state.resizeNode]
 	if ok {
 		node.Resizing = false
+		s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeUpdate, ID: node.ID, Node: node})
 	}
 	s.endGestureLocked()
 }

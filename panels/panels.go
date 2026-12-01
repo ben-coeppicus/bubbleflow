@@ -34,6 +34,8 @@ type Panel interface {
 type HelpOptions struct {
 	// KeyMap is the key map the bar describes. It is the same map the flow
 	// uses, so the bar can never drift from the real bindings.
+	//
+	// The zero value means the default key map.
 	KeyMap core.KeyMap
 
 	// Width is the maximum width of the bar, in cells. Zero means no
@@ -55,7 +57,7 @@ func (h *helpBar) Position() core.PanelPosition { return core.PanelBottomCenter 
 
 func (h *helpBar) Lines(snapshot core.Snapshot) []string {
 	keymap := h.opts.KeyMap
-	if keymap.MoveStep == 0 {
+	if isZeroKeyMap(keymap) {
 		keymap = core.DefaultKeyMap()
 	}
 
@@ -72,6 +74,21 @@ func (h *helpBar) Lines(snapshot core.Snapshot) []string {
 		{keymap.FitView, "fit"},
 	}
 
+	// While a connection is being drawn, the connection bindings are the
+	// ones that matter (REQ-CHROME-024).
+	if snapshot.ConnectionState().InProgress {
+		bindings = append(bindings,
+			struct {
+				keys  []string
+				label string
+			}{keymap.Confirm, "connect"},
+			struct {
+				keys  []string
+				label string
+			}{keymap.Cancel, "cancel"},
+		)
+	}
+
 	parts := make([]string, 0, len(bindings))
 	for _, binding := range bindings {
 		if len(binding.keys) == 0 {
@@ -86,6 +103,39 @@ func (h *helpBar) Lines(snapshot core.Snapshot) []string {
 	}
 
 	return []string{line}
+}
+
+// isZeroKeyMap reports whether a key map is entirely unset.
+//
+// A host that rebinds a single key hands over a map with only that key set,
+// and the bar must show the host's map rather than the default one.
+func isZeroKeyMap(keymap core.KeyMap) bool {
+	return len(keymap.Delete) == 0 &&
+		len(keymap.SelectAll) == 0 &&
+		len(keymap.MultiSelect) == 0 &&
+		len(keymap.SelectionBox) == 0 &&
+		len(keymap.PanActivation) == 0 &&
+		len(keymap.ZoomActivation) == 0 &&
+		len(keymap.MoveUp) == 0 &&
+		len(keymap.MoveDown) == 0 &&
+		len(keymap.MoveLeft) == 0 &&
+		len(keymap.MoveRight) == 0 &&
+		len(keymap.FocusNext) == 0 &&
+		len(keymap.FocusPrev) == 0 &&
+		len(keymap.ChromeFocus) == 0 &&
+		len(keymap.Confirm) == 0 &&
+		len(keymap.ToggleSelect) == 0 &&
+		len(keymap.Connect) == 0 &&
+		len(keymap.Reconnect) == 0 &&
+		len(keymap.Resize) == 0 &&
+		len(keymap.ZoomIn) == 0 &&
+		len(keymap.ZoomOut) == 0 &&
+		len(keymap.ZoomReset) == 0 &&
+		len(keymap.FitView) == 0 &&
+		len(keymap.FocusSelection) == 0 &&
+		len(keymap.Cancel) == 0 &&
+		keymap.MoveStep == 0 &&
+		keymap.MoveStepLarge == 0
 }
 
 // formatKeys renders a list of key names compactly.
@@ -172,6 +222,10 @@ func defaultFields() []Field {
 		{Label: "Position", Value: func(n core.Node) string {
 			return fmt.Sprintf("%.0f, %.0f", n.Position.X, n.Position.Y)
 		}},
+		{Label: "At", Value: func(n core.Node) string {
+			return fmt.Sprintf("%.0f, %.0f", n.AbsolutePosition().X, n.AbsolutePosition().Y)
+		}},
+		{Label: "Parent", Value: func(n core.Node) string { return n.ParentID }},
 	}
 }
 
@@ -189,10 +243,29 @@ type PaletteEntry struct {
 	Description string
 }
 
+// PaletteRegistry lists the node types the palette offers.
+//
+// The renderer's registry satisfies it, so that the palette and the registry
+// cannot disagree: registering a node type adds it to the palette
+// (REQ-CHROME-025).
+type PaletteRegistry interface {
+	// NodeTypes returns the names of the registered node types.
+	NodeTypes() []string
+
+	// NodeTypeInfo returns a node type's display name and description.
+	// Either may be empty.
+	NodeTypeInfo(nodeType string) (name, description string)
+}
+
 // PaletteOptions configures the palette.
 type PaletteOptions struct {
-	// Types are the entries the palette lists.
+	// Types are the entries the palette lists. They are used when there
+	// is no registry.
 	Types []PaletteEntry
+
+	// Registry is the node-type registry the palette reads. When it is
+	// nil the palette lists [PaletteOptions.Types].
+	Registry PaletteRegistry
 }
 
 // NewPalette returns the node palette.
@@ -208,12 +281,14 @@ func (p *palette) ID() string                   { return "palette" }
 func (p *palette) Position() core.PanelPosition { return core.PanelCenterLeft }
 
 func (p *palette) Lines(snapshot core.Snapshot) []string {
-	if len(p.opts.Types) == 0 {
+	entries := p.entries()
+
+	if len(entries) == 0 {
 		return []string{"no node types"}
 	}
 
-	lines := make([]string, 0, len(p.opts.Types))
-	for _, entry := range p.opts.Types {
+	lines := make([]string, 0, len(entries))
+	for _, entry := range entries {
 		line := entry.Label
 		if line == "" {
 			line = entry.Type
@@ -225,4 +300,23 @@ func (p *palette) Lines(snapshot core.Snapshot) []string {
 	}
 
 	return lines
+}
+
+// entries returns the palette's entries.
+func (p *palette) entries() []PaletteEntry {
+	if p.opts.Registry == nil {
+		return p.opts.Types
+	}
+
+	types := p.opts.Registry.NodeTypes()
+	entries := make([]PaletteEntry, 0, len(types))
+	for _, nodeType := range types {
+		name, description := p.opts.Registry.NodeTypeInfo(nodeType)
+		entries = append(entries, PaletteEntry{
+			Type:        nodeType,
+			Label:       name,
+			Description: description,
+		})
+	}
+	return entries
 }

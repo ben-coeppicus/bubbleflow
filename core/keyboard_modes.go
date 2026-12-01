@@ -138,33 +138,35 @@ func (s *Store) completeKeyboardConnectLocked(d *deferred) bool {
 		TargetHandleID: handleIDPointer(handle.ID),
 	}
 
-	if handler := s.opts.Events.OnBeforeConnect; handler != nil {
-		modified, ok := handler(connection)
-		if !ok {
+	// The host's handlers are consulted outside the lock, so that they may
+	// call back into the store (REQ-EVENT-004).
+	d.addPrepare(func() {
+		modified := connection
+		if validator := s.opts.Events.IsValidConnection; validator != nil {
+			if !validator(connection) {
+				s.applyLocked(func() { s.clearKeyboardModeLocked() })
+				return
+			}
+		}
+		if handler := s.opts.Events.OnBeforeConnect; handler != nil {
+			result, allowed := handler(connection)
+			if !allowed {
+				s.applyLocked(func() { s.clearKeyboardModeLocked() })
+				return
+			}
+			modified = result
+		}
+
+		s.applyLocked(func() {
+			s.createEdgeLocked(modified)
 			s.clearKeyboardModeLocked()
-			return true
-		}
-		connection = modified
-	}
+		})
 
-	edge := s.opts.Edges.Default
-	edge.ID = ""
-	edge.Source = connection.Source
-	edge.Target = connection.Target
-	edge.SourceHandleID = connection.SourceHandleID
-	edge.TargetHandleID = connection.TargetHandleID
-
-	if err := s.addEdgeLocked(edge); err != nil {
-		s.clearKeyboardModeLocked()
-		return true
-	}
-
-	s.clearKeyboardModeLocked()
-
-	d.add(func() {
-		if handler := s.opts.Events.OnConnect; handler != nil {
-			handler(connection)
-		}
+		d.add(func() {
+			if handler := s.opts.Events.OnConnect; handler != nil {
+				handler(modified)
+			}
+		})
 	})
 
 	return true
@@ -240,35 +242,40 @@ func (s *Store) completeKeyboardReconnectLocked(d *deferred) bool {
 		connection.TargetHandleID = handleIDPointer(handle.ID)
 	}
 
-	if handler := s.opts.Events.OnBeforeReconnect; handler != nil {
-		modified, ok := handler(*edge, connection)
-		if !ok {
+	// The host's handlers are consulted outside the lock, so that they may
+	// call back into the store (REQ-EVENT-004).
+	d.addPrepare(func() {
+		modified := connection
+		if validator := s.opts.Events.IsValidConnection; validator != nil {
+			if !validator(connection) {
+				s.applyLocked(func() { s.clearKeyboardModeLocked() })
+				return
+			}
+		}
+		if handler := s.opts.Events.OnBeforeReconnect; handler != nil {
+			result, allowed := handler(*edge, connection)
+			if !allowed {
+				s.applyLocked(func() { s.clearKeyboardModeLocked() })
+				return
+			}
+			modified = result
+		}
+
+		s.applyLocked(func() {
+			s.updateEdgeLocked(edge.ID, modified)
 			s.clearKeyboardModeLocked()
-			return true
-		}
-		connection = modified
-	}
+		})
 
-	updated := *edge
-	updated.Source = connection.Source
-	updated.Target = connection.Target
-	updated.SourceHandleID = connection.SourceHandleID
-	updated.TargetHandleID = connection.TargetHandleID
-
-	s.edges[edge.ID] = &updated
-	s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{
-		Kind: ChangeUpdate,
-		ID:   edge.ID,
-		Edge: &updated,
-	})
-	s.revision++
-
-	s.clearKeyboardModeLocked()
-
-	d.add(func() {
-		if handler := s.opts.Events.OnReconnect; handler != nil {
-			handler(updated, connection)
-		}
+		d.add(func() {
+			if handler := s.opts.Events.OnReconnect; handler != nil {
+				handler(*edge, modified)
+			}
+		})
+		d.add(func() {
+			if handler := s.opts.Events.OnReconnectEnd; handler != nil {
+				handler(*edge, PointerEvent{})
+			}
+		})
 	})
 
 	return true

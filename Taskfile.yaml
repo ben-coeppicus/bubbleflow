@@ -102,6 +102,27 @@ tasks:
       - go test ./... -coverprofile=coverage.out
       - go tool cover -func=coverage.out | tail -1
 
+  check-coverage:
+    desc: Fail if the coverage of core or render is below the floor
+    cmds:
+      - |
+        # The floor is 80 % of statements in `core` and `render`
+        # (REQ-QUAL-025). The two packages are measured separately,
+        # because a package that is well covered cannot make up for
+        # one that is not.
+        status=0
+        for pkg in core render; do
+          go test "./$pkg/..." -coverprofile="coverage-$pkg.out" >/dev/null
+          pct=$(go tool cover -func="coverage-$pkg.out" | awk '/^total:/ {gsub("%", "", $3); print $3}')
+          echo "$pkg: $pct%"
+          if awk -v pct="$pct" 'BEGIN { exit !(pct < 80) }'; then
+            echo "$pkg is below the 80 % coverage floor"
+            status=1
+          fi
+        done
+        rm -f coverage-core.out coverage-render.out
+        exit $status
+
   # ── Recording ───────────────────────────────────────────────────────────
 
   tapes-build:

@@ -2,15 +2,19 @@ package render
 
 import (
 	"charm.land/lipgloss/v2"
-	uv "github.com/charmbracelet/ultraviolet"
 
 	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
-// chrome.go — the panels and the controls.
+// chrome.go — the panels, the toolbars and the controls.
 //
 // A panel is content: it produces the lines that belong in a block of the
 // canvas. The renderer draws them, so a panel needs no drawing code of its own.
+//
+// The chrome is composited rather than painted onto the canvas, so that the
+// renderer knows where every piece of it is: a pointer event can then be
+// resolved against it, and a click on a toolbar button reaches the host
+// instead of starting a node drag (REQ-CHROME-040).
 
 // PanelContent is a block of content placed on the canvas.
 //
@@ -31,6 +35,10 @@ type PanelContent interface {
 // A toolbar is drawn next to the node or edge it belongs to, and is flipped so
 // that it stays within the canvas.
 type Toolbar struct {
+	// ID identifies the toolbar. It is what a pointer event is resolved
+	// against, so that the host knows which button was clicked.
+	ID string
+
 	// NodeID is the node the toolbar belongs to.
 	NodeID string
 
@@ -52,15 +60,120 @@ func (r *Renderer) SetToolbars(provider ToolbarProvider) {
 	r.toolbars = provider
 }
 
-// drawToolbars draws the toolbars on top of the graph.
+// StaticPanel is a panel with fixed content.
 //
-// A toolbar is anchored above its element, and centred on it. When there is no
-// room above, it is drawn below instead; and when it would hang off the right
-// of the canvas, it is flipped to the left of its element.
-func (r *Renderer) drawToolbars(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
-	if r.toolbars == nil {
-		return
+// It is the simplest thing a host can add: the lines do not change, so the
+// panel is the same whatever the graph looks like (REQ-CHROME-021).
+type StaticPanel struct {
+	id       string
+	position core.PanelPosition
+	lines    []string
+}
+
+// NewStaticPanel returns a panel with the given content.
+func NewStaticPanel(id string, position core.PanelPosition, lines []string) *StaticPanel {
+	return &StaticPanel{id: id, position: position, lines: lines}
+}
+
+// ID identifies the panel.
+func (p *StaticPanel) ID() string { return p.id }
+
+// Position is where the panel sits.
+func (p *StaticPanel) Position() core.PanelPosition { return p.position }
+
+// Lines returns the panel's content.
+func (p *StaticPanel) Lines(core.Snapshot) []string { return p.lines }
+
+// SetPanels replaces the panels the renderer draws.
+func (r *Renderer) SetPanels(panels []PanelContent) {
+	r.panels = panels
+}
+
+// Panels returns the panels the renderer draws.
+func (r *Renderer) Panels() []PanelContent {
+	return append([]PanelContent(nil), r.panels...)
+}
+
+// The z-indexes of the chrome layers. The panels are above the toolbars,
+// which are above the controls, so that a panel is never hidden by a
+// toolbar.
+const (
+	controlLayerZ = 1
+	toolbarLayerZ = 2
+	panelLayerZ   = 3
+)
+
+// chromeLayers returns the chrome of the frame, as composited layers.
+func (r *Renderer) chromeLayers(snapshot core.Snapshot) []*lipgloss.Layer {
+	layers := make([]*lipgloss.Layer, 0, 8)
+	layers = append(layers, r.controlLayers(snapshot)...)
+	layers = append(layers, r.toolbarLayers(snapshot)...)
+	layers = append(layers, r.panelLayers(snapshot)...)
+	return layers
+}
+
+// panelLayers returns the panels as layers.
+func (r *Renderer) panelLayers(snapshot core.Snapshot) []*lipgloss.Layer {
+	layers := make([]*lipgloss.Layer, 0, len(r.panels))
+
+	for _, panel := range r.panels {
+		if panel == nil {
+			continue
+		}
+
+		lines := panel.Lines(snapshot)
+		if len(lines) == 0 {
+			continue
+		}
+
+		width := 0
+		for _, line := range lines {
+			if w := ansiWidth(line); w > width {
+				width = w
+			}
+		}
+		width += 4
+		height := len(lines) + 2
+
+		// A panel larger than the canvas is clipped to it.
+		if width > r.canvasWidth {
+			width = r.canvasWidth
+		}
+		if height > r.canvasHeight {
+			height = r.canvasHeight
+		}
+		if width < 2 || height < 2 {
+			continue
+		}
+		if len(lines) > height-2 {
+			lines = lines[:height-2]
+		}
+
+		x, y := panelOrigin(panel.Position(), width, height, r.canvasWidth, r.canvasHeight)
+		if x < 0 || y < 0 {
+			continue
+		}
+
+		box := boxContent(lines, width, height, r.theme.Panel)
+		layers = append(layers, lipgloss.NewLayer(box).
+			ID("panel:"+panel.ID()).
+			X(x).Y(y).Z(panelLayerZ))
 	}
+
+	return layers
+}
+
+// toolbarLayers returns the toolbars as layers.
+//
+// A toolbar is anchored above its element, and centred on it. When there is
+// no room above, it is drawn below instead; and when it would hang off the
+// right of the canvas, it is flipped to the left of its element.
+func (r *Renderer) toolbarLayers(snapshot core.Snapshot) []*lipgloss.Layer {
+	if r.toolbars == nil {
+		return nil
+	}
+
+	layers := make([]*lipgloss.Layer, 0, 4)
 
 	for _, toolbar := range r.toolbars(snapshot) {
 		if len(toolbar.Lines) == 0 {
@@ -83,6 +196,16 @@ func (r *Renderer) drawToolbars(canvas *lipgloss.Canvas, snapshot core.Snapshot)
 		width += 4
 		height := len(toolbar.Lines) + 2
 
+		if width > r.canvasWidth {
+			width = r.canvasWidth
+		}
+		if height > r.canvasHeight {
+			height = r.canvasHeight
+		}
+		if width < 2 || height < 2 {
+			continue
+		}
+
 		// Above the element, and centred on it.
 		x := int(anchor.X) + int(anchor.Width)/2 - width/2
 		y := int(anchor.Y) - height
@@ -94,7 +217,7 @@ func (r *Renderer) drawToolbars(canvas *lipgloss.Canvas, snapshot core.Snapshot)
 
 		// Flipped to the left of the element, if it would otherwise hang
 		// off the right of the canvas.
-		if x+width > canvas.Width() {
+		if x+width > r.canvasWidth {
 			x = int(anchor.X) + int(anchor.Width) - width
 		}
 
@@ -102,21 +225,31 @@ func (r *Renderer) drawToolbars(canvas *lipgloss.Canvas, snapshot core.Snapshot)
 		if x < 0 {
 			x = 0
 		}
-		if x+width > canvas.Width() {
-			x = canvas.Width() - width
+		if x+width > r.canvasWidth {
+			x = r.canvasWidth - width
 		}
 		if x < 0 {
 			x = 0
 		}
-		if y+height > canvas.Height() {
-			y = canvas.Height() - height
+		if y+height > r.canvasHeight {
+			y = r.canvasHeight - height
 		}
 		if y < 0 {
 			y = 0
 		}
 
-		r.drawBox(canvas, x, y, width, height, toolbar.Lines, r.theme.Toolbar)
+		id := toolbar.ID
+		if id == "" {
+			id = "toolbar:" + toolbar.NodeID + ":" + toolbar.EdgeID
+		}
+
+		box := boxContent(toolbar.Lines, width, height, r.theme.Toolbar)
+		layers = append(layers, lipgloss.NewLayer(box).
+			ID(id).
+			X(x).Y(y).Z(toolbarLayerZ))
 	}
+
+	return layers
 }
 
 // toolbarAnchor returns the rectangle a toolbar is anchored to.
@@ -145,69 +278,18 @@ func (r *Renderer) toolbarAnchor(snapshot core.Snapshot, toolbar Toolbar) (core.
 	return core.Rect{}, false
 }
 
-// SetPanels replaces the panels the renderer draws.
-func (r *Renderer) SetPanels(panels []PanelContent) {
-	r.panels = panels
-}
-
-// drawPanels draws the panels on top of the graph.
-func (r *Renderer) drawPanels(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
-	for _, panel := range r.panels {
-		if panel == nil {
-			continue
-		}
-
-		lines := panel.Lines(snapshot)
-		if len(lines) == 0 {
-			continue
-		}
-
-		r.drawPanel(canvas, panel.Position(), lines)
-	}
-}
-
-// drawPanel draws a block of lines in a bordered box at a position.
-func (r *Renderer) drawPanel(canvas *lipgloss.Canvas, position core.PanelPosition, lines []string) {
-	// The box is the content, plus a cell of padding on each side, plus
-	// the border.
-	width := 0
-	for _, line := range lines {
-		if w := ansiWidth(line); w > width {
-			width = w
-		}
-	}
-	width += 4
-	height := len(lines) + 2
-
-	x, y := panelOrigin(position, width, height, canvas.Width(), canvas.Height())
-	if x < 0 || y < 0 {
-		return
-	}
-
-	r.drawBox(canvas, x, y, width, height, lines, r.theme.Panel)
-}
-
-// drawBox draws a block of lines in a bordered box at an exact position.
-func (r *Renderer) drawBox(canvas *lipgloss.Canvas, x, y, width, height int, lines []string, base lipgloss.Style) {
-	if width < 2 || height < 2 {
-		return
-	}
-
-	// Lip Gloss's Width and Height are the box's total size, border
-	// included, so they are the size the box should be.
+// boxContent renders a block of lines in a bordered box of an exact size.
+//
+// Lip Gloss's Width and Height are the box's total size, border included, so
+// they are the size the box should be.
+func boxContent(lines []string, width, height int, base lipgloss.Style) string {
 	style := base.
 		Border(lipgloss.RoundedBorder()).
 		Padding(0, 1).
 		Width(width).
 		Height(height)
 
-	box := style.Render(joinLines(lines))
-
-	area := uv.Rectangle{
-		Min: uv.Position{X: x, Y: y},
-		Max: uv.Position{X: x + width, Y: y + height},
-	}
-	uv.NewStyledString(box).Draw(canvas, area)
+	return style.Render(joinLines(lines))
 }
 
 // panelOrigin returns the top-left corner of a panel of the given size at a
@@ -228,6 +310,8 @@ func panelOrigin(position core.PanelPosition, width, height, canvasWidth, canvas
 		return canvasWidth - width, canvasHeight - height
 	case core.PanelCenterLeft:
 		return 0, (canvasHeight - height) / 2
+	case core.PanelCenter:
+		return (canvasWidth - width) / 2, (canvasHeight - height) / 2
 	case core.PanelCenterRight:
 		return canvasWidth - width, (canvasHeight - height) / 2
 	}

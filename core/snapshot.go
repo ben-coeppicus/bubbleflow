@@ -9,10 +9,21 @@ type Snapshot struct {
 	edges     []Edge
 	selection Selection
 	focusedID string
-	viewport  Viewport
-	width     int
-	height    int
-	opts      Options
+
+	// chromeFocus is the id of the focused chrome element, if any.
+	chromeFocus string
+
+	// interactive reports whether pointer gestures may change the graph.
+	interactive bool
+
+	// hoverNodeID and hoverEdgeID are the elements the pointer is over.
+	hoverNodeID string
+	hoverEdgeID string
+
+	viewport Viewport
+	width    int
+	height   int
+	opts     Options
 
 	// selectRect is the rubber-band rectangle, in flow space.
 	selectRect Rect
@@ -58,6 +69,20 @@ func (s Snapshot) Selection() Selection {
 
 // FocusedID returns the id of the element that has keyboard focus.
 func (s Snapshot) FocusedID() string { return s.focusedID }
+
+// ChromeFocus returns the id of the focused chrome element, if any.
+//
+// It is empty when the graph's element focus is in charge.
+func (s Snapshot) ChromeFocus() string { return s.chromeFocus }
+
+// Interactive reports whether pointer gestures may change the graph.
+func (s Snapshot) Interactive() bool { return s.interactive }
+
+// HoveredNodeID returns the id of the node the pointer is over, if any.
+func (s Snapshot) HoveredNodeID() string { return s.hoverNodeID }
+
+// HoveredEdgeID returns the id of the edge the pointer is over, if any.
+func (s Snapshot) HoveredEdgeID() string { return s.hoverEdgeID }
 
 // Viewport returns the snapshot's viewport.
 func (s Snapshot) Viewport() Viewport { return s.viewport }

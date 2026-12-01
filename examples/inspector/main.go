@@ -43,11 +43,14 @@ func main() {
 		log.Fatal(err)
 	}
 
-	m := flowtea.New(flowtea.Options{
+	m, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
 		Panels:   hostPanels(),
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	if _, err := tea.NewProgram(m).Run(); err != nil {
 		log.Fatal(err)

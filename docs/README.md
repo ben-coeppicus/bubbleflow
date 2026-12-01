@@ -79,8 +79,10 @@ docs/
 | [0010](decisions/ADR-0010-scope-decisions.md) | Scope decisions: minimap removed, standard panels shipped |
 | [0011](decisions/ADR-0011-api-shape.md) | API shape: nested options, snapshots, Frame wrapper, panels package |
 | [0012](decisions/ADR-0012-naming.md) | Naming conventions |
-| [0012](decisions/ADR-0012-drawing-into-cells.md) | Drawing into cells: Lip Gloss for boxes, Ultraviolet for glyphs |
-| [0013](decisions/ADR-0013-recording-and-visual-regression.md) | Recording and visual regression strategy |
+| [0013](decisions/ADR-0013-drawing-into-cells.md) | Drawing into cells: Lip Gloss for boxes, Ultraviolet for glyphs |
+| [0014](decisions/ADR-0014-recording-and-visual-regression.md) | Recording and visual regression strategy |
+| [0015](decisions/ADR-0015-the-chrome.md) | The chrome: controls, chrome focus and composited hit-testing |
+| [0016](decisions/ADR-0016-the-subflow-model.md) | The subflow model: relative positions and clipping |
 
 Module path: `github.com/ben-coeppicus/bubbleflow`.
 

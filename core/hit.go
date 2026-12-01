@@ -29,7 +29,7 @@ type hit struct {
 	edgeID     string
 	handleID   string
 	handleType HandleType
-	corner     Position
+	corner     ResizeCorner
 	end        string // "source" or "target", for a reconnect anchor
 }
 
@@ -46,19 +46,31 @@ func (s *Store) hitTestLocked(screen Point) hit {
 	if target, ok := s.hitResizeCornerLocked(flow); ok {
 		return target
 	}
-	if target, ok := s.hitReconnectAnchorLocked(flow); ok {
+	if target, ok := s.hitReconnectAnchorLocked(flow, true); ok {
 		return target
 	}
-	if target, ok := s.hitHandleLocked(flow); ok {
+
+	// The hidden set is resolved once: walking every parent chain for
+	// every node would make a hit test quadratic in the size of the graph.
+	hidden := s.hiddenNodesLocked()
+
+	if target, ok := s.hitHandleLocked(flow, hidden); ok {
 		return target
 	}
-	if target, ok := s.hitNodeLocked(flow); ok {
+	if target, ok := s.hitNodeLocked(flow, hidden); ok {
 		return target
 	}
 	if target, ok := s.hitEdgeLocked(flow); ok {
 		return target
 	}
 	return hit{kind: hitPane}
+}
+
+// hiddenNodesLocked returns the ids of the hidden nodes.
+//
+// The caller holds the lock.
+func (s *Store) hiddenNodesLocked() map[string]bool {
+	return HiddenNodes(s.nodesLocked())
 }
 
 // hitResizeCornerLocked finds a resize corner under the point. Only the
@@ -69,12 +81,12 @@ func (s *Store) hitResizeCornerLocked(flow Point) (hit, bool) {
 		nodeID = s.focusedID
 	}
 	if nodeID == "" {
-		return hit{}, false
+		return hit{kind: hitNone}, false
 	}
 
 	node, ok := s.nodes[nodeID]
 	if !ok {
-		return hit{}, false
+		return hit{kind: hitNone}, false
 	}
 
 	bounds := node.Bounds()
@@ -82,13 +94,13 @@ func (s *Store) hitResizeCornerLocked(flow Point) (hit, bool) {
 	radius := s.opts.Interaction.ConnectionRadius
 
 	corners := []struct {
-		corner Position
+		corner ResizeCorner
 		at     Point
 	}{
-		{PositionTop, Point{X: bounds.X, Y: bounds.Y}},
-		{PositionTop, Point{X: bounds.X + size.Width, Y: bounds.Y}},
-		{PositionBottom, Point{X: bounds.X, Y: bounds.Y + size.Height}},
-		{PositionBottom, Point{X: bounds.X + size.Width, Y: bounds.Y + size.Height}},
+		{ResizeTopLeft, Point{X: bounds.X, Y: bounds.Y}},
+		{ResizeTopRight, Point{X: bounds.X + size.Width, Y: bounds.Y}},
+		{ResizeBottomLeft, Point{X: bounds.X, Y: bounds.Y + size.Height}},
+		{ResizeBottomRight, Point{X: bounds.X + size.Width, Y: bounds.Y + size.Height}},
 	}
 
 	for _, c := range corners {
@@ -96,19 +108,32 @@ func (s *Store) hitResizeCornerLocked(flow Point) (hit, bool) {
 			return hit{kind: hitResize, nodeID: nodeID, corner: c.corner}, true
 		}
 	}
-	return hit{}, false
+	return hit{kind: hitNone}, false
 }
 
 // hitReconnectAnchorLocked finds an edge's endpoint anchor under the point.
 //
-// The anchors sit on the edge's source and target handles, which is where a
-// user naturally reaches for them.
-func (s *Store) hitReconnectAnchorLocked(flow Point) (hit, bool) {
-	radius := float64(s.opts.Interaction.ConnectionRadius)
+// The anchors sit just outside the edge's source and target handles, which is
+// where a user naturally reaches for them.
+//
+// An anchor is *live* only when its edge is hovered or selected. The anchors
+// are two cells out from the handles, so they never shadow the handle itself:
+// pressing the handle starts a connection, and pressing the anchor starts a
+// reconnect (REQ-INPUT-080).
+//
+// The caller holds the lock.
+func (s *Store) hitReconnectAnchorLocked(flow Point, liveOnly bool) (hit, bool) {
+	// The anchor is a precise target: the cell itself. The handle's own
+	// radius reaches one cell out, and the two must not share it.
+	radius := 0.5
 
 	for _, id := range s.edgeOrder {
 		edge, ok := s.edges[id]
 		if !ok || edge.Hidden {
+			continue
+		}
+
+		if liveOnly && s.hoverEdgeID != id && !s.selection.HasEdge(id) {
 			continue
 		}
 
@@ -121,25 +146,22 @@ func (s *Store) hitReconnectAnchorLocked(flow Point) (hit, bool) {
 			continue
 		}
 
-		sourcePoint := s.handlePointLocked(*source, edge.SourceHandleID, HandleSource)
-		targetPoint := s.handlePointLocked(*target, edge.TargetHandleID, HandleTarget)
-
-		if flow.Distance(sourcePoint) <= radius {
+		if flow.Distance(reconnectAnchor(*source, edge.SourceHandleID, HandleSource)) <= radius {
 			return hit{kind: hitReconnect, edgeID: id, end: "source"}, true
 		}
-		if flow.Distance(targetPoint) <= radius {
+		if flow.Distance(reconnectAnchor(*target, edge.TargetHandleID, HandleTarget)) <= radius {
 			return hit{kind: hitReconnect, edgeID: id, end: "target"}, true
 		}
 	}
-	return hit{}, false
+	return hit{kind: hitNone}, false
 }
 
 // hitHandleLocked finds a handle under the point.
-func (s *Store) hitHandleLocked(flow Point) (hit, bool) {
+func (s *Store) hitHandleLocked(flow Point, hidden map[string]bool) (hit, bool) {
 	radius := float64(s.opts.Interaction.ConnectionRadius)
 
-	for _, node := range s.nodesInDrawOrder() {
-		if node.Hidden {
+	for _, node := range s.nodesInHitOrder() {
+		if hidden[node.ID] {
 			continue
 		}
 		if !node.IsConnectable(s.opts.Nodes.Connectable) {
@@ -149,7 +171,10 @@ func (s *Store) hitHandleLocked(flow Point) (hit, bool) {
 			if handle.Connectable != nil && !*handle.Connectable {
 				continue
 			}
-			if flow.Distance(node.HandlePosition(handle)) <= radius {
+			// The radius is measured in screen cells, so that it does
+			// not change with the zoom (REQ-INPUT-013).
+			handlePoint := node.HandlePosition(handle)
+			if s.viewport.Project(flow).Distance(s.viewport.Project(handlePoint)) <= radius {
 				return hit{
 					kind:       hitHandle,
 					nodeID:     node.ID,
@@ -159,20 +184,23 @@ func (s *Store) hitHandleLocked(flow Point) (hit, bool) {
 			}
 		}
 	}
-	return hit{}, false
+	return hit{kind: hitNone}, false
 }
 
 // hitNodeLocked finds a node under the point.
-func (s *Store) hitNodeLocked(flow Point) (hit, bool) {
-	for _, node := range s.nodesInDrawOrder() {
-		if node.Hidden {
+//
+// The nodes are tested from the topmost down, so a child is hit before the
+// group that contains it (REQ-SUB-030).
+func (s *Store) hitNodeLocked(flow Point, hidden map[string]bool) (hit, bool) {
+	for _, node := range s.nodesInHitOrder() {
+		if hidden[node.ID] {
 			continue
 		}
 		if node.Bounds().Contains(flow) {
 			return hit{kind: hitNode, nodeID: node.ID}, true
 		}
 	}
-	return hit{}, false
+	return hit{kind: hitNone}, false
 }
 
 // hitEdgeLocked finds an edge under the point, by distance to its path.
@@ -191,7 +219,15 @@ func (s *Store) hitEdgeLocked(flow Point) (hit, bool) {
 			continue
 		}
 
-		distance := distanceToPath(flow, path)
+		// The radius is measured in screen cells, so that it does not
+		// change with the zoom (REQ-INPUT-013).
+		screen := s.viewport.Project(flow)
+		screenPath := make([]Point, 0, len(path.Points))
+		for _, p := range path.Points {
+			screenPath = append(screenPath, s.viewport.Project(p))
+		}
+		distance := distanceToPath(screen, Path{Points: screenPath})
+
 		radius := edge.InteractionWidth
 		if radius <= 0 {
 			radius = s.opts.Edges.InteractionWidth
@@ -207,34 +243,51 @@ func (s *Store) hitEdgeLocked(flow Point) (hit, bool) {
 	}
 
 	if bestID == "" {
-		return hit{}, false
+		return hit{kind: hitNone}, false
 	}
 	return hit{kind: hitEdge, edgeID: bestID}, true
 }
 
 // nodesInDrawOrder returns the nodes in the order they are drawn: by z-index,
 // then by insertion order, with the topmost last.
+//
+// The order is a depth-first walk of the parent tree, so a parent always
+// comes before its children (REQ-SUB-012).
 func (s *Store) nodesInDrawOrder() []Node {
-	nodes := make([]Node, 0, len(s.nodeOrder))
-	for _, id := range s.nodeOrder {
-		if node, ok := s.nodes[id]; ok {
-			nodes = append(nodes, *node)
-		}
-	}
+	return DrawOrder(s.nodesLocked())
+}
 
-	// A stable insertion sort by z-index.
-	for i := 1; i < len(nodes); i++ {
-		for j := i; j > 0 && nodes[j].ZIndex < nodes[j-1].ZIndex; j-- {
-			nodes[j], nodes[j-1] = nodes[j-1], nodes[j]
-		}
+// nodesInHitOrder returns the nodes in the order they are hit-tested: the
+// topmost first.
+//
+// It is the reverse of the draw order, so the last thing drawn is the first
+// thing hit. A child is therefore always hit before its parent (REQ-SUB-030).
+func (s *Store) nodesInHitOrder() []Node {
+	order := s.nodesInDrawOrder()
+	for i, j := 0, len(order)-1; i < j; i, j = i+1, j-1 {
+		order[i], order[j] = order[j], order[i]
 	}
-	return nodes
+	return order
 }
 
 // edgePathLocked computes an edge's path in flow space.
 //
+// The paths are cached: a hit test asks for every edge's path, and computing
+// them afresh each time would make a pointer event expensive on a large
+// graph. The cache is thrown away whenever the graph changes, so a stale
+// path is never served (REQ-QUAL-014).
+//
 // The caller holds the lock.
 func (s *Store) edgePathLocked(edge Edge) (Path, bool) {
+	if s.edgePathRev != s.revision {
+		s.edgePaths = map[string]Path{}
+		s.edgePathRev = s.revision
+	}
+
+	if path, ok := s.edgePaths[edge.ID]; ok {
+		return path, true
+	}
+
 	source, ok := s.nodes[edge.Source]
 	if !ok {
 		return Path{}, false
@@ -256,7 +309,13 @@ func (s *Store) edgePathLocked(edge Edge) (Path, bool) {
 		TargetPosition: sourcePoint2Position(*target, edge.TargetHandleID, HandleTarget),
 	}
 
-	return EdgePath(edge.Type, params), true
+	path := EdgePath(edge.Type, params)
+	if s.edgePaths == nil {
+		s.edgePaths = map[string]Path{}
+	}
+	s.edgePaths[edge.ID] = path
+
+	return path, true
 }
 
 // handlePointLocked returns the flow-space position of a node's handle.
@@ -287,6 +346,37 @@ func sourcePoint2Position(node Node, handleID *string, handleType HandleType) Po
 		return side
 	}
 	return handle.Side
+}
+
+// reconnectAnchor returns the point an edge's reconnect anchor sits at.
+//
+// The anchor is two cells outside the handle, so that the handle's own hit
+// radius does not reach it: pressing the handle starts a new connection, and
+// pressing the anchor starts a reconnect (REQ-INPUT-080).
+func reconnectAnchor(node Node, handleID *string, handleType HandleType) Point {
+	handle, ok := node.FindHandle(derefString(handleID), handleType)
+	if !ok {
+		side := node.SourcePosition
+		if handleType == HandleTarget {
+			side = node.TargetPosition
+		}
+		handle = Handle{Type: handleType, Side: side, Offset: 0.5}
+	}
+
+	point := node.HandlePosition(handle)
+
+	switch handle.Side {
+	case PositionRight:
+		point.X += 2
+	case PositionLeft:
+		point.X -= 2
+	case PositionTop:
+		point.Y -= 2
+	case PositionBottom:
+		point.Y += 2
+	}
+
+	return point
 }
 
 // distanceToPath returns the distance from a point to the nearest segment of

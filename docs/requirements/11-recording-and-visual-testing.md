@@ -1,6 +1,6 @@
 # Batch 11 — Recordings & visual regression testing
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Area:** `REC` (recording), extending `QUAL`
 **Depends on:** ADR-0008 (testing stack), ADR-0013 (recording strategy)
 

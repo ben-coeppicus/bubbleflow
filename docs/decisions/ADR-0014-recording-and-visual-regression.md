@@ -1,4 +1,4 @@
-# ADR-0013 — Recording and visual regression strategy
+# ADR-0014 — Recording and visual regression strategy
 
 - **Status:** Accepted
 - **Date:** 2026-11-30

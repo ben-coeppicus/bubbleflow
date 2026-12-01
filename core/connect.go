@@ -147,12 +147,44 @@ func (s *Store) connectMoveLocked(ev PointerEvent, d *deferred) {
 	}
 
 	position := handle.Side
-	valid := s.connectionAllowedLocked(s.state.connection.FromNode, handle.Type, *node)
 
 	s.state.connection.ToHandle = &handle
 	s.state.connection.ToNode = node
 	s.state.connection.ToPos = &position
-	s.state.connection.IsValid = &valid
+
+	// The host's validator is asked outside the lock, so that it may call
+	// back into the store (REQ-EVENT-004).
+	connection := Connection{
+		Source:         s.state.connection.FromNode.ID,
+		Target:         node.ID,
+		SourceHandleID: handleIDPointer(s.state.connection.FromHandle.ID),
+		TargetHandleID: handleIDPointer(handle.ID),
+	}
+	s.validateConnectionLocked(connection, d)
+}
+
+// validateConnectionLocked asks the host whether a connection is allowed.
+//
+// The answer arrives in the prepare phase, so it is not available
+// synchronously: the caller either waits for the state to be filled in, or
+// applies the answer itself.
+//
+// The caller holds the lock.
+func (s *Store) validateConnectionLocked(connection Connection, d *deferred) {
+	validator := s.opts.Events.IsValidConnection
+	if validator == nil {
+		return
+	}
+
+	d.addPrepare(func() {
+		valid := validator(connection)
+		s.applyLocked(func() {
+			if !s.state.connection.InProgress {
+				return
+			}
+			s.state.connection.IsValid = &valid
+		})
+	})
 }
 
 // connectEndLocked completes or cancels the connection.
@@ -162,11 +194,12 @@ func (s *Store) connectEndLocked(ev PointerEvent, d *deferred) {
 	state := s.state.connection
 	reconnecting := s.state.gesture.Kind == GestureReconnect
 	edgeID := s.state.reconnectEdge
+	reconnectEnd := s.state.reconnectEnd
 
 	s.endGestureLocked()
 
 	if reconnecting {
-		s.finishReconnectLocked(state, edgeID, ev, d)
+		s.finishReconnectLocked(state, edgeID, reconnectEnd, ev, d)
 		return
 	}
 	s.finishConnectLocked(state, ev, d)
@@ -174,14 +207,21 @@ func (s *Store) connectEndLocked(ev PointerEvent, d *deferred) {
 
 // finishConnectLocked creates the edge for a completed connection.
 //
+// The host's `OnBeforeConnect` handler is consulted in the prepare phase, so
+// that it runs outside the lock and may modify the connection or veto it
+// (REQ-EVENT-041).
+//
 // The caller holds the lock.
 func (s *Store) finishConnectLocked(state ConnectionState, ev PointerEvent, d *deferred) {
-	if state.ToHandle == nil || state.ToNode == nil || state.IsValid == nil || !*state.IsValid {
-		d.add(func() {
-			if handler := s.opts.Events.OnConnectEnd; handler != nil {
-				handler(state)
-			}
-		})
+	if state.ToHandle == nil || state.ToNode == nil {
+		s.reportConnectEnd(state, d)
+		return
+	}
+
+	// The connection mode still applies: in strict mode a source cannot
+	// connect to another source.
+	if !s.connectionAllowedLocked(state.FromNode, state.ToHandle.Type, *state.ToNode) {
+		s.reportConnectEnd(state, d)
 		return
 	}
 
@@ -192,40 +232,38 @@ func (s *Store) finishConnectLocked(state ConnectionState, ev PointerEvent, d *d
 		TargetHandleID: handleIDPointer(state.ToHandle.ID),
 	}
 
-	if handler := s.opts.Events.OnBeforeConnect; handler != nil {
-		modified, ok := handler(connection)
-		if !ok {
-			d.add(func() {
-				if handler := s.opts.Events.OnConnectEnd; handler != nil {
-					handler(state)
-				}
-			})
-			return
+	d.addPrepare(func() {
+		modified := connection
+		if validator := s.opts.Events.IsValidConnection; validator != nil {
+			if !validator(connection) {
+				s.reportConnectEnd(state, d)
+				return
+			}
 		}
-		connection = modified
-	}
+		if handler := s.opts.Events.OnBeforeConnect; handler != nil {
+			result, allowed := handler(connection)
+			if !allowed {
+				s.reportConnectEnd(state, d)
+				return
+			}
+			modified = result
+		}
 
-	edge := s.opts.Edges.Default
-	edge.ID = ""
-	edge.Source = connection.Source
-	edge.Target = connection.Target
-	edge.SourceHandleID = connection.SourceHandleID
-	edge.TargetHandleID = connection.TargetHandleID
+		s.applyLocked(func() {
+			s.createEdgeLocked(modified)
+		})
 
-	if err := s.addEdgeLocked(edge); err != nil {
 		d.add(func() {
-			if handler := s.opts.Events.OnConnectEnd; handler != nil {
-				handler(state)
+			if handler := s.opts.Events.OnConnect; handler != nil {
+				handler(modified)
 			}
 		})
-		return
-	}
-
-	d.add(func() {
-		if handler := s.opts.Events.OnConnect; handler != nil {
-			handler(connection)
-		}
+		s.reportConnectEnd(state, d)
 	})
+}
+
+// reportConnectEnd queues the end-of-connection event.
+func (s *Store) reportConnectEnd(state ConnectionState, d *deferred) {
 	d.add(func() {
 		if handler := s.opts.Events.OnConnectEnd; handler != nil {
 			handler(state)
@@ -233,21 +271,41 @@ func (s *Store) finishConnectLocked(state ConnectionState, ev PointerEvent, d *d
 	})
 }
 
-// finishReconnectLocked re-attaches an edge to a new handle.
+// createEdgeLocked adds the edge for a connection.
 //
 // The caller holds the lock.
-func (s *Store) finishReconnectLocked(state ConnectionState, edgeID string, ev PointerEvent, d *deferred) {
-	if state.ToHandle == nil || state.ToNode == nil || state.IsValid == nil || !*state.IsValid {
-		d.add(func() {
-			if handler := s.opts.Events.OnConnectEnd; handler != nil {
-				handler(state)
-			}
-		})
+func (s *Store) createEdgeLocked(connection Connection) {
+	edge := s.opts.Edges.Default
+	edge.ID = ""
+	edge.Source = connection.Source
+	edge.Target = connection.Target
+	edge.SourceHandleID = connection.SourceHandleID
+	edge.TargetHandleID = connection.TargetHandleID
+
+	_ = s.addEdgeLocked(edge)
+}
+
+// finishReconnectLocked re-attaches an edge to a new handle.
+//
+// The end that is re-attached is the one the gesture started from, so
+// dragging the target anchor moves the target and dragging the source anchor
+// moves the source (REQ-INPUT-080).
+//
+// The caller holds the lock.
+func (s *Store) finishReconnectLocked(state ConnectionState, edgeID, reconnectEnd string, ev PointerEvent, d *deferred) {
+	edge, ok := s.edges[edgeID]
+	if !ok {
+		s.reportReconnectEnd(*edge, ev, d)
 		return
 	}
 
-	edge, ok := s.edges[edgeID]
-	if !ok {
+	if state.ToHandle == nil || state.ToNode == nil {
+		s.reportReconnectEnd(*edge, ev, d)
+		return
+	}
+
+	if !s.connectionAllowedLocked(state.FromNode, state.ToHandle.Type, *state.ToNode) {
+		s.reportReconnectEnd(*edge, ev, d)
 		return
 	}
 
@@ -258,7 +316,7 @@ func (s *Store) finishReconnectLocked(state ConnectionState, edgeID string, ev P
 		TargetHandleID: edge.TargetHandleID,
 	}
 
-	if s.state.reconnectEnd == "target" {
+	if reconnectEnd == "target" {
 		connection.Target = state.ToNode.ID
 		connection.TargetHandleID = handleIDPointer(state.ToHandle.ID)
 	} else {
@@ -266,17 +324,52 @@ func (s *Store) finishReconnectLocked(state ConnectionState, edgeID string, ev P
 		connection.SourceHandleID = handleIDPointer(state.ToHandle.ID)
 	}
 
-	if handler := s.opts.Events.OnBeforeReconnect; handler != nil {
-		modified, ok := handler(*edge, connection)
-		if !ok {
-			d.add(func() {
-				if handler := s.opts.Events.OnConnectEnd; handler != nil {
-					handler(state)
-				}
-			})
-			return
+	d.addPrepare(func() {
+		modified := connection
+		if validator := s.opts.Events.IsValidConnection; validator != nil {
+			if !validator(connection) {
+				s.reportReconnectEnd(*edge, ev, d)
+				return
+			}
 		}
-		connection = modified
+		if handler := s.opts.Events.OnBeforeReconnect; handler != nil {
+			result, allowed := handler(*edge, connection)
+			if !allowed {
+				s.reportReconnectEnd(*edge, ev, d)
+				return
+			}
+			modified = result
+		}
+
+		s.applyLocked(func() {
+			s.updateEdgeLocked(edgeID, modified)
+		})
+
+		d.add(func() {
+			if handler := s.opts.Events.OnReconnect; handler != nil {
+				handler(*edge, modified)
+			}
+		})
+		s.reportReconnectEnd(*edge, ev, d)
+	})
+}
+
+// reportReconnectEnd queues the end-of-reconnect event.
+func (s *Store) reportReconnectEnd(edge Edge, ev PointerEvent, d *deferred) {
+	d.add(func() {
+		if handler := s.opts.Events.OnReconnectEnd; handler != nil {
+			handler(edge, ev)
+		}
+	})
+}
+
+// updateEdgeLocked rewires an edge.
+//
+// The caller holds the lock.
+func (s *Store) updateEdgeLocked(edgeID string, connection Connection) {
+	edge, ok := s.edges[edgeID]
+	if !ok {
+		return
 	}
 
 	updated := *edge
@@ -286,19 +379,12 @@ func (s *Store) finishReconnectLocked(state ConnectionState, edgeID string, ev P
 	updated.TargetHandleID = connection.TargetHandleID
 
 	s.edges[edgeID] = &updated
-	s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeUpdate, ID: edgeID, Edge: &updated})
+	s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{
+		Kind: ChangeUpdate,
+		ID:   edgeID,
+		Edge: &updated,
+	})
 	s.revision++
-
-	d.add(func() {
-		if handler := s.opts.Events.OnReconnect; handler != nil {
-			handler(updated, connection)
-		}
-	})
-	d.add(func() {
-		if handler := s.opts.Events.OnConnectEnd; handler != nil {
-			handler(state)
-		}
-	})
 }
 
 // edgePressLocked handles a press on an edge: it selects the edge.
@@ -312,14 +398,14 @@ func (s *Store) edgePressLocked(target hit, ev PointerEvent, d *deferred) bool {
 
 	if s.opts.Interaction.ElementsSelectable && edge.IsEdgeSelectable(true) {
 		switch {
+		case s.modifierHeldLocked(ev, s.opts.Interaction.KeyMap.SelectionBox):
+			if !edge.Selected {
+				s.setSelectionLocked(s.selection.Nodes, append(s.selection.Edges, edge.ID))
+			}
 		case s.modifierHeldLocked(ev, s.opts.Interaction.KeyMap.MultiSelect):
 			if edge.Selected {
 				s.setSelectionLocked(s.selection.Nodes, remove(s.selection.Edges, edge.ID))
 			} else {
-				s.setSelectionLocked(s.selection.Nodes, append(s.selection.Edges, edge.ID))
-			}
-		case s.modifierHeldLocked(ev, s.opts.Interaction.KeyMap.SelectionBox):
-			if !edge.Selected {
 				s.setSelectionLocked(s.selection.Nodes, append(s.selection.Edges, edge.ID))
 			}
 		default:
@@ -340,6 +426,9 @@ func (s *Store) edgePressLocked(target hit, ev PointerEvent, d *deferred) bool {
 
 // connectionAllowedLocked reports whether a handle may be connected to.
 //
+// The host's validator is not consulted here: it is asked in the prepare
+// phase, outside the lock.
+//
 // The caller holds the lock.
 func (s *Store) connectionAllowedLocked(from Node, toType HandleType, to Node) bool {
 	if s.opts.Interaction.ConnectionMode == ConnectionStrict {
@@ -347,15 +436,6 @@ func (s *Store) connectionAllowedLocked(from Node, toType HandleType, to Node) b
 		if toType == fromHandleType(from) {
 			return false
 		}
-	}
-
-	connection := Connection{
-		Source: from.ID,
-		Target: to.ID,
-	}
-
-	if validator := s.opts.Events.IsValidConnection; validator != nil {
-		return validator(connection)
 	}
 	return true
 }

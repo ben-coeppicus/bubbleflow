@@ -87,16 +87,16 @@ func (m *edgeMask) glyphFor(x, y int, g glyphs) (rune, bool) {
 
 	if diagonal, ok := m.diagonal[key]; ok && diagonal != 0 {
 		if diagonal&(dirSE|dirNW) != 0 {
-			return g.junction_(dirSE | dirNW), true
+			return g.junctionFor(dirSE | dirNW), true
 		}
-		return g.junction_(dirNE | dirSW), true
+		return g.junctionFor(dirNE | dirSW), true
 	}
 
 	cardinal, ok := m.cardinal[key]
 	if !ok || cardinal == 0 {
 		return 0, false
 	}
-	return g.junction_(cardinal), true
+	return g.junctionFor(cardinal), true
 }
 
 // walkPath records the cells a polyline passes through.
@@ -162,6 +162,36 @@ type edgeGeometry struct {
 
 	// LabelPos is where the label goes, in screen space.
 	LabelPos core.Point
+}
+
+// bounds returns the rectangle that contains the geometry, in screen cells.
+func (e edgeGeometry) bounds() core.Rect {
+	if len(e.Points) == 0 {
+		return core.Rect{}
+	}
+
+	minX, minY := e.Points[0].X, e.Points[0].Y
+	maxX, maxY := minX, minY
+
+	for _, p := range e.Points[1:] {
+		minX = math.Min(minX, p.X)
+		minY = math.Min(minY, p.Y)
+		maxX = math.Max(maxX, p.X)
+		maxY = math.Max(maxY, p.Y)
+	}
+
+	return core.Rect{
+		X:      minX,
+		Y:      minY,
+		Width:  maxX - minX + 1,
+		Height: maxY - minY + 1,
+	}
+}
+
+// visible reports whether the geometry touches a canvas of the given size.
+func (e edgeGeometry) visible(width, height int) bool {
+	canvas := core.Rect{X: 0, Y: 0, Width: float64(width), Height: float64(height)}
+	return e.bounds().Intersects(canvas)
 }
 
 // screenPath transforms a path from flow space into screen space.
@@ -302,7 +332,7 @@ func markerPlacement(points []core.Point, atEnd bool) (core.Point, int, bool) {
 	sx := signFloat(dx)
 	sy := signFloat(dy)
 
-	position := to
+	var position core.Point
 	if atEnd {
 		position = core.Point{X: to.X - sx, Y: to.Y - sy}
 	} else {

@@ -2,7 +2,7 @@
 
 **Status:** Draft v0.1
 **Requirements:** [batch 11](../requirements/11-recording-and-visual-testing.md)
-**Decision:** [ADR-0013](../decisions/ADR-0013-recording-and-visual-regression.md)
+**Decision:** [ADR-0013](../decisions/ADR-0014-recording-and-visual-regression.md)
 
 This is the working guide: how to write a tape, how to run it, how to regenerate
 the artefacts, and how the three testing tiers fit together.

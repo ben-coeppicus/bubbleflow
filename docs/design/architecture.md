@@ -41,27 +41,28 @@ github.com/ben-coeppicus/bubbleflow
 │   ├── select.go                # rubber-band selection
 │   ├── connect.go               # connecting and reconnecting
 │   ├── resize.go                # resizing nodes
-│   └── keyboard.go              # key bindings
+│   ├── keyboard.go              # key bindings
+│   ├── keyboard_modes.go        # the keyboard-driven gestures
+│   ├── subflow.go               # the parent chain and the absolute positions
+│   ├── chrome.go                # the controls, the chrome focus and the lock
+│   ├── layout.go                # the Layout seam
+│   ├── keys.go                  # the keys the user is holding
+│   └── autopan.go               # the automatic panning
 ├── render/                      # rasterisation
 │   ├── renderer.go              # Renderer: Snapshot + size -> *render.Frame
 │   ├── glyphs.go                # glyph sets (ASCII / Unicode / Nerd Font)
 │   ├── nodes.go                 # node renderers (default/input/output/group)
 │   ├── edges.go                 # edge rasteriser
-│   ├── background.go            # background patterns
-│   ├── controls.go              # controls overlay
-│   ├── selection.go             # rubber-band overlay
-│   ├── handles.go               # handle glyphs
+│   ├── overlays.go              # the rubber band and the connection preview
+│   ├── controls.go              # the control buttons
 │   ├── chrome.go                # lipgloss.Layer/Compositor chrome
+│   ├── style.go                 # styles, cells and text
 │   └── theme.go                 # Theme struct
 ├── panels/                      # standard chrome panels
-│   ├── help.go                  # key-binding help bar
-│   ├── inspector.go             # focused-node inspector
-│   └── palette.go               # node-type palette
+│   └── panels.go                # the help bar, the inspector and the palette
 ├── tea/                         # Bubble Tea adapter
 │   ├── model.go                 # tea.Model implementation
-│   ├── input.go                 # mouse + key translation into core events
-│   ├── program.go               # helper to run a standalone flow
-│   └── doc.go
+│   └── input.go                 # mouse + key translation into core events
 ├── cmd/bubbleflow/              # the CLI (Fang) and the SSH server (Wish)
 ├── examples/
 │   ├── basic/                   # 30-line hello graph
@@ -209,19 +210,25 @@ type Store struct {
     edgeOrder  []string
 
     selection  Selection        // node ids + edge ids
-    focusedID  string          // keyboard focus
+    focusedID  string          // the element focus
+
+    chromeFocus string         // the chrome's own focus (ADR-0015)
+    interactive bool           // false while the graph is locked
 
     viewport   Viewport
     width      int             // canvas size in cells
     height     int
 
-    connection ConnectionState // in-progress connection
-    drag       DragState       // in-progress drag (node / pan / select / resize / reconnect)
+    state      interactionState // the gesture in progress
 
     // options
     opts Options
 }
 ```
+
+The gesture state lives in one struct rather than one field per gesture, so
+that "exactly one gesture is in progress" is a property of the type rather
+than of the code that maintains it.
 
 `Store` is safe for concurrent use (a `sync.RWMutex`), because hosts may want to
 mutate from a goroutine while the UI thread reads. Mutations go through methods

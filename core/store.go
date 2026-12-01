@@ -28,14 +28,35 @@ type Store struct {
 	selection Selection
 	focusedID string
 
+	// chromeFocus is the id of the focused chrome element, if any. It is
+	// the chrome's own focus, separate from the element focus.
+	chromeFocus string
+
+	// interactive reports whether pointer gestures may change the graph.
+	interactive bool
+
 	viewport Viewport
 	width    int
 	height   int
 
 	state       interactionState
-	connection  ConnectionState
 	hoverNodeID string
 	hoverEdgeID string
+
+	// pointer is the pointer's last position, in screen cells, and
+	// pointerMods the modifiers it was held with. The auto-pan needs them
+	// to know which way to pan.
+	pointer     Point
+	pointerMods Modifiers
+
+	// heldKeys are the keys the user is holding.
+	heldKeys map[string]bool
+
+	// edgePaths caches the flow-space path of every edge, and edgePathRev
+	// is the revision it was computed at. A change to the graph throws the
+	// cache away (REQ-QUAL-014).
+	edgePaths   map[string]Path
+	edgePathRev uint64
 
 	// keyboard is the keyboard-driven gesture in progress, if any.
 	keyboard keyboardMode
@@ -43,6 +64,11 @@ type Store struct {
 	listeners      []changeListener
 	errorListeners []errorListener
 	initListener   func()
+
+	// events holds the callbacks that are queued while the lock is held and
+	// run once it is released. A host handler may call back into the store,
+	// so it must never run under the lock (REQ-EVENT-004).
+	events []func()
 
 	revision uint64
 
@@ -71,6 +97,9 @@ func NewStore(opts Options) (*Store, error) {
 		return nil, fmt.Errorf("%w: WheelZoomStep must be greater than 1, got %v",
 			ErrInvalid, opts.Viewport.WheelZoomStep)
 	}
+	if err := checkKeyMap(opts.Interaction.KeyMap); err != nil {
+		return nil, err
+	}
 
 	viewport := opts.Viewport.InitialViewport
 	if viewport.Zoom == 0 {
@@ -79,10 +108,11 @@ func NewStore(opts Options) (*Store, error) {
 	viewport.Zoom = clampFloat(viewport.Zoom, opts.Viewport.MinZoom, opts.Viewport.MaxZoom)
 
 	return &Store{
-		opts:     opts,
-		nodes:    map[string]*Node{},
-		edges:    map[string]*Edge{},
-		viewport: viewport,
+		opts:        opts,
+		nodes:       map[string]*Node{},
+		edges:       map[string]*Edge{},
+		viewport:    viewport,
+		interactive: true,
 	}, nil
 }
 
@@ -193,7 +223,7 @@ func (s *Store) Gesture() Gesture {
 func (s *Store) ConnectionState() ConnectionState {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.connection
+	return s.state.connection
 }
 
 // NodesInitialized reports whether every node has a resolved size.
@@ -278,10 +308,14 @@ func (s *Store) NotifyInit() {
 	s.mu.Lock()
 	fn := s.initListener
 	s.initListener = nil
+	handler := s.opts.Events.OnInit
 	s.mu.Unlock()
 
 	if fn != nil {
 		fn()
+	}
+	if handler != nil {
+		handler()
 	}
 }
 
@@ -302,7 +336,7 @@ func (s *Store) Batch(fn func()) {
 		s.mu.Unlock()
 
 		if depth == 0 {
-			s.publish()
+			s.finish()
 		}
 	}()
 
@@ -313,6 +347,9 @@ func (s *Store) Batch(fn func()) {
 //
 // The relative order of nodes that already existed is preserved. Nodes that
 // disappeared are reported as removals and new ones as additions.
+//
+// A node whose `ParentID` would create a cycle is rejected: the whole set is
+// left unchanged (REQ-SUB-003).
 func (s *Store) SetNodes(nodes []Node) error {
 	s.mu.Lock()
 
@@ -347,6 +384,24 @@ func (s *Store) SetNodes(nodes []Node) error {
 		order = append(order, n.ID)
 	}
 
+	// The candidates, so that the parent chain can be validated against the
+	// set that is about to exist rather than the one that does.
+	candidates := make(map[string]*Node, len(nodes))
+	for _, n := range nodes {
+		if err := validateNode(n); err != nil {
+			s.mu.Unlock()
+			return err
+		}
+		candidate := n
+		candidate.absoluteSet = false
+		candidate.absolute = candidate.Position
+		candidates[n.ID] = &candidate
+	}
+	if err := s.validateParentsLocked(candidates); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+
 	// Removals.
 	for _, id := range s.nodeOrder {
 		if seen[id] {
@@ -358,11 +413,14 @@ func (s *Store) SetNodes(nodes []Node) error {
 
 	// Additions and updates.
 	for _, n := range nodes {
-		candidate := n
+		candidate := *candidates[n.ID]
 		candidate.Selected = s.selection.HasNode(n.ID)
 		if existing, ok := s.nodes[n.ID]; ok {
 			candidate.Measured = existing.Measured
-			if reflect.DeepEqual(*existing, candidate) {
+			before := *existing
+			before.absolute = candidate.absolute
+			before.absoluteSet = candidate.absoluteSet
+			if reflect.DeepEqual(before, candidate) {
 				continue
 			}
 			s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeReplace, ID: n.ID, Node: &candidate})
@@ -375,13 +433,85 @@ func (s *Store) SetNodes(nodes []Node) error {
 	s.nodes = next
 	s.nodeOrder = order
 	s.revision++
+
+	// A node that asks to be selected joins the selection (REQ-MODEL-016).
+	s.adoptSelectedLocked(nodes)
+
+	s.sizeGroupsLocked()
+	s.resolveAbsoluteLocked()
+	s.reportUnknownParentsLocked()
+
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return nil
 }
 
+// adoptSelectedLocked adds the nodes that ask to be selected to the selection.
+//
+// A node that is not selected keeps the store's decision: the selection is
+// the store's, and a node's `Selected` field only ever adds to it.
+func (s *Store) adoptSelectedLocked(nodes []Node) {
+	changed := false
+	for _, n := range nodes {
+		if !n.Selected {
+			continue
+		}
+		if s.selection.HasNode(n.ID) {
+			continue
+		}
+		s.selection.Nodes = append(s.selection.Nodes, n.ID)
+		changed = true
+	}
+	if changed {
+		s.selection.Nodes = sortedUnique(s.selection.Nodes)
+		s.syncSelectionLocked()
+	}
+}
+
+// reportUnknownParentsLocked reports the nodes whose parent does not exist.
+//
+// A node whose parent is missing is treated as a root (REQ-MODEL-022); the
+// error is reported so that the host can fix the graph.
+func (s *Store) reportUnknownParentsLocked() {
+	var missing []string
+	for _, id := range s.nodeOrder {
+		node, ok := s.nodes[id]
+		if !ok || node.ParentID == "" {
+			continue
+		}
+		if _, ok := s.nodes[node.ParentID]; !ok {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) == 0 {
+		return
+	}
+
+	listeners := make([]func(id, message string), 0, len(s.errorListeners))
+	for _, listener := range s.errorListeners {
+		listeners = append(listeners, listener.fn)
+	}
+	if handler := s.opts.Events.OnError; handler != nil {
+		listeners = append(listeners, handler)
+	}
+
+	for _, id := range missing {
+		node := s.nodes[id]
+		message := fmt.Sprintf("node %s names a parent that does not exist: %s", id, node.ParentID)
+		for _, listener := range listeners {
+			if listener != nil {
+				listener(id, message)
+			}
+		}
+	}
+}
+
 // SetEdges replaces the edge collection.
+//
+// An edge whose endpoints do not exist is *dangling*: it is kept, but it is
+// not rendered, and it is reported through the error channel
+// (REQ-MODEL-030).
 func (s *Store) SetEdges(edges []Edge) error {
 	s.mu.Lock()
 
@@ -441,11 +571,19 @@ func (s *Store) SetEdges(edges []Edge) error {
 	s.revision++
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
+
+	// An edge whose endpoints do not exist is dangling, and is reported.
+	for _, e := range edges {
+		s.reportDangling(e.ID)
+	}
 	return nil
 }
 
 // AddNode adds a node to the graph.
+//
+// A node whose `ParentID` would create a cycle in the parent chain is
+// rejected (REQ-SUB-003).
 func (s *Store) AddNode(n Node) error {
 	s.mu.Lock()
 
@@ -458,15 +596,40 @@ func (s *Store) AddNode(n Node) error {
 		return fmt.Errorf("%w: %s", ErrDuplicateID, n.ID)
 	}
 
+	if err := validateNode(n); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+
 	candidate := n
 	candidate.Selected = s.selection.HasNode(n.ID)
+
+	candidates := map[string]*Node{n.ID: &candidate}
+	for id, node := range s.nodes {
+		candidates[id] = node
+	}
+	if err := s.validateParentsLocked(candidates); err != nil {
+		s.mu.Unlock()
+		return err
+	}
+
 	s.nodes[n.ID] = &candidate
 	s.nodeOrder = append(s.nodeOrder, n.ID)
 	s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeAdd, ID: n.ID, Node: &candidate})
 	s.revision++
+
+	if candidate.Selected {
+		s.selection.Nodes = append(s.selection.Nodes, n.ID)
+		s.syncSelectionLocked()
+	}
+
+	s.sizeGroupsLocked()
+	s.resolveAbsoluteLocked()
+	s.reportUnknownParentsLocked()
+
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return nil
 }
 
@@ -474,6 +637,9 @@ func (s *Store) AddNode(n Node) error {
 //
 // fn runs while the store's lock is held, so it may read the current state. It
 // must not retain the pointer it is given.
+//
+// A change of `ParentID` that would create a cycle is rejected, and the node
+// is left as it was (REQ-SUB-003).
 func (s *Store) UpdateNode(id string, fn func(*Node)) error {
 	s.mu.Lock()
 
@@ -488,6 +654,29 @@ func (s *Store) UpdateNode(id string, fn func(*Node)) error {
 	after := *n
 	after.Selected = s.selection.HasNode(id)
 
+	if err := validateNode(after); err != nil {
+		*n = before
+		s.mu.Unlock()
+		return err
+	}
+
+	if before.ParentID != after.ParentID {
+		candidates := map[string]*Node{id: &after}
+		for otherID, node := range s.nodes {
+			if otherID == id {
+				continue
+			}
+			candidates[otherID] = node
+		}
+		if err := s.validateParentsLocked(candidates); err != nil {
+			// The node is put back: a rejected mutation changes
+			// nothing (REQ-MODEL-040).
+			*n = before
+			s.mu.Unlock()
+			return err
+		}
+	}
+
 	if reflect.DeepEqual(before, after) {
 		s.mu.Unlock()
 		return nil
@@ -496,13 +685,20 @@ func (s *Store) UpdateNode(id string, fn func(*Node)) error {
 	s.nodes[id] = &after
 	s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeUpdate, ID: id, Node: &after})
 	s.revision++
+
+	s.sizeGroupsLocked()
+	s.resolveAbsoluteLocked()
+	s.reportUnknownParentsLocked()
+
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return nil
 }
 
-// RemoveNode removes a node and every edge that touches it.
+// RemoveNode removes a node, its descendants and every edge that touches them.
+//
+// Removing a group removes its whole subtree (REQ-SUB-033).
 func (s *Store) RemoveNode(id string) error {
 	s.mu.Lock()
 
@@ -513,13 +709,15 @@ func (s *Store) RemoveNode(id string) error {
 
 	s.removeNodeLocked(id)
 	s.revision++
+	s.sizeGroupsLocked()
+	s.resolveAbsoluteLocked()
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return nil
 }
 
-// RemoveNodes removes several nodes and their edges.
+// RemoveNodes removes several nodes, their descendants and their edges.
 func (s *Store) RemoveNodes(ids []string) error {
 	s.mu.Lock()
 
@@ -533,9 +731,11 @@ func (s *Store) RemoveNodes(ids []string) error {
 		s.removeNodeLocked(id)
 	}
 	s.revision++
+	s.sizeGroupsLocked()
+	s.resolveAbsoluteLocked()
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return nil
 }
 
@@ -562,7 +762,7 @@ func (s *Store) AddEdge(e Edge) error {
 	s.revision++
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	s.reportDangling(e.ID)
 	return nil
 }
@@ -592,7 +792,7 @@ func (s *Store) UpdateEdge(id string, fn func(*Edge)) error {
 	s.revision++
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return nil
 }
 
@@ -611,13 +811,31 @@ func (s *Store) RemoveEdge(id string) error {
 	s.revision++
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return nil
 }
 
-// removeNodeLocked removes a node, its edges and its selection state. The
-// caller must hold the lock.
+// removeNodeLocked removes a node, its descendants, its edges and its
+// selection state. The caller must hold the lock.
+//
+// Removing a group removes its whole subtree: leaving the children behind
+// would orphan them (REQ-SUB-033).
 func (s *Store) removeNodeLocked(id string) {
+	// The descendants go first, so that the graph is never observed with a
+	// child whose parent has gone.
+	for _, descendant := range s.descendantsLocked(id) {
+		s.removeOneNodeLocked(descendant)
+	}
+	s.removeOneNodeLocked(id)
+}
+
+// removeOneNodeLocked removes a single node, its edges and its selection
+// state, and reports the edges that were removed with it.
+//
+// The caller must hold the lock.
+func (s *Store) removeOneNodeLocked(id string) []Edge {
+	removed := make([]Edge, 0)
+
 	delete(s.nodes, id)
 	s.nodeOrder = remove(s.nodeOrder, id)
 	s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeRemove, ID: id})
@@ -633,6 +851,7 @@ func (s *Store) removeNodeLocked(id string) {
 		delete(s.edges, edgeID)
 		s.edgeOrder = remove(s.edgeOrder, edgeID)
 		s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeRemove, ID: edgeID})
+		removed = append(removed, *e)
 	}
 
 	if s.selection.HasNode(id) {
@@ -641,6 +860,8 @@ func (s *Store) removeNodeLocked(id string) {
 	if s.focusedID == id {
 		s.focusedID = ""
 	}
+
+	return removed
 }
 
 // deleteNodeLocked is removeNodeLocked without the edge cascade, used when a
@@ -662,31 +883,11 @@ func (s *Store) deleteNodeLocked(id string) {
 func (s *Store) SetSelection(nodeIDs, edgeIDs []string) {
 	s.mu.Lock()
 
-	nodes := make([]string, 0, len(nodeIDs))
-	for _, id := range nodeIDs {
-		if _, ok := s.nodes[id]; ok {
-			nodes = append(nodes, id)
-		}
-	}
-	edges := make([]string, 0, len(edgeIDs))
-	for _, id := range edgeIDs {
-		if _, ok := s.edges[id]; ok {
-			edges = append(edges, id)
-		}
-	}
-
-	if equalStrings(s.selection.Nodes, nodes) && equalStrings(s.selection.Edges, edges) {
-		s.mu.Unlock()
-		return
-	}
-
-	s.selection = Selection{Nodes: nodes, Edges: edges}
-	s.syncSelectionLocked()
-	s.revision++
+	s.setSelectionLocked(nodeIDs, edgeIDs)
 	s.mu.Unlock()
 
-	s.publish()
-	s.notifySelectionChange()
+	s.finish()
+	s.runEvents()
 }
 
 // SelectAll selects every node and every edge.
@@ -727,7 +928,7 @@ func (s *Store) SetFocused(id string) {
 	s.revision++
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 }
 
 // syncSelectionLocked mirrors the selection onto the elements. The caller must
@@ -771,9 +972,10 @@ func (s *Store) SetViewport(v Viewport) {
 
 	s.viewport = v
 	s.revision++
+	s.queueMoveEventLocked(v)
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 }
 
 // SetSize tells the store how large the canvas is, in cells.
@@ -807,7 +1009,7 @@ func (s *Store) PanBy(dx, dy float64) {
 	s.revision++
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 }
 
 // ZoomIn multiplies the zoom by the zoom step, anchored at the viewport
@@ -817,7 +1019,7 @@ func (s *Store) ZoomIn(opts ZoomOptions) {
 	s.zoomAtLocked(s.opts.Viewport.ZoomStep, s.anchorPointLocked())
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 }
 
 // ZoomOut divides the zoom by the zoom step, anchored at the viewport centre.
@@ -826,7 +1028,7 @@ func (s *Store) ZoomOut(opts ZoomOptions) {
 	s.zoomAtLocked(1/s.opts.Viewport.ZoomStep, s.anchorPointLocked())
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 }
 
 // ZoomTo sets the zoom, anchored at the viewport centre.
@@ -835,7 +1037,7 @@ func (s *Store) ZoomTo(zoom float64, opts ZoomOptions) {
 	s.zoomToLocked(zoom, s.anchorPointLocked())
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 }
 
 // zoomToLocked sets the zoom without publishing. The caller holds the lock.
@@ -850,8 +1052,8 @@ func (s *Store) zoomToLocked(zoom float64, anchor Point) {
 // anchorPointLocked returns the screen point a zoom is anchored at: the
 // viewport centre, or the pointer when a gesture is in progress.
 func (s *Store) anchorPointLocked() Point {
-	if s.connection.InProgress {
-		return s.connection.Pointer
+	if s.state.connection.InProgress {
+		return s.state.connection.Pointer
 	}
 	return Point{X: float64(s.width) / 2, Y: float64(s.height) / 2}
 }
@@ -870,22 +1072,18 @@ func (s *Store) applyTranslateExtentLocked(v *Viewport) {
 	right := left + float64(s.width)/v.Zoom
 	bottom := top + float64(s.height)/v.Zoom
 
-	// Keep the visible rect intersecting the extent.
+	// Keep the visible rect inside the extent.
 	if right < extent.MinX {
 		left = extent.MinX
-		right = left + float64(s.width)/v.Zoom
 	}
 	if left > extent.MaxX {
-		right = extent.MaxX
-		left = right - float64(s.width)/v.Zoom
+		left = extent.MaxX - float64(s.width)/v.Zoom
 	}
 	if bottom < extent.MinY {
 		top = extent.MinY
-		bottom = top + float64(s.height)/v.Zoom
 	}
 	if top > extent.MaxY {
-		bottom = extent.MaxY
-		top = bottom - float64(s.height)/v.Zoom
+		top = extent.MaxY - float64(s.height)/v.Zoom
 	}
 
 	v.X = -left * v.Zoom
@@ -900,7 +1098,7 @@ func (s *Store) FitView(opts FitViewOptions) error {
 	err := s.fitViewLocked(opts)
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return err
 }
 
@@ -941,7 +1139,7 @@ func (s *Store) FitBounds(bounds Rect, opts FitBoundsOptions) error {
 	err := s.fitBoundsLocked(bounds, opts)
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return err
 }
 
@@ -964,7 +1162,7 @@ func (s *Store) SetCenter(x, y float64, opts SetCenterOptions) error {
 	err := s.setCenterLocked(x, y, opts)
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 	return err
 }
 
@@ -1074,7 +1272,7 @@ func (s *Store) Reset() {
 	s.selection = Selection{}
 	s.focusedID = ""
 	s.state.gesture = Gesture{}
-	s.connection = ConnectionState{}
+	s.state.connection = ConnectionState{}
 	s.hoverNodeID = ""
 	s.hoverEdgeID = ""
 
@@ -1088,7 +1286,7 @@ func (s *Store) Reset() {
 	s.revision++
 	s.mu.Unlock()
 
-	s.publish()
+	s.finish()
 }
 
 // Snapshot returns an immutable view of the store, for rendering.
@@ -1110,18 +1308,33 @@ func (s *Store) Snapshot() Snapshot {
 	}
 
 	return Snapshot{
-		nodes:     nodes,
-		edges:     edges,
-		selection: s.selection.copy(),
-		focusedID: s.focusedID,
-		viewport:  s.viewport,
-		width:     s.width,
-		height:    s.height,
-		opts:      s.opts,
+		nodes:       nodes,
+		edges:       edges,
+		selection:   s.selection.copy(),
+		focusedID:   s.focusedID,
+		chromeFocus: s.chromeFocus,
+		interactive: s.interactive,
+		hoverNodeID: s.hoverNodeID,
+		hoverEdgeID: s.hoverEdgeID,
+		viewport:    s.viewport,
+		width:       s.width,
+		height:      s.height,
+		opts:        s.opts,
+		connection:  s.state.connection,
+		selectRect:  s.state.selectRect,
 	}
 }
 
 // ── Publishing ──────────────────────────────────────────────────────────────
+
+// finish runs the queued callbacks and publishes the pending changes.
+//
+// The caller must not hold the lock: a queued callback is a host handler, and
+// a handler may call back into the store.
+func (s *Store) finish() {
+	s.runEvents()
+	s.publish()
+}
 
 // publish hands the pending changes to the listeners. It must be called with
 // the lock released.
@@ -1170,6 +1383,9 @@ func (s *Store) reportDangling(edgeID string) {
 	for _, listener := range s.errorListeners {
 		listeners = append(listeners, listener.fn)
 	}
+	if handler := s.opts.Events.OnError; handler != nil {
+		listeners = append(listeners, handler)
+	}
 	s.mu.RUnlock()
 
 	message := fmt.Sprintf("edge %s refers to a node that does not exist", edgeID)
@@ -1178,32 +1394,6 @@ func (s *Store) reportDangling(edgeID string) {
 			listener(edgeID, message)
 		}
 	}
-}
-
-// notifySelectionChange tells the host that the selection changed.
-func (s *Store) notifySelectionChange() {
-	handler := s.opts.Events.OnSelectionChange
-	if handler == nil {
-		return
-	}
-
-	nodes := make([]Node, 0)
-	edges := make([]Edge, 0)
-
-	s.mu.RLock()
-	for _, id := range s.selection.Nodes {
-		if n, ok := s.nodes[id]; ok {
-			nodes = append(nodes, *n)
-		}
-	}
-	for _, id := range s.selection.Edges {
-		if e, ok := s.edges[id]; ok {
-			edges = append(edges, *e)
-		}
-	}
-	s.mu.RUnlock()
-
-	handler(nodes, edges)
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -1236,6 +1426,25 @@ func equalStrings(a, b []string) bool {
 	return true
 }
 
+// sortedUnique returns the ids sorted, with the duplicates removed.
+func sortedUnique(ids []string) []string {
+	if len(ids) == 0 {
+		return ids
+	}
+
+	seen := make(map[string]bool, len(ids))
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	sortStrings(out)
+	return out
+}
+
 // changeListener is a change-set subscriber.
 type changeListener struct {
 	id int
@@ -1250,6 +1459,10 @@ type errorListener struct {
 
 // setSelectionLocked replaces the selection without publishing it. The caller
 // must hold the lock and is responsible for publishing afterwards.
+//
+// The selection-changed event is queued rather than called, so that a handler
+// runs outside the lock and may call back into the store
+// (REQ-EVENT-060).
 func (s *Store) setSelectionLocked(nodeIDs, edgeIDs []string) {
 	nodes := make([]string, 0, len(nodeIDs))
 	for _, id := range nodeIDs {
@@ -1264,17 +1477,99 @@ func (s *Store) setSelectionLocked(nodeIDs, edgeIDs []string) {
 		}
 	}
 
+	if equalStrings(s.selection.Nodes, nodes) && equalStrings(s.selection.Edges, edges) {
+		return
+	}
+
 	s.selection = Selection{Nodes: nodes, Edges: edges}
 	s.syncSelectionLocked()
 	s.revision++
+	s.queueSelectionChangeLocked()
+}
+
+// queueSelectionChangeLocked queues the selection-changed event.
+//
+// The caller must hold the lock.
+func (s *Store) queueSelectionChangeLocked() {
+	handler := s.opts.Events.OnSelectionChange
+	if handler == nil {
+		return
+	}
+
+	nodes := make([]Node, 0, len(s.selection.Nodes))
+	edges := make([]Edge, 0, len(s.selection.Edges))
+	for _, id := range s.selection.Nodes {
+		if n, ok := s.nodes[id]; ok {
+			nodes = append(nodes, *n)
+		}
+	}
+	for _, id := range s.selection.Edges {
+		if e, ok := s.edges[id]; ok {
+			edges = append(edges, *e)
+		}
+	}
+
+	s.queueEventLocked(func() {
+		handler(nodes, edges)
+	})
 }
 
 // setViewportLocked replaces the viewport without publishing it. The caller
 // must hold the lock.
 func (s *Store) setViewportLocked(v Viewport) {
 	v.Zoom = clampFloat(v.Zoom, s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom)
+	if v == s.viewport {
+		return
+	}
 	s.viewport = v
 	s.revision++
+	s.queueMoveEventLocked(v)
+}
+
+// queueMoveEventLocked queues the viewport-moved event.
+//
+// A programmatic change fires the moved event on its own; a change inside a
+// gesture fires it between the gesture's start and end events
+// (REQ-EVENT-080).
+//
+// The caller must hold the lock.
+func (s *Store) queueMoveEventLocked(v Viewport) {
+	s.queueEventLocked(func() {
+		if handler := s.opts.Events.OnMove; handler != nil {
+			handler(v)
+		}
+	})
+}
+
+// beginMoveLocked marks the start of a viewport move.
+//
+// The caller must hold the lock.
+func (s *Store) beginMoveLocked() {
+	if s.state.moving {
+		return
+	}
+	s.state.moving = true
+	s.queueEventLocked(func() {
+		if handler := s.opts.Events.OnMoveStart; handler != nil {
+			handler(s.viewport)
+		}
+	})
+}
+
+// endMoveLocked marks the end of a viewport move.
+//
+// The caller must hold the lock.
+func (s *Store) endMoveLocked(d *deferred) {
+	if !s.state.moving {
+		return
+	}
+	s.state.moving = false
+	viewport := s.viewport
+	d.add(func() {
+		if handler := s.opts.Events.OnMoveEnd; handler != nil {
+			handler(viewport)
+		}
+	})
 }
 
 // addEdgeLocked adds an edge without publishing it. The caller must hold the

@@ -48,6 +48,11 @@ type KeyMap struct {
 	FocusNext []string
 	FocusPrev []string
 
+	// ChromeFocus moves the focus onto the chrome, so that the controls can
+	// be reached from the keyboard. Defaults to "ctrl+g". The focus cycles
+	// through the controls, and Enter activates the focused one.
+	ChromeFocus []string
+
 	// Confirm selects the focused element. Defaults to "enter".
 	Confirm []string
 
@@ -88,7 +93,7 @@ type KeyMap struct {
 func DefaultKeyMap() KeyMap {
 	return KeyMap{
 		Delete:         []string{"delete", "backspace"},
-		SelectAll:      []string{"ctrl+a"},
+		SelectAll:      []string{"ctrl+a", "cmd+a"},
 		MultiSelect:    []string{"ctrl"},
 		SelectionBox:   []string{"shift"},
 		PanActivation:  []string{"space"},
@@ -101,7 +106,8 @@ func DefaultKeyMap() KeyMap {
 		MoveStepLarge:  5,
 		FocusNext:      []string{"tab"},
 		FocusPrev:      []string{"shift+tab"},
-		Confirm:        []string{"enter"},
+		ChromeFocus:    []string{"ctrl+g"},
+		Confirm:        []string{"enter", "space"},
 		ToggleSelect:   []string{"ctrl+enter"},
 		Connect:        []string{"c"},
 		Reconnect:      []string{"r"},
@@ -109,7 +115,7 @@ func DefaultKeyMap() KeyMap {
 		ZoomIn:         []string{"+", "="},
 		ZoomOut:        []string{"-"},
 		ZoomReset:      []string{"0"},
-		FitView:        []string{"1"},
+		FitView:        []string{"1", "ctrl+0", "cmd+0"},
 		FocusSelection: []string{"f"},
 		Cancel:         []string{"esc"},
 	}

@@ -223,6 +223,8 @@ The built-in types are `""`/`"default"` (orthogonal), `"straight"`,
 | `<Controls />` | `ChromeOptions.Controls` |
 | `<Panel />` | the `panels` package, or `tea.Options.Panels` |
 | `<MiniMap />` | *not implemented* — zooming out already gives a schematic overview |
+| `<NodeToolbar />` | `render.ToolbarProvider`, or `tea.Options.OnToolbarClick` |
+| `<Controls />` (keyboard) | `ctrl+g` moves the focus onto the controls |
 | `<Handle />` | `Node.Handles`, or the derived handles |
 | `<EdgeReconnectAnchor />` | the reconnect gesture, or the `r` key |
 | `<NodeResizer />` | the resize gesture, or the `s` key |
@@ -237,6 +239,12 @@ The built-in types are `""`/`"default"` (orthogonal), `"straight"`,
 | `getConnectedEdges(id)` | `store.ConnectedEdges(id)` |
 | `getNodesBounds()` | `store.NodeBounds()` |
 | `addEdge(edge, edges)` | `core.AddEdge(edge, edges)` |
+| `node.parentId` | `core.Node.ParentID` — the position is relative to the parent |
+| `node.expandParent` | `core.Node.ExpandParent` |
+| `onNodesChange` | `store.OnChange(func(core.ChangeSet){…})` |
+| `onEdgesChange` | `store.OnChange(func(core.ChangeSet){…})` |
+| `onInit` | `core.Options.Events.OnInit` |
+| `onError` | `core.Options.Events.OnError` |
 
 ## Embedding
 

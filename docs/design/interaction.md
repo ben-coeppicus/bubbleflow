@@ -66,6 +66,7 @@ The first match wins.
 | Pane | — | wheel | Zoom (if `ZoomOnScroll`) or pan (if `PanOnScroll`) |
 | Controls | — | press | Invoke the button's action |
 | Controls | — | press | Invoke the button's action |
+| Panel or toolbar | — | press | The host's `OnChromeClick` handler |
 
 ### 1.4 Modifier semantics
 
@@ -159,8 +160,8 @@ changes the node's `Width`/`Height`:
 ### 2.1 Focus
 
 The flow owns a *focused element* (node or edge id) distinct from the
-*selection*. Focus is shown with a distinct style (e.g. a double border or a
-highlighted title).
+*selection*. Focus is shown with a distinct style: the focused node's border
+takes the focus colour and its title takes the focus style.
 
 - `Tab` → next focusable element; `Shift+Tab` → previous.
 - Focus order: nodes in z-order, then edges.
@@ -170,6 +171,20 @@ highlighted title).
 
 The flow **never** takes focus away from the host application: if the host wants
 `Tab` for its own focus traversal, it can disable `FocusNext` in the `KeyMap`.
+
+### 2.1a The chrome's own focus
+
+The chrome — the zoom controls — has a focus of its own, because the controls
+have to be reachable from the keyboard (REQ-CHROME-012).
+
+- `Ctrl+G` → move the focus onto the chrome; pressing it again cycles through
+  the controls.
+- `Enter` → activate the focused control.
+- The element focus gives way to the chrome focus, and comes back when the
+  chrome focus is cleared.
+
+The key is separate from `Tab` on purpose: `Tab` cycles the elements, so that a
+host that uses `Tab` for its own traversal is not interrupted. See ADR-0015.
 
 ### 2.2 Movement
 
@@ -199,6 +214,7 @@ are selected, all of them move together. `Shift`+arrow uses `MoveStepLarge`
 | `Ctrl/Cmd+A` | Select all |
 | `Esc` | Clear the selection / cancel an in-progress connection |
 | `Ctrl/Cmd+0` | Fit view (alias) |
+| `Ctrl+G` | Move the focus onto the chrome |
 
 All of these are configurable and individually disableable.
 

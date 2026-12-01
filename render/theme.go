@@ -29,6 +29,10 @@ type Theme struct {
 	// NodeBody styles a node's body lines.
 	NodeBody lipgloss.Style
 
+	// Focus styles the title of the focused node. It is what makes the
+	// keyboard focus visible (REQ-QUAL-031).
+	Focus lipgloss.Style
+
 	// NodePadding is the padding inside a node's border, in cells. The
 	// renderer needs to know it to lay the content out, because a
 	// lipgloss style does not expose its padding.
@@ -46,6 +50,10 @@ type Theme struct {
 	// EdgeLabel styles an edge's label.
 	EdgeLabel lipgloss.Style
 
+	// EdgeLabelBackground is painted behind an edge's label, so that the
+	// label is readable over the edge it belongs to.
+	EdgeLabelBackground lipgloss.Style
+
 	// Handle styles a source handle; HandleTarget styles a target handle.
 	Handle       lipgloss.Style
 	HandleTarget lipgloss.Style
@@ -61,7 +69,8 @@ type Theme struct {
 	// SelectionRect styles the rubber-band rectangle.
 	SelectionRect lipgloss.Style
 
-	// Controls and Panel style the chrome.
+	// Controls and Panel style the chrome. They have an opaque background,
+	// so that the graph does not show through them (REQ-CHROME-041).
 	Controls lipgloss.Style
 	Panel    lipgloss.Style
 
@@ -96,6 +105,7 @@ func DefaultDarkTheme() Theme {
 			BorderForeground(lipgloss.Color("213")),
 		NodeTitle: lipgloss.NewStyle().Bold(true),
 		NodeBody:  lipgloss.NewStyle(),
+		Focus:     lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("213")),
 		NodeTypes: map[string]NodeTheme{
 			"input":  {Border: lipgloss.RoundedBorder()},
 			"output": {Border: lipgloss.RoundedBorder()},
@@ -107,18 +117,25 @@ func DefaultDarkTheme() Theme {
 		Edge: lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
 		EdgeSelected: lipgloss.NewStyle().
 			Foreground(lipgloss.Color("213")),
-		EdgeLabel:      lipgloss.NewStyle().Foreground(lipgloss.Color("252")),
-		Handle:         lipgloss.NewStyle().Foreground(lipgloss.Color("213")),
-		HandleTarget:   lipgloss.NewStyle().Foreground(lipgloss.Color("213")),
-		ConnectionLine: lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
+		EdgeLabel:           lipgloss.NewStyle().Foreground(lipgloss.Color("252")),
+		EdgeLabelBackground: lipgloss.NewStyle().Background(lipgloss.Color("236")),
+		Handle:              lipgloss.NewStyle().Foreground(lipgloss.Color("213")),
+		HandleTarget:        lipgloss.NewStyle().Foreground(lipgloss.Color("213")),
+		ConnectionLine:      lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
 		ConnectionValid: lipgloss.NewStyle().
 			Foreground(lipgloss.Color("42")),
 		ConnectionInvalid: lipgloss.NewStyle().
 			Foreground(lipgloss.Color("196")),
 		SelectionRect: lipgloss.NewStyle().Foreground(lipgloss.Color("213")),
-		Controls:      lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
-		Panel:         lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
-		Toolbar:       lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
+		Controls: lipgloss.NewStyle().
+			Foreground(lipgloss.Color("245")).
+			Background(lipgloss.Color("236")),
+		Panel: lipgloss.NewStyle().
+			Foreground(lipgloss.Color("245")).
+			Background(lipgloss.Color("236")),
+		Toolbar: lipgloss.NewStyle().
+			Foreground(lipgloss.Color("245")).
+			Background(lipgloss.Color("236")),
 	}
 }
 
@@ -130,16 +147,28 @@ func DefaultLightTheme() Theme {
 	dark.NodePadding = 1
 	dark.NodeSelected = dark.NodeSelected.BorderForeground(lipgloss.Color("26"))
 	dark.NodeFocused = dark.NodeFocused.BorderForeground(lipgloss.Color("201"))
+	dark.NodeTitle = lipgloss.NewStyle().Bold(true)
+	dark.NodeBody = lipgloss.NewStyle()
+	dark.Focus = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("201"))
 	dark.Edge = dark.Edge.Foreground(lipgloss.Color("245"))
 	dark.EdgeSelected = dark.EdgeSelected.Foreground(lipgloss.Color("201"))
+	dark.EdgeLabel = dark.EdgeLabel.Foreground(lipgloss.Color("236"))
+	dark.EdgeLabelBackground = lipgloss.NewStyle().Background(lipgloss.Color("255"))
 	dark.Handle = dark.Handle.Foreground(lipgloss.Color("201"))
 	dark.HandleTarget = dark.HandleTarget.Foreground(lipgloss.Color("201"))
 	dark.ConnectionLine = dark.ConnectionLine.Foreground(lipgloss.Color("245"))
 	dark.ConnectionValid = dark.ConnectionValid.Foreground(lipgloss.Color("28"))
 	dark.ConnectionInvalid = dark.ConnectionInvalid.Foreground(lipgloss.Color("196"))
 	dark.SelectionRect = dark.SelectionRect.Foreground(lipgloss.Color("201"))
-	dark.Controls = dark.Controls.Foreground(lipgloss.Color("245"))
-	dark.Panel = dark.Panel.Foreground(lipgloss.Color("245"))
+	dark.Controls = dark.Controls.
+		Foreground(lipgloss.Color("245")).
+		Background(lipgloss.Color("255"))
+	dark.Panel = dark.Panel.
+		Foreground(lipgloss.Color("245")).
+		Background(lipgloss.Color("255"))
+	dark.Toolbar = dark.Toolbar.
+		Foreground(lipgloss.Color("245")).
+		Background(lipgloss.Color("255"))
 
 	return dark
 }
@@ -151,9 +180,4 @@ func (t Theme) nodeTheme(nodeType string) NodeTheme {
 		return entry
 	}
 	return NodeTheme{Border: lipgloss.RoundedBorder()}
-}
-
-// borderFor returns the frame to draw a node with.
-func (t Theme) borderFor(nodeType string) lipgloss.Border {
-	return t.nodeTheme(nodeType).Border
 }

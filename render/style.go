@@ -13,6 +13,29 @@ import (
 // rendering a single character into a scratch canvas and reading the style back
 // out of the cell.
 
+// inherit composes styles from the lowest precedence to the highest.
+//
+// [lipgloss.Style.Inherit] copies the argument's values onto the receiver
+// *only where the receiver has none*, so the highest-precedence style has to
+// be the receiver and the lowest has to be the last argument:
+//
+//	inherit(base, type, own) == own.Inherit(type.Inherit(base))
+//
+// Getting this the wrong way round silently drops every state style: the
+// theme's border colour would win over the selection colour, and the selected
+// node would look exactly like an unselected one.
+func inherit(styles ...lipgloss.Style) lipgloss.Style {
+	if len(styles) == 0 {
+		return lipgloss.NewStyle()
+	}
+
+	result := styles[len(styles)-1]
+	for i := len(styles) - 2; i >= 0; i-- {
+		result = result.Inherit(styles[i])
+	}
+	return result
+}
+
 // styleOf converts a lipgloss style into the cell style ultraviolet uses.
 //
 // The conversion costs one ANSI round trip, so it is worth caching: the renderer
@@ -93,21 +116,6 @@ func drawText(canvas *lipgloss.Canvas, x, y int, text string, style lipgloss.Sty
 	}
 	uv.NewStyledString(style.Render(text)).Draw(canvas, area)
 
-	return width
-}
-
-// drawTextCells writes plain text at a position, one cell at a time, using a
-// cell style.
-//
-// It is used for the parts of the interface that are made of single glyphs —
-// handles, markers, edge joints — where a lipgloss round trip per cell would be
-// wasteful.
-func drawTextCells(canvas *lipgloss.Canvas, x, y int, text string, style uv.Style) int {
-	width := 0
-	for _, r := range text {
-		setCell(canvas, x+width, y, r, style)
-		width += ansi.StringWidth(string(r))
-	}
 	return width
 }
 

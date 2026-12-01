@@ -157,7 +157,7 @@ func TestRenderASCII(t *testing.T) {
 // This is the fiddly part of rasterising an edge, so it is tested directly
 // rather than only through the pictures.
 func TestEdgeMask(t *testing.T) {
-	g := unicodeGlyphs
+	g := unicodeGlyphs()
 
 	t.Run("a horizontal run", func(t *testing.T) {
 		mask := newEdgeMask()
@@ -217,7 +217,7 @@ func TestEdgeMask(t *testing.T) {
 func assertGlyph(t *testing.T, mask *edgeMask, x, y int, want rune) {
 	t.Helper()
 
-	got, ok := mask.glyphFor(x, y, unicodeGlyphs)
+	got, ok := mask.glyphFor(x, y, unicodeGlyphs())
 	if !ok {
 		t.Errorf("cell (%d,%d) has no glyph, want %q", x, y, want)
 		return

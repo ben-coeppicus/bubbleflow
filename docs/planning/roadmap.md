@@ -19,7 +19,7 @@ Each feature area gets:
 The tape is not a separate task bolted on at the end — it is written alongside
 the feature, because writing it is how you discover that the feature is hard to
 explain. See [batch 11](../requirements/11-recording-and-visual-testing.md) and
-[ADR-0013](../decisions/ADR-0013-recording-and-visual-regression.md).
+[ADR-0013](../decisions/ADR-0014-recording-and-visual-regression.md).
 
 The tooling itself lands in **Phase 0**, so that the very first feature already
 has a tape.
@@ -34,9 +34,9 @@ yet.
 - [x] Requirements expanded to full depth across eleven batches, all defaults
       confirmed, no open questions.
 - [x] Naming conventions and the full public API surface fixed (ADR-0012).
-- [ ] Set up the recording pipeline: `tapes/_base.tape`, `tapes/manifest.md`,
+- [x] Set up the recording pipeline: `tapes/_base.tape`, `tapes/manifest.md`,
       the `task tapes` and `task check-tapes` targets, and the CI workflow.
-- [ ] Choose the module path and repository layout.
+- [x] Choose the module path and repository layout.
 
 **Exit criteria:** every "Must" question in `09` is answered and the docs are marked
 *Agreed*.
@@ -45,17 +45,17 @@ yet.
 
 **Outcome:** a headless engine that can hold a graph and answer geometric queries.
 
-- `core` package: `Node`, `Edge`, `Handle`, `Marker`, `Viewport`, `Extent`, `Origin`.
-- `Store` with node/edge CRUD, selection, focus, viewport accessors.
-- Geometry: `Project`/`Unproject`, `GetNodesBounds`, `GetViewportForBounds`,
+- [x] `core` package: `Node`, `Edge`, `Handle`, `Marker`, `Viewport`, `Extent`, `Origin`.
+- [x] `Store` with node/edge CRUD, selection, focus, viewport accessors.
+- [x] Geometry: `Project`/`Unproject`, `GetNodesBounds`, `GetViewportForBounds`,
   `GetIncomers`/`GetOutgoers`/`GetConnectedEdges`, `AddEdge`.
-- Edge path maths ported from `@xyflow/system`: orthogonal (the default),
+- [x] Edge path maths ported from `@xyflow/system`: orthogonal (the default),
   straight, smoothstep, bezier — in `core/path.go`.
-- Change model: `Change`, `ChangeSet`, `OnChange`, explicit `Batch`,
+- [x] Change model: `Change`, `ChangeSet`, `OnChange`, explicit `Batch`,
   unsubscribe functions.
-- Options, `KeyMap`, `EventHandlers`, pointer and key event types.
-- Tests: unit tests for all of the above + invariants.
-- Interaction state machine: hit-testing, drag, connect, reconnect, resize,
+- [x] Options, `KeyMap`, `EventHandlers`, pointer and key event types.
+- [x] Tests: unit tests for all of the above + invariants.
+- [x] Interaction state machine: hit-testing, drag, connect, reconnect, resize,
   rubber-band selection, keyboard navigation.
 
 **Exit criteria:** `REQ-MODEL-*`, `REQ-STORE-*`, `REQ-VIEW-*` implemented and tested.
@@ -64,14 +64,14 @@ yet.
 
 **Outcome:** you can print a static graph to the terminal.
 
-- `render` package built on `lipgloss.Canvas` (ADR-0007): cell writes, styled
+- [x] `render` package built on `lipgloss.Canvas` (ADR-0007): cell writes, styled
   string drawing, `uv.Cell` glyph placement.
-- Box-drawing glyph selection and the line rasteriser.
-- Background patterns.
-- Built-in node renderers (default, input, output, group) and the node registry.
-- Built-in edge renderers and the edge registry.
-- Theme + default dark/light themes.
-- Golden-file test harness (`x/exp/golden`, ADR-0008).
+- [x] Box-drawing glyph selection and the line rasteriser.
+- [x] Background patterns.
+- [x] Built-in node renderers (default, input, output, group) and the node registry.
+- [x] Built-in edge renderers and the edge registry.
+- [x] Theme + default dark/light themes.
+- [x] Golden-file test harness (`x/exp/golden`, ADR-0008).
 
 **Exit criteria:** batch 04 implemented; goldens exist for every built-in node
 type, edge type, theme, background and controls.
@@ -112,7 +112,10 @@ type, edge type, theme, background and controls.
 
 **Outcome:** nested graphs.
 
-- `ParentID` semantics, relative positioning, clipping, `ExpandParent`, nesting.
+- [x] `ParentID` semantics, relative positioning, clipping, `ExpandParent`, nesting.
+- [x] The parent is drawn beneath its children, whatever the z-index.
+- [x] A hidden group hides its subtree; a deleted group takes its subtree with it.
+- [x] The store resolves the parent chain once (ADR-0016).
 
 **Exit criteria:** `REQ-SUB-*` implemented.
 
@@ -131,25 +134,26 @@ type, edge type, theme, background and controls.
 - [x] `examples/ssh` — a flow editor served over SSH via Wish.
 - [x] `cmd/bubbleflow` — a Fang-powered CLI: `demo`, `render <file>`, `serve --addr`.
 - [x] `cmd/bubbleflow serve` — the editor over SSH (Q-61 / ADR-0011).
-- [ ] README, godoc examples, a "porting from Svelte Flow" guide.
+- [x] README, godoc examples, a "porting from Svelte Flow" guide.
 - [x] The tape suite: one per feature area, with a GIF and a transcript.
 
 ## Phase 7 — v1.0 hardening
 
-- Performance benchmark at 500/500 nodes & edges.
-- Race detector clean.
-- `staticcheck` clean.
-- Undo/redo (if `REQ-STORE-011` is promoted).
-- API stability commitment.
+- [x] Performance benchmark at 500/500 nodes & edges.
+- [x] Race detector clean.
+- [x] `staticcheck` clean.
+- [ ] Undo/redo (if `REQ-STORE-011` is promoted).
+- [ ] API stability commitment.
 
 ## Beyond v1.0
 
 | Idea | Notes |
 | --- | --- |
-| Braille sub-cell edge rendering | `REQ-RENDER-021` |
+| Braille sub-cell edge rendering | Done — `render.NewBrailleEdgeRenderer()` (`REQ-RENDER-039`) |
 | Viewport animations | `REQ-VIEW-011` |
 | A layered (Sugiyama-style) layout | optional convenience |
 | SVG export of the graph | `REQ-OUT-002` revisited |
+| A minmap | `REQ-OUT-011` — the feature set has no minimap |
 | A `tview`/`tcell` adapter | `G-4` |
 | Terminal-side "flow file" format (JSON/YAML) | convenience |
 | Undo/redo as a first-class feature | `REQ-STORE-011` |
