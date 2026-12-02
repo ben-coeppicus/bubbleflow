@@ -27,8 +27,8 @@ bubbleflow render examples/flows/ci-pipeline.json
 
 ## The demo graph
 
-`workflow` and the recordings share one graph, so that a recording of the
-demo is a recording of the product:
+The `workflow` example and the CLI's `bubbleflow demo` share one graph, so
+that what you see in one is what you see in the other:
 
 ```
 checkout ─┬─▶ build ─┐
@@ -39,7 +39,12 @@ checkout ─┬─▶ build ─┐
 It is a diamond on purpose: fan-out, fan-in, several edges sharing a node,
 and a node with more than one outgoing edge.
 
-![The demo graph](../docs/assets/basic.gif)
+The graph is defined once, in [`internal/demo`](../internal/demo), and both
+build their store from it — so it cannot drift between them.
+
+The recordings are made from the [showcase](#the-showcase), whose scenes are
+graphs of their own: one scene per feature, so that a recording shows one
+thing.
 
 ## The showcase
 

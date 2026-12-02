@@ -1,12 +1,15 @@
-// Package demo builds the graph used by the demo editor and the recordings.
+// Package demo builds the graph used by the demo editor.
 //
-// It lives in the library's internal packages so that the CLI, the examples
-// and the tapes all show the *same* graph: a recording of the demo is a
-// recording of the product, not of a one-off script.
+// It lives in the library's internal packages so that the CLI and the
+// examples show the *same* graph: what the demo shows is what the workflow
+// example shows, and neither can drift from the other.
 //
 // The graph is a small CI/CD pipeline — a diamond, because a diamond exercises
 // the parts of the engine that a straight line does not: fan-out, fan-in,
 // several edges sharing a node, and a node with more than one outgoing edge.
+//
+// The recordings are made from the showcase, whose scenes are graphs of their
+// own: one scene per feature, so that a recording shows one thing.
 package demo
 
 import (

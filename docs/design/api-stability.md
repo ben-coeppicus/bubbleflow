@@ -32,8 +32,8 @@ The gate is `internal/apidiff`, which compares the exported API with a
 committed baseline:
 
 ```sh
-go run ./internal/apidiff/cmd/apidiff --check   # what CI runs
-go run ./internal/apidiff/cmd/apidiff --accept  # accept a change
+go run ./internal/apidiff --check   # what CI runs
+go run ./internal/apidiff --accept  # accept a change
 ```
 
 The comparison is done by `golang.org/x/exp/apidiff`, which type-checks both
@@ -49,7 +49,7 @@ two steps:
 
 ```sh
 git commit -am "the change"                    # the API change
-go run ./internal/apidiff/cmd/apidiff --accept  # record that commit
+go run ./internal/apidiff --accept  # record that commit
 git commit -am "chore: accept the new baseline"
 ```
 

@@ -22,7 +22,18 @@ API gate still has to be re-accepted, and the change has to be deliberate.
 | `render` | The renderer: a snapshot becomes a cell buffer. | `model`, `engine` |
 | `panels` | The standard chrome panels: the help bar, the inspector, the palette. | `model`, `engine`, `render` |
 | `tea` | The Bubble Tea adapter. | all of the above |
-| `internal/apidiff` | The API gate. | `x/exp/apidiff`, `x/tools` |
+
+The `internal/` packages are the tools and the shared fixtures:
+
+| Package | What it is |
+| --- | --- |
+| `internal/apidiff` | The API gate. |
+| `internal/reqmap` | The generator for the requirement map. |
+| `internal/transcript` | The tape transcripts and the checks against them. |
+| `internal/demo` | The demo graph, shared by the CLI and the examples. |
+| `internal/flowfile` | The JSON flow format the CLI reads. |
+| `internal/hostkey` | The SSH host key. |
+| `internal/testutil` | The test harness the tea tests share. |
 
 The dependency runs one way. `model` must never import `engine`; `engine` must
 never import `render`.
@@ -66,13 +77,14 @@ go test -race ./...
 go vet ./...
 gofmt -l .                                  # must print nothing
 go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+go run ./examples/headless > /dev/null      # the examples must run, not just compile
 ```
 
 The CI also enforces an **80 % coverage floor** on `model`, `engine` and
 `render`, and the **API gate**:
 
 ```sh
-go run ./internal/apidiff/cmd/apidiff --check   # fails if the public API changed
+go run ./internal/apidiff --check   # fails if the public API changed
 ```
 
 ### Changing the public API
@@ -84,7 +96,7 @@ and accepted on purpose:
 
 ```sh
 git commit -am "the change"                    # the API change
-go run ./internal/apidiff/cmd/apidiff --accept  # record that commit
+go run ./internal/apidiff --accept  # record that commit
 git commit -am "chore: accept the new baseline"
 ```
 
@@ -158,7 +170,7 @@ the index in that directory's README is updated with it.
 ## Before you finish
 
 ```sh
-gofmt -l . && go vet ./... && go test ./... && go run ./internal/apidiff/cmd/apidiff --check
+gofmt -l . && go vet ./... && go test ./... && go run ./internal/apidiff --check
 ```
 
 If the API gate fails because you changed the API on purpose, accept the

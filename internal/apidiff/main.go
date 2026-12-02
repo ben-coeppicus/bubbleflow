@@ -14,8 +14,8 @@
 // The baseline is a commit: the tree it names is extracted and type-checked,
 // and compared with the working tree.
 //
-//	go run ./internal/apidiff/cmd/apidiff --check   # what CI runs
-//	go run ./internal/apidiff/cmd/apidiff --accept  # accept the current API
+//	go run ./internal/apidiff --check   # what CI runs
+//	go run ./internal/apidiff --accept  # accept the current API
 //
 // # The workflow
 //
@@ -23,7 +23,7 @@
 // the order is:
 //
 //	git commit -am "the change"                    # the API change
-//	go run ./internal/apidiff/cmd/apidiff --accept  # record that commit
+//	go run ./internal/apidiff --accept  # record that commit
 //	git commit -am "chore: accept the new baseline"
 //
 // The baseline file is internal/apidiff/baseline.txt.
@@ -107,7 +107,7 @@ func acceptBaseline(root string) error {
 		"# The baseline of the public API.\n"+
 		"#\n"+
 		"# The commit named below is the tree the public API is compared against.\n"+
-		"# Update it with: go run ./internal/apidiff/cmd/apidiff --accept\n"+
+		"# Update it with: go run ./internal/apidiff --accept\n"+
 		"commit %s\n", sha)
 
 	if err := os.WriteFile(filepath.Join(root, baselinePath), []byte(content), 0o600); err != nil {
@@ -174,7 +174,7 @@ func checkAPI(root string) error {
 
 	fmt.Println("\napidiff: a breaking change needs a major version (REQ-QUAL-060).")
 	fmt.Println("apidiff: if the change is intended, commit it and then run")
-	fmt.Println("         `go run ./internal/apidiff/cmd/apidiff --accept`.")
+	fmt.Println("         `go run ./internal/apidiff --accept`.")
 
 	return fmt.Errorf("the public API has changed")
 }
@@ -183,7 +183,7 @@ func checkAPI(root string) error {
 func readBaseline(root string) (string, error) {
 	content, err := os.ReadFile(filepath.Join(root, baselinePath))
 	if err != nil {
-		return "", fmt.Errorf("%w\napidiff: run `go run ./internal/apidiff/cmd/apidiff --accept` to create the baseline", err)
+		return "", fmt.Errorf("%w\napidiff: run `go run ./internal/apidiff --accept` to create the baseline", err)
 	}
 
 	for _, line := range strings.Split(string(content), "\n") {

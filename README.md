@@ -238,7 +238,7 @@ cannot slip through unnoticed. The comparison sees changed signatures,
 changed struct fields and changed constant values — not only changed names:
 
 ```sh
-go run ./internal/apidiff/cmd/apidiff --check  # fail if the API changed
+go run ./internal/apidiff --check  # fail if the API changed
 ```
 
 ## License

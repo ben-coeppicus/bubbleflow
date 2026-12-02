@@ -48,6 +48,14 @@ jobs:
       - name: Staticcheck
         run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
 
+      - name: Smoke-test the examples and the CLI
+        # The examples are compiled by the build step, but a runtime panic in
+        # one is only found by running it. The headless example runs the
+        # engine and exits by itself; the CLI renders a flow file to stdout.
+        run: |
+          go run ./examples/headless > /dev/null
+          go run ./cmd/bubbleflow render examples/flows/ci-pipeline.json > /dev/null
+
       - name: Check the coverage floor
         run: |
           status=0
@@ -73,7 +81,7 @@ jobs:
           exit $status
 
       - name: Check the public API has not broken
-        run: go run ./internal/apidiff/cmd/apidiff --check
+        run: go run ./internal/apidiff --check
 
   bench:
     name: benchmark

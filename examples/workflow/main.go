@@ -16,6 +16,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/internal/demo"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
@@ -102,36 +103,22 @@ func options() engine.Options {
 	return opts
 }
 
-// seed fills the store with a small CI/CD pipeline.
+// seed fills the store with the demo pipeline.
+//
+// It is the graph the CLI's demo shows, in one place, so that a recording of
+// this example is a recording of the product:
+//
+//	checkout ─┬─▶ build ─┐
+//	          ├─▶ test  ─┼─▶ deploy
+//	          └─▶ lint  ─┘
 func seed(store *engine.Store) error {
-	nodes := []model.Node{
-		model.NewNode("checkout", model.Point{X: 0, Y: 6}, "Checkout"),
-		model.NewNode("build", model.Point{X: 26, Y: 0}, "Build"),
-		model.NewNode("test", model.Point{X: 26, Y: 6}, "Test"),
-		model.NewNode("lint", model.Point{X: 26, Y: 12}, "Lint"),
-		model.NewNode("deploy", model.Point{X: 52, Y: 6}, "Deploy"),
+	nodes, edges, err := demo.Graph()
+	if err != nil {
+		return err
 	}
-
-	nodes[0].WithType("input").WithSize(20, 3)
-	for _, n := range nodes[1:4] {
-		n.WithType("service").WithSize(20, 3)
-	}
-	nodes[4].WithType("output").WithSize(20, 3)
 
 	if err := store.SetNodes(nodes); err != nil {
 		return fmt.Errorf("set nodes: %w", err)
-	}
-
-	edges := []model.Edge{
-		model.NewEdge("checkout-build", "checkout", "build"),
-		model.NewEdge("checkout-test", "checkout", "test"),
-		model.NewEdge("checkout-lint", "checkout", "lint"),
-		model.NewEdge("build-deploy", "build", "deploy"),
-		model.NewEdge("test-deploy", "test", "deploy"),
-		model.NewEdge("lint-deploy", "lint", "deploy"),
-	}
-	for i := range edges {
-		edges[i].WithMarkerEnd(model.Marker{Type: model.MarkerArrowClosed})
 	}
 
 	if err := store.SetEdges(edges); err != nil {
