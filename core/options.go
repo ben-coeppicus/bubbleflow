@@ -18,14 +18,33 @@ import (
 // [DefaultOptions]. That is what makes `core.NewStore(core.Options{})` a
 // usable store (REQ-STORE-001).
 //
-// An Options that is *not* entirely zero is taken literally, with one
-// exception: the zoom fields, whose zero values are not usable. A zero
-// MinZoom, MaxZoom, ZoomStep or WheelZoomStep takes the default instead of
-// being rejected, so that a partially-specified Options is always accepted.
+// # How the groups are merged
+//
+// Each group is merged on its own:
+//
+//   - A group whose fields are all zero is replaced by the default group. A
+//     host that mentions one group therefore keeps the defaults of all the
+//     others.
+//   - A group that is mentioned is taken as written, except for the zoom
+//     fields, whose zero values are not usable: a zero MinZoom, MaxZoom,
+//     ZoomStep or WheelZoomStep takes the default instead, so that a
+//     partially-specified Options is always accepted.
+//
+// # Booleans
 //
 // Because the fields are plain values, a boolean cannot be told apart from
-// "unset". To turn a default-on behaviour off, start from [DefaultOptions]
-// and set the field to false.
+// "unset". A group whose booleans are all zero therefore looks like a group
+// that was never mentioned, and it inherits the defaults. To turn a
+// default-on behaviour off, start from [DefaultOptions] and set the field to
+// false:
+//
+//	opts := core.DefaultOptions()
+//	opts.Interaction.EnableMouse = false
+//	store, err := core.NewStore(opts)
+//
+// Writing `core.Options{Interaction: core.InteractionOptions{EnableMouse:
+// false}}` instead cannot work: that literal is indistinguishable from an
+// unset group, so it inherits the defaults and the mouse stays on.
 type Options struct {
 	// Viewport configures zoom, pan and the coordinate system.
 	Viewport ViewportOptions
@@ -363,15 +382,23 @@ const (
 	GlyphSetNerdFont
 )
 
-// withDefaults returns the options with the defaults filled in for the
-// fields that were left at their zero value.
+// withDefaults returns the options with the defaults filled in.
 //
-// Only the fields whose zero value is not usable are filled in: the zoom
-// range and the zoom steps. A zero MinZoom, MaxZoom, ZoomStep or
-// WheelZoomStep would make the store reject its own configuration, so it
-// takes the default instead.
+// The rules are:
 //
-// The zero Options means "the defaults" in full (REQ-STORE-001).
+//   - The zero Options means the defaults in full (REQ-STORE-001).
+//   - Each option group is merged on its own. A group whose fields are all
+//     zero is replaced by the default group, so that mentioning one group
+//     does not cost you the defaults of the others (REQ-STORE-007).
+//   - Within a group that is mentioned, the zoom fields fall back to their
+//     defaults when they are zero, because a zero zoom limit or step would
+//     make the store reject its own configuration.
+//
+// A boolean cannot be merged automatically: false and "unset" are the same
+// value, so a group whose booleans are all zero is indistinguishable from a
+// group that was never mentioned. Such a group inherits the defaults. To turn
+// a default-on behaviour off, start from [DefaultOptions] and set the field
+// to false, which also keeps the rest of its group at its default.
 func (o Options) withDefaults() Options {
 	defaults := DefaultOptions()
 
@@ -381,17 +408,49 @@ func (o Options) withDefaults() Options {
 		return defaults
 	}
 
-	if o.Viewport.MinZoom == 0 {
-		o.Viewport.MinZoom = defaults.Viewport.MinZoom
+	if reflect.DeepEqual(o.Viewport, ViewportOptions{}) {
+		o.Viewport = defaults.Viewport
+	} else {
+		if o.Viewport.MinZoom == 0 {
+			o.Viewport.MinZoom = defaults.Viewport.MinZoom
+		}
+		if o.Viewport.MaxZoom == 0 {
+			o.Viewport.MaxZoom = defaults.Viewport.MaxZoom
+		}
+		if o.Viewport.ZoomStep == 0 {
+			o.Viewport.ZoomStep = defaults.Viewport.ZoomStep
+		}
+		if o.Viewport.WheelZoomStep == 0 {
+			o.Viewport.WheelZoomStep = defaults.Viewport.WheelZoomStep
+		}
 	}
-	if o.Viewport.MaxZoom == 0 {
-		o.Viewport.MaxZoom = defaults.Viewport.MaxZoom
+
+	if reflect.DeepEqual(o.Nodes, NodeOptions{}) {
+		o.Nodes = defaults.Nodes
 	}
-	if o.Viewport.ZoomStep == 0 {
-		o.Viewport.ZoomStep = defaults.Viewport.ZoomStep
+
+	if reflect.DeepEqual(o.Edges, EdgeOptions{}) {
+		o.Edges = defaults.Edges
 	}
-	if o.Viewport.WheelZoomStep == 0 {
-		o.Viewport.WheelZoomStep = defaults.Viewport.WheelZoomStep
+
+	if reflect.DeepEqual(o.Interaction, InteractionOptions{}) {
+		o.Interaction = defaults.Interaction
+	}
+
+	if reflect.DeepEqual(o.Chrome.Background, BackgroundOptions{}) {
+		o.Chrome.Background = defaults.Chrome.Background
+	}
+
+	if reflect.DeepEqual(o.Chrome.Controls, ControlsOptions{}) {
+		o.Chrome.Controls = defaults.Chrome.Controls
+	}
+
+	if reflect.DeepEqual(o.Chrome.Panels, PanelsOptions{}) {
+		o.Chrome.Panels = defaults.Chrome.Panels
+	}
+
+	if reflect.DeepEqual(o.Rendering, RenderingOptions{}) {
+		o.Rendering = defaults.Rendering
 	}
 
 	return o

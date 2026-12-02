@@ -56,6 +56,33 @@ func TestAHiddenControlIsNotListed(t *testing.T) {
 	}
 }
 
+// TestTheDisabledControlsAreNotListed checks that the engine does not offer
+// the keyboard focus targets of buttons the renderer does not draw.
+//
+// The renderer draws nothing when the controls are disabled, so the engine
+// must not hand the keyboard a button that cannot be seen (REQ-CHROME-014).
+func TestTheDisabledControlsAreNotListed(t *testing.T) {
+	store := chromeStore(t)
+	store.opts.Chrome.Controls.Enabled = false
+
+	if ids := store.ControlIDs(); len(ids) != 0 {
+		t.Errorf("the control ids are %v, want none", ids)
+	}
+}
+
+// TestTheDisabledControlsCannotBeFocused checks that the chrome focus does
+// not settle on a control that is not drawn.
+func TestTheDisabledControlsCannotBeFocused(t *testing.T) {
+	store := chromeStore(t)
+	store.opts.Chrome.Controls.Enabled = false
+
+	store.SetChromeFocus(ControlZoomIn.ID())
+
+	if got := store.ChromeFocus(); got != "" {
+		t.Errorf("the chrome focus is %q, want none", got)
+	}
+}
+
 func TestTheChromeFocusReachesTheControls(t *testing.T) {
 	store := chromeStore(t)
 

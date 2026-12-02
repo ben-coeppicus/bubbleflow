@@ -106,6 +106,16 @@ element.
 | **Rationale** | Svelte Flow's `position` prop. |
 | **Acceptance** | The default is `bottom-left`. |
 
+### REQ-CHROME-015 — Disabled controls are not focusable
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | When the controls are disabled, the engine shall offer no control button as a keyboard focus target. |
+| **Rationale** | The renderer draws nothing when the controls are disabled, so a focus target the user cannot see is a keyboard trap: the focus lands on an invisible button. |
+| **Acceptance** | With `Options.Chrome.Controls.Enabled` false, `Store.ControlIDs()` returns no ids and `Store.SetChromeFocus` refuses a control id. |
+| **Edge cases** | The same holds for a single hidden button: a button that is not drawn is not a focus target. |
+
 ---
 
 ## 3. Panels
@@ -266,7 +276,7 @@ element.
 | REQ-CHROME-002 | (new — screen space, a deliberate divergence) |
 | REQ-CHROME-003 | `<Background/>` props |
 | REQ-CHROME-004 | (new) |
-| REQ-CHROME-010…014 | `<Controls/>` |
+| REQ-CHROME-010…015 | `<Controls/>` |
 | REQ-CHROME-020…021 | `<Panel/>` |
 | REQ-CHROME-022 | (new — standard panels) |
 | REQ-CHROME-023 | (new — extension point) |

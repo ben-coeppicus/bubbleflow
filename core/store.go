@@ -282,10 +282,10 @@ func (s *Store) ConnectionState() ConnectionState {
 		state := s.state.clickConnect
 		state.Pointer = s.pointer
 		state.To = s.pointer
-		return state
+		return state.copy()
 	}
 
-	return s.state.connection
+	return s.state.connection.copy()
 }
 
 // NodesInitialized reports whether every node has a resolved size.
@@ -1705,7 +1705,7 @@ func (s *Store) Snapshot() Snapshot {
 		width:       s.width,
 		height:      s.height,
 		opts:        s.opts,
-		connection:  s.state.connection,
+		connection:  s.state.connection.copy(),
 		selectRect:  s.state.selectRect,
 	}
 }

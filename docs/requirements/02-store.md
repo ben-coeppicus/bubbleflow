@@ -93,6 +93,17 @@ concurrency guarantees.
 | **Acceptance** | `store.Revision()` increases after each effective mutation and stays the same after a no-op mutation. |
 | **Edge cases** | The revision is not persisted across restarts. |
 
+### REQ-STORE-007 — Options merge group by group
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | The store shall merge each option group against the defaults independently: a group whose fields are all zero shall take the default group in full, and a group that is mentioned shall be taken as written. |
+| **Rationale** | A partially-specified `Options` used to be taken literally as a whole, so naming one group silently switched off every default-on behaviour in the others: `Options{Viewport: {MinZoom: 0.5}}` turned dragging, connecting and the mouse off. The failure was silent, which is the worst kind. |
+| **Acceptance** | `core.NewStore(core.Options{Viewport: core.ViewportOptions{MinZoom: 0.5}})` keeps `Nodes.Draggable`, `Interaction.EnableMouse`, `Interaction.ConnectionRadius` and the rest at their defaults. `core.NewStore(core.Options{})` is still the defaults in full. |
+| **Edge cases** | A boolean cannot be told apart from "unset", so a group whose booleans are all zero inherits the defaults. To turn a default-on behaviour off the host starts from `core.DefaultOptions()` and sets the field to false. |
+| **Notes** | The zoom fields are the exception inside a mentioned group: a zero `MinZoom`, `MaxZoom`, `ZoomStep` or `WheelZoomStep` is not a usable value, so it takes the default. |
+
 ---
 
 ## 2. Node and edge collections
@@ -320,6 +331,7 @@ concurrency guarantees.
 | REQ-STORE-004 | (new — re-entrancy safety) |
 | REQ-STORE-005 | (new — Go concurrency) |
 | REQ-STORE-006 | (new — frame caching) |
+| REQ-STORE-007 | (new — option merging) |
 | REQ-STORE-010 | `useNodes()` / `useEdges()` / `useNode(id)` / `useEdge(id)` |
 | REQ-STORE-011 | `bind:nodes` |
 | REQ-STORE-012 | `addEdge`, `updateNode` |

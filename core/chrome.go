@@ -54,8 +54,15 @@ const ControlIDPrefix = "control:"
 
 // controlActions returns the actions the options ask for, in the order they
 // are drawn.
+//
+// The list is empty when the controls are disabled: the renderer draws
+// nothing, so the engine must not offer the buttons to the keyboard either
+// (REQ-CHROME-015).
 func controlActions(opts Options) []ControlAction {
 	controls := opts.Chrome.Controls
+	if !controls.Enabled {
+		return nil
+	}
 
 	var actions []ControlAction
 	if controls.ShowZoom {

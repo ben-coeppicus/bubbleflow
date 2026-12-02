@@ -1,0 +1,140 @@
+package core
+
+import "testing"
+
+// TestAPartiallySpecifiedOptionsKeepsTheDefaults checks that mentioning one
+// option group does not cost you the defaults of the others.
+//
+// The bug this guards against is silent: a host that set one zoom limit and
+// nothing else ended up with dragging, connecting and the mouse all turned
+// off, because the options were taken literally (REQ-STORE-001).
+func TestAPartiallySpecifiedOptionsKeepsTheDefaults(t *testing.T) {
+	store, err := NewStore(Options{Viewport: ViewportOptions{MinZoom: 0.5}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	opts := store.Options()
+
+	if opts.Viewport.MinZoom != 0.5 {
+		t.Errorf("min zoom = %v, want 0.5", opts.Viewport.MinZoom)
+	}
+
+	if !opts.Nodes.Draggable || !opts.Nodes.Connectable || !opts.Nodes.Focusable {
+		t.Errorf("the node defaults were lost: %+v", opts.Nodes)
+	}
+
+	if !opts.Interaction.EnableMouse || !opts.Interaction.PanOnDrag || !opts.Interaction.ZoomOnScroll {
+		t.Errorf("the interaction defaults were lost: %+v", opts.Interaction)
+	}
+
+	if !opts.Interaction.ElementsSelectable {
+		t.Error("the selection default was lost")
+	}
+
+	if opts.Interaction.ConnectionRadius != 1 {
+		t.Errorf("connection radius = %v, want 1", opts.Interaction.ConnectionRadius)
+	}
+
+	if opts.Interaction.AutoPanMargin != 2 || opts.Interaction.AutoPanSpeed != 20 {
+		t.Errorf("auto-pan = %v %v, want 2 20",
+			opts.Interaction.AutoPanMargin, opts.Interaction.AutoPanSpeed)
+	}
+
+	if !opts.Rendering.OnlyRenderVisibleElements {
+		t.Error("the culling default was lost")
+	}
+
+	if !opts.Chrome.Controls.Enabled {
+		t.Error("the controls default was lost")
+	}
+}
+
+// TestTheZeroOptionsAreTheDefaults checks that the zero options still mean
+// the defaults (REQ-STORE-001).
+func TestTheZeroOptionsAreTheDefaults(t *testing.T) {
+	store, err := NewStore(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, want := store.Options(), DefaultOptions(); !optionsEqual(got, want) {
+		t.Errorf("the zero options are not the defaults:\ngot  %+v\nwant %+v", got, want)
+	}
+}
+
+// TestADefaultOnBehaviourCanBeTurnedOff checks that the documented way of
+// turning a default-on behaviour off works (REQ-STORE-001).
+func TestADefaultOnBehaviourCanBeTurnedOff(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Interaction.EnableMouse = false
+
+	store, err := NewStore(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if store.Options().Interaction.EnableMouse {
+		t.Error("the mouse is still on")
+	}
+
+	// The rest of the group keeps its defaults.
+	if !store.Options().Interaction.PanOnDrag {
+		t.Error("the pan default was lost")
+	}
+}
+
+// optionsEqual reports whether two option sets are the same.
+//
+// The comparison is by field rather than by ==, because Options holds
+// function fields.
+func optionsEqual(a, b Options) bool {
+	if a.Viewport != b.Viewport {
+		return false
+	}
+	if a.Nodes != b.Nodes {
+		return false
+	}
+	if a.Edges.Default.ID != b.Edges.Default.ID {
+		return false
+	}
+	if a.Edges.InteractionWidth != b.Edges.InteractionWidth {
+		return false
+	}
+	if a.Interaction.ElementsSelectable != b.Interaction.ElementsSelectable ||
+		a.Interaction.PanOnDrag != b.Interaction.PanOnDrag ||
+		a.Interaction.SelectionOnDrag != b.Interaction.SelectionOnDrag ||
+		a.Interaction.SelectionMode != b.Interaction.SelectionMode ||
+		a.Interaction.ConnectionMode != b.Interaction.ConnectionMode ||
+		a.Interaction.ConnectionRadius != b.Interaction.ConnectionRadius ||
+		a.Interaction.AutoPanOnConnect != b.Interaction.AutoPanOnConnect ||
+		a.Interaction.AutoPanOnNodeDrag != b.Interaction.AutoPanOnNodeDrag ||
+		a.Interaction.AutoPanOnSelection != b.Interaction.AutoPanOnSelection ||
+		a.Interaction.AutoPanMargin != b.Interaction.AutoPanMargin ||
+		a.Interaction.AutoPanSpeed != b.Interaction.AutoPanSpeed ||
+		a.Interaction.ZoomOnScroll != b.Interaction.ZoomOnScroll ||
+		a.Interaction.PanOnScroll != b.Interaction.PanOnScroll ||
+		a.Interaction.PanOnScrollMode != b.Interaction.PanOnScrollMode ||
+		a.Interaction.ZoomOnDoubleClick != b.Interaction.ZoomOnDoubleClick ||
+		a.Interaction.NodeDragThreshold != b.Interaction.NodeDragThreshold ||
+		a.Interaction.PaneDragThreshold != b.Interaction.PaneDragThreshold ||
+		a.Interaction.ClickConnect != b.Interaction.ClickConnect ||
+		a.Interaction.EnableMouse != b.Interaction.EnableMouse {
+		return false
+	}
+	if a.Chrome.Controls != b.Chrome.Controls {
+		return false
+	}
+	if a.Chrome.Panels != b.Chrome.Panels {
+		return false
+	}
+	if a.Chrome.Background.Variant != b.Chrome.Background.Variant ||
+		a.Chrome.Background.Gap != b.Chrome.Background.Gap ||
+		a.Chrome.Background.Size != b.Chrome.Background.Size {
+		return false
+	}
+	if a.Rendering != b.Rendering {
+		return false
+	}
+	return true
+}

@@ -122,3 +122,39 @@ type ConnectionState struct {
 
 // Empty reports whether no connection is in progress.
 func (c ConnectionState) Empty() bool { return !c.InProgress }
+
+// copy returns a connection state that shares nothing with the store.
+//
+// The state points at live nodes and handles, so a copy that kept those
+// pointers would hand a host a way to reach into the store — and would let a
+// change to the store change a snapshot that was already taken (REQ-STORE-002,
+// REQ-EVENT-002).
+func (c ConnectionState) copy() ConnectionState {
+	out := c
+
+	// The source node is a value, but it owns slices and pointers of its
+	// own, so it is cloned like any other node.
+	out.FromNode = c.FromNode.clone()
+
+	if c.ToNode != nil {
+		node := c.ToNode.clone()
+		out.ToNode = &node
+	}
+
+	if c.ToHandle != nil {
+		handle := *c.ToHandle
+		out.ToHandle = &handle
+	}
+
+	if c.ToPos != nil {
+		position := *c.ToPos
+		out.ToPos = &position
+	}
+
+	if c.IsValid != nil {
+		valid := *c.IsValid
+		out.IsValid = &valid
+	}
+
+	return out
+}
