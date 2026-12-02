@@ -26,6 +26,9 @@ go get github.com/ben-coeppicus/bubbleflow
   mouse events and turning frames into views.
 - **A CLI.** `bubbleflow demo`, `bubbleflow render <file>` and
   `bubbleflow serve` — the last one serves the editor over SSH.
+- **A stable API.** `core` and `render` follow semantic versioning, and CI
+  fails when the exported API changes without the baseline being updated.
+  See [the API stability policy](docs/design/api-stability.md).
 
 ## A graph in a terminal
 
@@ -178,6 +181,25 @@ indented text tree — the terminal's answer to the DOM's accessibility tree:
 
 That output is deterministic and sorted, so it diffs cleanly between runs.
 
+## The API is stable
+
+A host writes code against `core` and `render`, and expects it to keep
+working. The library follows [semantic versioning](https://semver.org): a
+breaking change needs a major version.
+
+| | |
+| --- | --- |
+| **Semantic versioning** | A breaking change to `core` or `render` requires a major version. CI compares the exported API against a committed baseline and fails when it changes without the baseline being updated. |
+| **Deprecation** | A deprecated identifier is marked `// Deprecated:` and kept for at least one minor release. |
+| **The cell is the unit** | Every coordinate, size and distance is in cells, never pixels. |
+| **The store owns the state** | You mutate the graph through the store and observe it through the change stream. |
+| **The renderer is pure** | It is a function of `(snapshot, size, theme)` — no clock, no randomness, no mutation. |
+| **Callbacks run unlocked** | A handler may call back into the store without deadlocking. |
+| **The keyboard is complete** | Every action the pointer can perform is reachable from the keyboard. |
+
+The full policy, including what a host may and may not rely on, is in
+[`docs/design/api-stability.md`](docs/design/api-stability.md).
+
 ## Documentation
 
 | | |
@@ -200,6 +222,7 @@ task test       # run the tests
 task lint       # gofmt, go vet and staticcheck
 task tapes      # record every tape (GIF + .ascii transcript)
 task check-tapes # fail if the manifest and the tapes directory disagree
+task check-snapshots # fail if a tape has no screen snapshot, or runs too long
 task check-transcripts # record, and compare the transcripts with the committed ones
 ```
 
@@ -207,6 +230,13 @@ The recordings are made with [VHS](https://github.com/charmbracelet/vhs) in
 its official container, so a transcript produced on a laptop and a transcript
 produced in CI are byte-identical. See
 [`docs/design/recording.md`](docs/design/recording.md).
+
+The public API is checked against a committed baseline, so a breaking change
+cannot slip through unnoticed:
+
+```sh
+go run ./internal/apidiff/cmd/apidiff --check  # fail if the API changed
+```
 
 ## License
 
