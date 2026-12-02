@@ -1,0 +1,5 @@
+# The baseline of the public API.
+#
+# The commit named below is the tree the public API is compared against.
+# Update it with: go run ./internal/apidiff/cmd/apidiff --accept
+commit a65021ca1bb137ffd1f2a8796e325e28689bbda3

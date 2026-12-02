@@ -232,7 +232,8 @@ produced in CI are byte-identical. See
 [`docs/design/recording.md`](docs/design/recording.md).
 
 The public API is checked against a committed baseline, so a breaking change
-cannot slip through unnoticed:
+cannot slip through unnoticed. The comparison sees changed signatures,
+changed struct fields and changed constant values — not only changed names:
 
 ```sh
 go run ./internal/apidiff/cmd/apidiff --check  # fail if the API changed

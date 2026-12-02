@@ -28,12 +28,29 @@ A **breaking change** is any of these:
 - a documented error stops being returned, or a new error is returned where
   none was.
 
-The gate is `internal/apidiff`, which compares the exported API with the
-committed baseline in `internal/apidiff/api.txt`:
+The gate is `internal/apidiff`, which compares the exported API with a
+committed baseline:
 
 ```sh
 go run ./internal/apidiff/cmd/apidiff --check   # what CI runs
-go run ./internal/apidiff/cmd/apidiff           # accept a change
+go run ./internal/apidiff/cmd/apidiff --accept  # accept a change
+```
+
+The comparison is done by `golang.org/x/exp/apidiff`, which type-checks both
+trees and compares them object by object. It sees everything a caller can
+see: a changed signature, a changed struct field, a changed constant value, a
+removed identifier. The gate is deliberately stricter than that — it fails on
+*any* change — so that every change to the public API is looked at by a
+human. The report says which changes are breaking and which are not.
+
+The baseline is a commit, named in `internal/apidiff/baseline.txt`. It has to
+be a commit that *contains* the API it describes, so accepting a change is
+two steps:
+
+```sh
+git commit -am "the change"                    # the API change
+go run ./internal/apidiff/cmd/apidiff --accept  # record that commit
+git commit -am "chore: accept the new baseline"
 ```
 
 CI fails when the API has changed without the baseline being updated. That
