@@ -28,7 +28,8 @@ docs/
 │   ├── rendering.md          the cell canvas and how pixels become glyphs
 │   ├── recording.md          VHS tapes, docs GIFs, visual regression
 │   ├── interaction.md        mouse and keyboard semantics
-│   └── api.md                the public Go API surface
+│   ├── api.md                the public Go API surface
+│   └── api-stability.md      what may change, and what may not
 ├── requirements/          ← what it shall do, batch by batch
 │   ├── README.md             conventions, ID scheme, traceability
 │   ├── 01-model.md           data model                (full depth)
@@ -83,6 +84,8 @@ docs/
 | [0014](decisions/ADR-0014-recording-and-visual-regression.md) | Recording and visual regression strategy |
 | [0015](decisions/ADR-0015-the-chrome.md) | The chrome: controls, chrome focus and composited hit-testing |
 | [0016](decisions/ADR-0016-the-subflow-model.md) | The subflow model: relative positions and clipping |
+| [0017](decisions/ADR-0017-dangling-edges.md) | Dangling edges are kept and reported |
+| [0018](decisions/ADR-0018-viewport-animation.md) | Viewport animation: duration and easing, driven by the adapter |
 
 Module path: `github.com/ben-coeppicus/bubbleflow`.
 

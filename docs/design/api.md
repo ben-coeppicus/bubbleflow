@@ -1,6 +1,6 @@
 # 05 — API specification
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 
 > The **authoritative list of exported identifiers** is
 > [`naming.md`](naming.md), which also records the conventions behind them.
@@ -67,9 +67,9 @@ const (
     ZIndexManual
 )
 
-type PanOnScrollMode uint8
+type PanScrollMode uint8
 const (
-    PanScrollFree PanOnScrollMode = iota
+    PanScrollFree PanScrollMode = iota
     PanScrollVertical
     PanScrollHorizontal
 )
@@ -208,6 +208,9 @@ func (s *Store) RemoveEdge(id string) error
 // Selection & focus
 func (s *Store) Selection() Selection
 func (s *Store) SetSelection(nodeIDs, edgeIDs []string)
+func (s *Store) AddSelectedNodes(ids ...string)
+func (s *Store) AddSelectedEdges(ids ...string)
+func (s *Store) UnselectNodesAndEdges(nodeIDs, edgeIDs []string)
 func (s *Store) SelectAll()
 func (s *Store) ClearSelection()
 func (s *Store) FocusedID() string
@@ -218,11 +221,16 @@ func (s *Store) Viewport() Viewport
 func (s *Store) SetViewport(v Viewport)
 func (s *Store) FitView(opts FitViewOptions) error
 func (s *Store) SetCenter(x, y float64, opts SetCenterOptions) error
-func (s *Store) ZoomIn(opts ViewportOptions)
-func (s *Store) ZoomOut(opts ViewportOptions)
-func (s *Store) ZoomTo(z float64, opts ViewportOptions)
+func (s *Store) ZoomIn(opts ZoomOptions)
+func (s *Store) ZoomOut(opts ZoomOptions)
+func (s *Store) ZoomTo(z float64, opts ZoomOptions)
 func (s *Store) PanBy(dx, dy float64)
-func (s *Store) FitBounds(r Rect, opts FitViewOptions) error
+func (s *Store) FitBounds(r Rect, opts FitBoundsOptions) error
+
+// Viewport animation
+func (s *Store) Animation() (AnimationState, bool)
+func (s *Store) AdvanceAnimation(dt time.Duration) bool
+func (s *Store) CancelAnimation()
 
 // Graph queries
 func (s *Store) Incomers(nodeID string) []Node
@@ -323,7 +331,7 @@ type InteractionOptions struct {
     AutoPanSpeed       float64
     ZoomOnScroll       bool
     PanOnScroll        bool
-    PanOnScrollMode    PanOnScrollMode
+    PanOnScrollMode    PanScrollMode
     ZoomOnDoubleClick  bool
     NodeDragThreshold  float64
     PaneDragThreshold  float64
@@ -362,9 +370,46 @@ type RenderingOptions struct {
 > `core.NewStore`. Because it is now nested, `Options{Interaction: InteractionOptions{…}}`
 > is the way to override a single group.
 >
+> **The zero `Options` means the defaults.** `core.NewStore(core.Options{})`
+> is a usable store (REQ-STORE-001). Because the fields are plain values, a
+> boolean cannot be told apart from "unset": to turn a default-on behaviour
+> off, start from `core.DefaultOptions()` and set the field to `false`.
+>
 > **The theme is not in `core.Options`.** `render` depends on `core`, not the
 > other way round, so the theme belongs to the renderer:
 > `render.New(render.Options{Theme: render.DefaultDarkTheme()})`.
+>
+> **`Options.Warn`** receives a message when the engine notices a
+> configuration that is probably not what the host meant. It is opt-in.
+
+### 4.1a Viewport animation
+
+The viewport can be animated towards a target rather than jumping to it. The
+engine holds the animation's state; the host advances it (ADR-0018).
+
+```go
+// AnimationState describes an in-progress viewport animation.
+type AnimationState struct {
+    From     Viewport
+    To       Viewport
+    Duration time.Duration
+    Elapsed  time.Duration
+    Ease     func(float64) float64
+    Active   bool
+}
+
+func (a AnimationState) Progress() float64
+func (a AnimationState) Easing() func(float64) float64
+
+// DefaultEase is the default easing: a smooth ease-in-out.
+func DefaultEase(t float64) float64
+
+// InterpolateViewport returns the viewport between two viewports.
+func InterpolateViewport(from, to Viewport, progress float64, ease func(float64) float64) Viewport
+```
+
+A fit, a `SetCenter` or a `FitBounds` with a `Duration` starts an animation
+instead of changing the viewport at once. The `tea` adapter drives it.
 
 ### 4.2 Snapshot
 

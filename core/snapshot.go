@@ -112,9 +112,14 @@ func (s Snapshot) NodeBounds() Rect {
 	return GetNodesBounds(s.nodes)
 }
 
+// DefaultFitPadding is the margin a fit uses when the caller does not ask
+// for one: five per cent of the content's own size (REQ-VIEW-022).
+var DefaultFitPadding = Padding{Fraction: 0.05}
+
 // FitViewOptions configures [Store.FitView].
 type FitViewOptions struct {
-	// Padding is the margin around the fitted content.
+	// Padding is the margin around the fitted content. The zero value means
+	// [DefaultFitPadding].
 	Padding Padding
 
 	// Nodes restricts the fit to the given node ids and the edges between
@@ -139,7 +144,8 @@ type FitViewOptions struct {
 
 // FitBoundsOptions configures [Store.FitBounds].
 type FitBoundsOptions struct {
-	// Padding is the margin around the fitted rectangle.
+	// Padding is the margin around the fitted rectangle. The zero value means
+	// [DefaultFitPadding].
 	Padding Padding
 
 	// Duration is the animation duration in milliseconds.

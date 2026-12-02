@@ -1,6 +1,6 @@
 # Naming conventions and the proposed API surface
 
-**Status:** Draft v0.1 — awaiting approval
+**Status:** Agreed v1.0
 **Scope:** every exported identifier in `core`, `render`, `panels` and `tea`.
 **Depends on:** ADR-0011 (API shape), ADR-0001 (package layout)
 
@@ -228,7 +228,8 @@ const (
 > `core`, not the other way round.
 
 `Position` and `HandleType` get a `String()` method returning `"top"`,
-`"right"`, … and `"source"`, `"target"`.
+`"right"`, … and `"source"`, `"target"`. `PanelPosition` gets one too,
+returning `"top-left"`, `"bottom-center"`, `"center"`, and so on.
 
 ### 3.3 The model
 
@@ -357,6 +358,7 @@ func (n Node) AbsolutePosition() Point      // composed through the parent chain
 func (n Node) Anchor() Point                // the node's origin point, in flow space
 func (n Node) EffectiveSize() Dimensions    // declared, else measured, else default
 func (n Node) EffectiveHandles() []Handle   // explicit, else derived
+func (n Node) ContentLines() []string       // the label, then the body lines
 func (n Node) IsDraggable(def bool) bool
 func (n Node) IsSelectable(def bool) bool
 func (n Node) IsConnectable(def bool) bool
@@ -392,6 +394,9 @@ func (s *Store) RemoveEdge(id string) error
 // Selection and focus
 func (s *Store) Selection() Selection
 func (s *Store) SetSelection(nodeIDs, edgeIDs []string)
+func (s *Store) AddSelectedNodes(ids ...string)
+func (s *Store) AddSelectedEdges(ids ...string)
+func (s *Store) UnselectNodesAndEdges(nodeIDs, edgeIDs []string)
 func (s *Store) SelectAll()
 func (s *Store) ClearSelection()
 func (s *Store) FocusedID() string
@@ -408,6 +413,11 @@ func (s *Store) ZoomOut(opts ZoomOptions)
 func (s *Store) ZoomTo(z float64, opts ZoomOptions)
 func (s *Store) GetZoom() float64
 func (s *Store) PanBy(dx, dy float64)
+
+// Viewport animation
+func (s *Store) Animation() (AnimationState, bool)
+func (s *Store) AdvanceAnimation(dt time.Duration) bool
+func (s *Store) CancelAnimation()
 
 // Graph queries
 func (s *Store) Incomers(nodeID string) []Node
@@ -882,6 +892,29 @@ type ZoomOptions struct {
     Ease     func(float64) float64
 }
 ```
+
+### 3.15a The viewport animation
+
+```go
+type AnimationState struct {
+    From     Viewport
+    To       Viewport
+    Duration time.Duration
+    Elapsed  time.Duration
+    Ease     func(float64) float64
+    Active   bool
+}
+
+func (a AnimationState) Progress() float64
+func (a AnimationState) Easing() func(float64) float64
+
+func DefaultEase(t float64) float64
+
+func InterpolateViewport(from, to Viewport, progress float64, ease func(float64) float64) Viewport
+```
+
+> **Note:** the animation is timed and eased, and the host drives the clock
+> (ADR-0018). The engine holds the state; `AdvanceAnimation` moves it on.
 
 > **Note:** the zoom operations take `ZoomOptions`, not `ViewportOptions` —
 > the latter is the viewport *configuration* group inside `Options`, and the

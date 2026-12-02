@@ -41,10 +41,12 @@ What becomes easier, what becomes harder, what we must now do.
 | [ADR-0014](ADR-0014-recording-and-visual-regression.md) | Recording and visual regression strategy | Accepted |
 | [ADR-0015](ADR-0015-the-chrome.md) | The chrome: controls, chrome focus and composited hit-testing | Accepted |
 | [ADR-0016](ADR-0016-the-subflow-model.md) | The subflow model: relative positions and clipping | Accepted |
+| [ADR-0017](ADR-0017-dangling-edges.md) | Dangling edges are kept and reported | Accepted |
+| [ADR-0018](ADR-0018-viewport-animation.md) | Viewport animation: duration and easing, driven by the adapter | Accepted |
 
 ## Themes
 
-The sixteen ADRs cluster into four themes:
+The eighteen ADRs cluster into four themes:
 
 1. **Separation** (0001, 0002, 0009) — the engine is framework-free and owns its
    state; the host owns everything else.
@@ -57,6 +59,14 @@ The sixteen ADRs cluster into four themes:
 4. **The keyboard comes first** (0015) — every action the pointer can perform
    is reachable from the keyboard, and the chrome has its own focus so that it
    does not take `Tab` away from the host.
+
+ADR-0011 and ADR-0012 together settle the *shape* of the public API: how options
+are grouped, what renderers receive, and how every exported identifier is named.
+The full identifier list is in [`../design/naming.md`](../design/naming.md).
+
+ADR-0017 and ADR-0018 settle two things the requirements left open: what the
+library does with an edge whose endpoints are missing, and how an animated
+viewport is driven without putting a clock inside the engine.
 
 ADR-0011 and ADR-0012 together settle the *shape* of the public API: how options
 are grouped, what renderers receive, and how every exported identifier is named.

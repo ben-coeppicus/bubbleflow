@@ -821,6 +821,15 @@ func (r *Renderer) edgePath(snapshot core.Snapshot, edge core.Edge) (core.Path, 
 		return core.Path{}, false
 	}
 
+	// An edge that names a handle its endpoint does not have is dangling,
+	// and is not drawn (REQ-MODEL-030).
+	if !edgeHandlesExist(source, edge.SourceHandleID, core.HandleSource) {
+		return core.Path{}, false
+	}
+	if !edgeHandlesExist(target, edge.TargetHandleID, core.HandleTarget) {
+		return core.Path{}, false
+	}
+
 	sourcePoint := handlePoint(source, edge.SourceHandleID, core.HandleSource)
 	targetPoint := handlePoint(target, edge.TargetHandleID, core.HandleTarget)
 
@@ -874,6 +883,18 @@ func (r *Renderer) warnOnce(kind, name string) {
 	}
 	r.warned[key] = true
 	r.warn("bubbleflow: no %s renderer registered for %q; falling back to the default", kind, name)
+}
+
+// edgeHandlesExist reports whether an edge's handle is one its node has.
+//
+// A nil handle id addresses the node's default handle of that type, which
+// always exists.
+func edgeHandlesExist(node core.Node, handleID *string, handleType core.HandleType) bool {
+	if handleID == nil {
+		return true
+	}
+	_, ok := node.FindHandle(*handleID, handleType)
+	return ok
 }
 
 // handlePoint returns the flow-space position of a node's handle.

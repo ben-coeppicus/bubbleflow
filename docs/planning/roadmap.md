@@ -1,6 +1,6 @@
 # 08 — Roadmap
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 
 The roadmap is expressed in terms of *observable capability*, not tasks, so that
 each phase ends in something demonstrable.
@@ -142,21 +142,23 @@ type, edge type, theme, background and controls.
 - [x] Performance benchmark at 500/500 nodes & edges.
 - [x] Race detector clean.
 - [x] `staticcheck` clean.
-- [ ] Undo/redo (if `REQ-STORE-011` is promoted).
-- [ ] API stability commitment.
+- [x] Undo/redo: decided and deferred to the host (Q-13, `REQ-STORE-003`).
+      The change stream is the substrate a host builds undo/redo on.
+- [x] API stability commitment: [`../design/api-stability.md`](../design/api-stability.md),
+      with a CI gate (`internal/apidiff`).
 
 ## Beyond v1.0
 
 | Idea | Notes |
 | --- | --- |
 | Braille sub-cell edge rendering | Done — `render.NewBrailleEdgeRenderer()` (`REQ-RENDER-039`) |
-| Viewport animations | `REQ-VIEW-011` |
+| Viewport animations | Done — `FitViewOptions.Duration` and `.Ease` (`REQ-VIEW-060`…`063`) |
 | A layered (Sugiyama-style) layout | optional convenience |
 | SVG export of the graph | `REQ-OUT-002` revisited |
 | A minmap | `REQ-OUT-011` — the feature set has no minimap |
 | A `tview`/`tcell` adapter | `G-4` |
-| Terminal-side "flow file" format (JSON/YAML) | convenience |
-| Undo/redo as a first-class feature | `REQ-STORE-011` |
+| Terminal-side "flow file" format (JSON/YAML) | Done — `internal/flowfile` |
+| Undo/redo as a first-class feature | Deferred to the host — the change stream is the substrate (`REQ-STORE-003`, Q-13) |
 
 ## Risks
 

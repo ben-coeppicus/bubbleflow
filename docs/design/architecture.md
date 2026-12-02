@@ -1,6 +1,6 @@
 # 03 — Architecture
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 
 ## 1. Guiding constraints
 

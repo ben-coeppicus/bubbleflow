@@ -107,6 +107,9 @@ type Padding struct {
 
 // Apply returns the rectangle grown by the padding. The content stays
 // centred within it.
+//
+// A negative padding is treated as zero. A fraction above 1 is clamped to 1
+// (REQ-VIEW-022).
 func (p Padding) Apply(bounds Rect) Rect {
 	width, height := bounds.Width, bounds.Height
 
@@ -115,8 +118,12 @@ func (p Padding) Apply(bounds Rect) Rect {
 		width += 2 * p.Absolute
 		height += 2 * p.Absolute
 	case p.Fraction > 0:
-		width *= 1 + 2*p.Fraction
-		height *= 1 + 2*p.Fraction
+		fraction := p.Fraction
+		if fraction > 1 {
+			fraction = 1
+		}
+		width *= 1 + 2*fraction
+		height *= 1 + 2*fraction
 	}
 
 	return Rect{

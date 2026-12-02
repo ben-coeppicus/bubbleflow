@@ -115,6 +115,28 @@ func assertInvariants(t *testing.T, store *Store) {
 		edgeIDs[edge.ID] = true
 	}
 
+	// Handle ids are unique within a node.
+	for _, node := range nodes {
+		handles := map[string]bool{}
+		for _, handle := range node.Handles {
+			if handle.ID == "" {
+				continue
+			}
+			if handles[handle.ID] {
+				t.Fatalf("the node %q has two handles with the id %q", node.ID, handle.ID)
+			}
+			handles[handle.ID] = true
+		}
+	}
+
+	// An edge names its endpoints. It is dangling when they do not exist:
+	// a dangling edge is kept and reported, not rejected (REQ-STORE-014).
+	for _, edge := range edges {
+		if edge.Source == "" || edge.Target == "" {
+			t.Fatalf("the edge %q does not name both of its endpoints", edge.ID)
+		}
+	}
+
 	// The parent chain is acyclic.
 	for _, node := range nodes {
 		visited := map[string]bool{}
@@ -142,6 +164,15 @@ func assertInvariants(t *testing.T, store *Store) {
 	for _, id := range store.Selection().Edges {
 		if _, ok := store.Edge(id); !ok {
 			t.Fatalf("the selection names the edge %q, which does not exist", id)
+		}
+	}
+
+	// The focus names an element that exists.
+	if focus := store.FocusedID(); focus != "" {
+		_, isNode := store.Node(focus)
+		_, isEdge := store.Edge(focus)
+		if !isNode && !isEdge {
+			t.Fatalf("the focus names %q, which does not exist", focus)
 		}
 	}
 }
@@ -208,6 +239,78 @@ func FuzzStoreMutations(f *testing.F) {
 
 		store.SetSelection([]string{id}, nil)
 		store.HandleKey(KeyEvent{Key: "delete"})
+	})
+}
+
+// FuzzPointerInput feeds arbitrary pointer events to the interaction
+// machine.
+//
+// The pointer path is where an out-of-range coordinate or an unexpected
+// gesture would panic (REQ-QUAL-001).
+func FuzzPointerInput(f *testing.F) {
+	f.Add(uint8(0), 10.0, 20.0, uint8(0))
+	f.Add(uint8(3), -5.0, 200.0, uint8(2))
+
+	f.Fuzz(func(t *testing.T, kind uint8, x, y float64, button uint8) {
+		store, err := NewStore(DefaultOptions())
+		if err != nil {
+			t.Fatalf("NewStore: %v", err)
+		}
+		store.SetSize(120, 40)
+
+		node := NewNode("a", Point{X: 10, Y: 10}, "A")
+		node.WithSize(20, 3)
+		if err := store.SetNodes([]Node{node}); err != nil {
+			t.Fatalf("SetNodes: %v", err)
+		}
+
+		kinds := []PointerKind{
+			PointerDown, PointerMove, PointerUp,
+			PointerWheel, PointerDoubleClick,
+		}
+		buttons := []MouseButton{MouseLeft, MouseMiddle, MouseRight}
+
+		event := PointerEvent{
+			Kind:   kinds[int(kind)%len(kinds)],
+			Button: buttons[int(button)%len(buttons)],
+			X:      x,
+			Y:      y,
+			Count:  int(x),
+		}
+
+		store.HandlePointer(event)
+		store.HandlePointer(event)
+
+		assertInvariants(t, store)
+	})
+}
+
+// FuzzKeyInput feeds arbitrary key names to the keyboard model.
+//
+// A key name the engine does not know must simply be ignored
+// (REQ-QUAL-001).
+func FuzzKeyInput(f *testing.F) {
+	f.Add("delete")
+	f.Add("")
+	f.Add("ctrl+")
+
+	f.Fuzz(func(t *testing.T, key string) {
+		store, err := NewStore(DefaultOptions())
+		if err != nil {
+			t.Fatalf("NewStore: %v", err)
+		}
+		store.SetSize(120, 40)
+
+		node := NewNode("a", Point{X: 10, Y: 10}, "A")
+		node.WithSize(20, 3)
+		if err := store.SetNodes([]Node{node}); err != nil {
+			t.Fatalf("SetNodes: %v", err)
+		}
+
+		store.HandleKey(KeyEvent{Key: key})
+		store.HandleKey(KeyEvent{Key: key, Mods: ModCtrl | ModShift | ModAlt})
+
+		assertInvariants(t, store)
 	})
 }
 

@@ -26,7 +26,6 @@ boundaries drawn by package.
 | `charm.land/x/ansi` | `render` | ANSI-aware truncation, styles, colours |
 | `charm.land/x/nerdfont` | `render` | The optional Nerd Font glyph set (REQ-RENDER-044) |
 | `charm.land/bubbletea/v2` | `tea` | The host framework |
-| `charm.land/harmonica` | `tea` | Spring animation for viewport transitions |
 
 ### Optional / example dependencies (not in the library's import graph)
 
@@ -36,7 +35,6 @@ boundaries drawn by package.
 | `charm.land/glamour` | `examples/` | Markdown node content |
 | `charm.land/huh/v2` | `examples/` | Node property forms |
 | `charm.land/log` | `tea` (optional build tag) | Diagnostics |
-| `charm.land/colorprofile` | `render` | Capability detection for our own cell writes |
 | `charm.land/x/exp/charmtone` | `examples/` | Procedural themes |
 | `charm.land/x/sequin` | `cmd/` | `--debug-render` human-readable ANSI |
 | `charm.land/x/mosaic` | `examples/` | Node icons from images |
@@ -67,3 +65,7 @@ boundaries drawn by package.
 - `bubbles` components are rendered to strings and composited as layers rather
   than driven as sub-models; interactive Bubbles components must be hosted by the
   application. This is stated in the docs.
+- The library emits ordinary ANSI and does not detect the terminal's colour
+  capability itself. Lip Gloss and Bubble Tea both apply the profile on the
+  writer's side, so the library does not fight the detection (REQ-QUAL-041).
+  The library therefore depends on no colour library of its own.

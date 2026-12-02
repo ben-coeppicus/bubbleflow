@@ -29,6 +29,11 @@ type interactionState struct {
 	panViewport Viewport
 	panActive   bool
 
+	// panButton is the mouse button that started the pan. It is the left
+	// button for a normal pane press, and the middle or right button for
+	// a button pan (REQ-INPUT-042).
+	panButton MouseButton
+
 	// selection
 	selectAnchor Point
 	selectRect   Rect
@@ -53,6 +58,14 @@ type interactionState struct {
 	// secondarySet says whether there was one.
 	secondary    SecondaryTarget
 	secondarySet bool
+
+	// clickConnect is a connection that is waiting for its second click.
+	//
+	// In click-to-connect mode a press on a source handle starts a connection
+	// that persists after the release, and the next press on a target handle
+	// completes it (REQ-INPUT-067).
+	clickConnect    ConnectionState
+	clickConnectSet bool
 }
 
 // secondaryTargetLocked describes what a hit landed on, for a secondary
@@ -217,16 +230,17 @@ func (s *Store) pointerLocked(ev PointerEvent, d *deferred) bool {
 //
 // The caller holds the lock.
 func (s *Store) onPointerDownLocked(ev PointerEvent, d *deferred) bool {
-	// The middle and right buttons always pan (REQ-INPUT-042). A right
-	// click that does not move is a secondary click.
+	// The middle and right buttons always pan, whatever `PanOnDrag` says and
+	// whatever modifier is held (REQ-INPUT-042). A right click that does not
+	// move is a secondary click (REQ-INPUT-130, REQ-INPUT-131).
 	if ev.Button == MouseMiddle || ev.Button == MouseRight {
 		target := s.hitTestLocked(Point{X: ev.X, Y: ev.Y})
-		started := s.panePressLocked(ev, d)
-		if started && ev.Button == MouseRight {
+		s.buttonPanStartLocked(ev)
+		if ev.Button == MouseRight {
 			s.state.secondary = s.secondaryTargetLocked(target)
 			s.state.secondarySet = true
 		}
-		return started
+		return true
 	}
 
 	target := s.hitTestLocked(Point{X: ev.X, Y: ev.Y})
@@ -253,6 +267,13 @@ func (s *Store) onPointerDownLocked(ev PointerEvent, d *deferred) bool {
 	case hitReconnect:
 		return s.reconnectStartLocked(target, ev, d)
 	case hitHandle:
+		// In click-to-connect mode a press on a handle starts a
+		// connection that persists until the next press (REQ-INPUT-067).
+		if s.opts.Interaction.ClickConnect {
+			if s.clickConnectPressLocked(target, ev, d) {
+				return true
+			}
+		}
 		if s.connectStartLocked(target, ev, d) {
 			return true
 		}
@@ -263,8 +284,96 @@ func (s *Store) onPointerDownLocked(ev PointerEvent, d *deferred) bool {
 	case hitEdge:
 		return s.edgePressLocked(target, ev, d)
 	default:
+		// A press on the pane cancels a pending click connection.
+		s.cancelClickConnectLocked()
 		return s.panePressLocked(ev, d)
 	}
+}
+
+// clickConnectPressLocked handles a press on a handle in click-to-connect
+// mode.
+//
+// The first press on a source handle starts a connection that persists after
+// the release. The next press on a target handle completes it. Pressing the
+// source handle again, or pressing anything else, cancels it
+// (REQ-INPUT-067).
+//
+// The caller holds the lock.
+func (s *Store) clickConnectPressLocked(target hit, ev PointerEvent, d *deferred) bool {
+	node, ok := s.nodes[target.nodeID]
+	if !ok {
+		return false
+	}
+	handle, ok := node.FindHandle(target.handleID, target.handleType)
+	if !ok {
+		return false
+	}
+
+	// A pending connection is waiting for its target.
+	if s.state.clickConnectSet {
+		pending := s.state.clickConnect
+		s.state.clickConnectSet = false
+
+		// Pressing the source handle again cancels the connection.
+		if pending.FromNode.ID == node.ID && pending.FromHandle.ID == handle.ID {
+			s.reportConnectEnd(pending, d)
+			return true
+		}
+
+		// The target must be a target handle, and the engine must allow
+		// the connection.
+		if handle.Type != HandleTarget || !s.connectionAllowedLocked(pending.FromNode, handle.Type, *node) {
+			s.reportConnectEnd(pending, d)
+			return true
+		}
+
+		completed := pending
+		completed.ToHandle = &handle
+		completed.ToNode = node
+		completed.To = node.HandlePosition(handle)
+		completed.ToPos = &handle.Side
+		completed.Pointer = Point{X: ev.X, Y: ev.Y}
+
+		s.finishConnectLocked(completed, ev, d)
+		return true
+	}
+
+	// The first press starts a connection from a source handle.
+	if s.opts.Interaction.ConnectionMode == ConnectionStrict && handle.Type != HandleSource {
+		return false
+	}
+	if !node.IsConnectable(s.opts.Nodes.Connectable) {
+		return false
+	}
+
+	from := node.HandlePosition(handle)
+
+	s.state.clickConnect = ConnectionState{
+		InProgress: true,
+		From:       from,
+		FromHandle: handle,
+		FromNode:   node.clone(),
+		FromPos:    handle.Side,
+		To:         from,
+		Pointer:    Point{X: ev.X, Y: ev.Y},
+	}
+	s.state.clickConnectSet = true
+
+	snapshot := node.clone()
+	d.add(func() {
+		if handler := s.opts.Events.OnConnectStart; handler != nil {
+			handler(snapshot, handle, ev)
+		}
+	})
+
+	return true
+}
+
+// cancelClickConnectLocked cancels a pending click connection.
+//
+// The caller holds the lock.
+func (s *Store) cancelClickConnectLocked() {
+	s.state.clickConnectSet = false
 }
 
 // onPointerWheelLocked zooms or pans.
@@ -277,21 +386,50 @@ func (s *Store) onPointerWheelLocked(ev PointerEvent, d *deferred) bool {
 	switch {
 	case s.opts.Interaction.ZoomOnScroll:
 		factor := s.opts.Viewport.WheelZoomStep
-		if ev.Mods.Has(ModCtrl) || ev.Mods.Has(ModSuper) {
-			// The zoom activation key allows zooming even when the wheel
-			// pans.
+
+		// A wheel down zooms out, a wheel up zooms in. The count is
+		// negative for a wheel down (REQ-VIEW-040).
+		if ev.Count < 0 {
+			factor = 1 / factor
+		}
+
+		// The zoom activation key allows zooming even when the wheel
+		// pans (REQ-VIEW-043).
+		if s.zoomActivationHeldLocked(ev) {
 			s.zoomAtLocked(factor, Point{X: ev.X, Y: ev.Y})
 			return true
 		}
+
 		s.zoomAtLocked(factor, Point{X: ev.X, Y: ev.Y})
 		return true
 
 	case s.opts.Interaction.PanOnScroll:
+		// The zoom activation key overrides the pan: holding it zooms
+		// even when ZoomOnScroll is false (REQ-VIEW-043).
+		if s.zoomActivationHeldLocked(ev) {
+			factor := s.opts.Viewport.WheelZoomStep
+			if ev.Count < 0 {
+				factor = 1 / factor
+			}
+			s.zoomAtLocked(factor, Point{X: ev.X, Y: ev.Y})
+			return true
+		}
+
 		s.panByWheelLocked(ev)
 		return true
 	}
 
 	return false
+}
+
+// zoomActivationHeldLocked reports whether the zoom activation key was held.
+//
+// The key list comes from the key map, so a host can rebind it or clear it
+// to disable the behaviour (REQ-VIEW-043).
+//
+// The caller holds the lock.
+func (s *Store) zoomActivationHeldLocked(ev PointerEvent) bool {
+	return s.modifierHeldLocked(ev, s.opts.Interaction.KeyMap.ZoomActivation)
 }
 
 // zoomAtLocked multiplies the zoom, keeping the given screen point fixed.
@@ -318,6 +456,9 @@ func (s *Store) zoomAtLocked(factor float64, anchor Point) {
 
 // panByWheelLocked pans the viewport with the wheel.
 //
+// The delta is scaled by the zoom, so that the content under the pointer
+// moves with it (REQ-VIEW-041).
+//
 // The caller holds the lock.
 func (s *Store) panByWheelLocked(ev PointerEvent) {
 	deltaX, deltaY := 0.0, 0.0
@@ -333,8 +474,8 @@ func (s *Store) panByWheelLocked(ev PointerEvent) {
 	}
 
 	viewport := s.viewport
-	viewport.X += deltaX
-	viewport.Y += deltaY
+	viewport.X += deltaX * viewport.Zoom
+	viewport.Y += deltaY * viewport.Zoom
 	s.applyTranslateExtentLocked(&viewport)
 	s.setViewportLocked(viewport)
 }
@@ -356,7 +497,7 @@ func (s *Store) onPointerDoubleClickLocked(ev PointerEvent, d *deferred) bool {
 		if s.opts.Interaction.ElementsSelectable && node.IsSelectable(true) {
 			s.applyNodeSelectionLocked(node.ID, ev)
 		}
-		snapshot := *node
+		snapshot := node.clone()
 		d.add(func() {
 			if handler := s.opts.Events.OnNodeDoubleClick; handler != nil {
 				handler(snapshot, ev)
@@ -450,7 +591,7 @@ func (s *Store) updateHoverLocked(ev PointerEvent, d *deferred) {
 		s.hoverNodeID = nodeID
 		if previous != "" {
 			if node, ok := s.nodes[previous]; ok {
-				snapshot := *node
+				snapshot := node.clone()
 				d.add(func() {
 					if handler := s.opts.Events.OnNodePointerLeave; handler != nil {
 						handler(snapshot, ev)
@@ -460,7 +601,7 @@ func (s *Store) updateHoverLocked(ev PointerEvent, d *deferred) {
 		}
 		if nodeID != "" {
 			if node, ok := s.nodes[nodeID]; ok {
-				snapshot := *node
+				snapshot := node.clone()
 				d.add(func() {
 					if handler := s.opts.Events.OnNodePointerEnter; handler != nil {
 						handler(snapshot, ev)
@@ -475,7 +616,7 @@ func (s *Store) updateHoverLocked(ev PointerEvent, d *deferred) {
 		s.hoverEdgeID = edgeID
 		if previous != "" {
 			if edge, ok := s.edges[previous]; ok {
-				snapshot := *edge
+				snapshot := edge.clone()
 				d.add(func() {
 					if handler := s.opts.Events.OnEdgePointerLeave; handler != nil {
 						handler(snapshot, ev)
@@ -485,7 +626,7 @@ func (s *Store) updateHoverLocked(ev PointerEvent, d *deferred) {
 		}
 		if edgeID != "" {
 			if edge, ok := s.edges[edgeID]; ok {
-				snapshot := *edge
+				snapshot := edge.clone()
 				d.add(func() {
 					if handler := s.opts.Events.OnEdgePointerEnter; handler != nil {
 						handler(snapshot, ev)
@@ -528,7 +669,7 @@ func (s *Store) cancelGestureLocked(d *deferred) {
 
 		if s.state.dragPrimary != "" {
 			if node, ok := s.nodes[s.state.dragPrimary]; ok {
-				snapshot := *node
+				snapshot := node.clone()
 				d.add(func() {
 					if handler := s.opts.Events.OnNodeDragStop; handler != nil {
 						handler(snapshot, PointerEvent{})

@@ -288,8 +288,9 @@ build graphs with struct literals.
 | **Level** | Must |
 | **Statement** | The library shall maintain these invariants at all times, and shall never panic when they cannot be satisfied — it shall report the violation and reject the mutation. |
 | **Rationale** | A graph library that can corrupt its own state is unusable in a long-running application. |
-| **Acceptance** | 1. Node ids are unique. 2. Edge ids are unique. 3. Handle ids are unique within a node. 4. Every edge's `Source`/`Target` names an existing node. 5. The parent chain is acyclic. 6. Selection contains only existing ids. |
+| **Acceptance** | 1. Node ids are unique. 2. Edge ids are unique. 3. Handle ids are unique within a node. 4. Every edge's `Source`/`Target` names an existing node, **or the edge is dangling and reported through `OnError`**. 5. The parent chain is acyclic. 6. Selection contains only existing ids. |
 | **Edge cases** | A mutation that would violate an invariant is rejected with an `error` and leaves the store unchanged. |
+| **Notes** | Invariant 4 was amended on 2026-12-02: it said every edge's endpoints must exist, which contradicted `REQ-STORE-014` (a dangling edge is kept and reported). See [ADR-0017](../decisions/ADR-0017-dangling-edges.md). |
 
 ### REQ-MODEL-041 — Zero-value usability
 
@@ -362,3 +363,4 @@ Q-22, Q-26, Q-14).
 | v0.3 | 2026-11-30 | Q-22, Q-26 and Q-14 resolved: `HandleMode`, `Label`+`Lines`, `DragHandle` tokens. |
 | v0.4 | 2026-11-30 | The default edge type is now the built-in orthogonal renderer rather than the bezier; the bezier is selected by name (REQ-MODEL-031). |
 | v1.0 | 2026-12-01 | A cyclic parent is rejected rather than treated as a root, so that the store never holds a graph it was not given (REQ-SUB-003). |
+| v1.1 | 2026-12-02 | Invariant 4 amended: a dangling edge is kept and reported, not rejected (REQ-MODEL-040). See ADR-0017. |

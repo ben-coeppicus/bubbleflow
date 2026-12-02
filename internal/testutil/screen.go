@@ -47,6 +47,9 @@ type Screen struct {
 // NewScreen starts a virtual terminal of cols×rows cells.
 //
 // The terminal is closed when the test finishes.
+//
+// When the test fails, the screen is written to testdata/failures as a PNG,
+// so that a human can see what went wrong (REQ-REC-032).
 func NewScreen(tb testing.TB, cols, rows int) *Screen {
 	tb.Helper()
 
@@ -56,7 +59,16 @@ func NewScreen(tb testing.TB, cols, rows int) *Screen {
 	}
 	tb.Cleanup(func() { _ = term.Close() })
 
-	return &Screen{Terminal: term, tb: tb}
+	screen := &Screen{Terminal: term, tb: tb}
+
+	// The picture is written when the test fails, whatever failed it.
+	tb.Cleanup(func() {
+		if tb.Failed() {
+			screen.WriteFailurePNG()
+		}
+	})
+
+	return screen
 }
 
 // NewDefaultScreen starts a virtual terminal of the default 120×40 cells.
@@ -213,6 +225,24 @@ func (s *Screen) RequireNotContains(want string) {
 	if strings.Contains(s.Text(), want) {
 		s.tb.Errorf("testutil: screen unexpectedly contains %q\nscreen:\n%s", want, s.Text())
 	}
+}
+
+// RequireSnapshot compares the screen against the committed cell-level
+// snapshot belonging to the running test.
+//
+// The snapshot is a JSON document of the screen's cells: the content, the
+// style and the link of every cell, plus the cursor position and the
+// alt-screen flag. It is cell-level rather than pixel-level, so it is exact
+// and does not depend on the font metrics of the machine running the test
+// (REQ-REC-030, REQ-REC-031).
+//
+// When the snapshot does not match, a picture of the screen is written to
+// testdata/failures, so that a human can see what went wrong
+// (REQ-REC-032).
+func (s *Screen) RequireSnapshot() {
+	s.tb.Helper()
+
+	RequireGoldenJSON(s.tb, s.Snapshot())
 }
 
 // WaitFor polls the screen until it contains want, and fails the test if that

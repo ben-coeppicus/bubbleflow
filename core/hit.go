@@ -93,22 +93,82 @@ func (s *Store) hitResizeCornerLocked(flow Point) (hit, bool) {
 	size := node.EffectiveSize()
 	radius := s.opts.Interaction.ConnectionRadius
 
+	// The corners sit on the node's own corner cells, which is where the
+	// renderer draws them. A resize handle that is drawn in one place and
+	// hit-tested in another cannot be grabbed (REQ-INPUT-100).
+	//
+	// Each corner reaches outwards, away from the node, so that a corner
+	// never swallows the node's own content.
 	corners := []struct {
 		corner ResizeCorner
 		at     Point
+		out    Point
 	}{
-		{ResizeTopLeft, Point{X: bounds.X, Y: bounds.Y}},
-		{ResizeTopRight, Point{X: bounds.X + size.Width, Y: bounds.Y}},
-		{ResizeBottomLeft, Point{X: bounds.X, Y: bounds.Y + size.Height}},
-		{ResizeBottomRight, Point{X: bounds.X + size.Width, Y: bounds.Y + size.Height}},
+		{ResizeTopLeft, Point{X: bounds.X, Y: bounds.Y}, Point{X: -1, Y: -1}},
+		{ResizeTopRight, Point{X: bounds.X + size.Width - 1, Y: bounds.Y}, Point{X: 1, Y: -1}},
+		{ResizeBottomLeft, Point{X: bounds.X, Y: bounds.Y + size.Height - 1}, Point{X: -1, Y: 1}},
+		{ResizeBottomRight, Point{X: bounds.X + size.Width - 1, Y: bounds.Y + size.Height - 1}, Point{X: 1, Y: 1}},
 	}
 
 	for _, c := range corners {
-		if flow.Distance(c.at) <= float64(radius) {
-			return hit{kind: hitResize, nodeID: nodeID, corner: c.corner}, true
+		if !cornerReachable(flow, c.at, c.out, float64(radius)) {
+			continue
 		}
+
+		// A handle that is nearer than the corner wins. On a small node
+		// the corner and the handle are a cell apart, and a corner that
+		// shadows the handle would make the handle unreachable
+		// (REQ-INPUT-010, REQ-INPUT-014).
+		if s.handleNearerThanLocked(node, flow, c.at) {
+			continue
+		}
+
+		return hit{kind: hitResize, nodeID: nodeID, corner: c.corner}, true
 	}
 	return hit{kind: hitNone}, false
+}
+
+// cornerReachable reports whether a resize corner is under the point.
+//
+// The corner is the cell it is drawn on, plus the cells it reaches towards
+// — outwards, away from the node — within the radius.
+func cornerReachable(flow, at, out Point, radius float64) bool {
+	dx := flow.X - at.X
+	dy := flow.Y - at.Y
+
+	if dx*out.X < 0 || dy*out.Y < 0 {
+		// The point is on the node's side of the corner.
+		return false
+	}
+
+	return math.Abs(dx) <= radius && math.Abs(dy) <= radius
+}
+
+// handleNearerThanLocked reports whether one of a node's handles is nearer to
+// the point than the corner is.
+//
+// The caller holds the lock.
+func (s *Store) handleNearerThanLocked(node *Node, flow Point, corner Point) bool {
+	cornerDistance := chebyshevDistance(flow, corner)
+
+	for _, handle := range node.EffectiveHandles() {
+		at := node.HandlePosition(handle)
+		if chebyshevDistance(flow, at) < cornerDistance {
+			return true
+		}
+	}
+	return false
+}
+
+// chebyshevDistance returns the distance between two points measured in
+// cells: the largest of the two axis distances.
+//
+// It is the right measure for a grid: a point one cell to the left and one
+// cell above is one cell away, not one and a half.
+func chebyshevDistance(a, b Point) float64 {
+	dx := math.Abs(a.X - b.X)
+	dy := math.Abs(a.Y - b.Y)
+	return math.Max(dx, dy)
 }
 
 // hitReconnectAnchorLocked finds an edge's endpoint anchor under the point.

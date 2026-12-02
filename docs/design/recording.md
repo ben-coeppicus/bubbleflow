@@ -1,6 +1,6 @@
 # Recording & visual regression — how it works
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Requirements:** [batch 11](../requirements/11-recording-and-visual-testing.md)
 **Decision:** [ADR-0013](../decisions/ADR-0014-recording-and-visual-regression.md)
 

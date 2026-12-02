@@ -90,14 +90,19 @@ type KeyMap struct {
 }
 
 // DefaultKeyMap returns the default key bindings.
+//
+// The modifier names are the canonical ones the terminal reports: "ctrl",
+// "alt", "shift", "meta" and "super". The "meta" and "super" bindings are
+// what a Mac's Command key arrives as, so "cmd" is accepted as an alias
+// (REQ-KEYS-003, REQ-KEYS-011).
 func DefaultKeyMap() KeyMap {
 	return KeyMap{
 		Delete:         []string{"delete", "backspace"},
-		SelectAll:      []string{"ctrl+a", "cmd+a"},
-		MultiSelect:    []string{"ctrl"},
+		SelectAll:      []string{"ctrl+a", "meta+a", "super+a"},
+		MultiSelect:    []string{"ctrl", "meta", "super"},
 		SelectionBox:   []string{"shift"},
 		PanActivation:  []string{"space"},
-		ZoomActivation: []string{"ctrl"},
+		ZoomActivation: []string{"ctrl", "meta", "super"},
 		MoveUp:         []string{"up"},
 		MoveDown:       []string{"down"},
 		MoveLeft:       []string{"left"},
@@ -108,14 +113,14 @@ func DefaultKeyMap() KeyMap {
 		FocusPrev:      []string{"shift+tab"},
 		ChromeFocus:    []string{"ctrl+g"},
 		Confirm:        []string{"enter", "space"},
-		ToggleSelect:   []string{"ctrl+enter"},
+		ToggleSelect:   []string{"ctrl+enter", "ctrl+space", "meta+enter", "meta+space"},
 		Connect:        []string{"c"},
 		Reconnect:      []string{"r"},
 		Resize:         []string{"s"},
 		ZoomIn:         []string{"+", "="},
 		ZoomOut:        []string{"-"},
 		ZoomReset:      []string{"0"},
-		FitView:        []string{"1", "ctrl+0", "cmd+0"},
+		FitView:        []string{"1", "ctrl+0", "meta+0", "super+0"},
 		FocusSelection: []string{"f"},
 		Cancel:         []string{"esc"},
 	}

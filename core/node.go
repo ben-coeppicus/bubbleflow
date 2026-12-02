@@ -129,6 +129,83 @@ const (
 	NodeTypeOutput = "output"
 )
 
+// clone returns a deep copy of the node.
+//
+// The copy owns its own slices and pointers, so that a host cannot reach
+// into the store through the value it was given (REQ-EVENT-002,
+// REQ-STORE-002).
+//
+// The `Data` payload is not copied: it is opaque to the library, and the
+// library never inspects it (REQ-MODEL-014).
+func (n Node) clone() Node {
+	out := n
+
+	if n.Lines != nil {
+		out.Lines = append([]string(nil), n.Lines...)
+	}
+	if n.Handles != nil {
+		out.Handles = append([]Handle(nil), n.Handles...)
+	}
+	if n.Measured != nil {
+		measured := *n.Measured
+		out.Measured = &measured
+	}
+	if n.Extent != nil {
+		extent := *n.Extent
+		out.Extent = &extent
+	}
+	if n.Draggable != nil {
+		out.Draggable = Bool(*n.Draggable)
+	}
+	if n.Selectable != nil {
+		out.Selectable = Bool(*n.Selectable)
+	}
+	if n.Connectable != nil {
+		out.Connectable = Bool(*n.Connectable)
+	}
+	if n.Deletable != nil {
+		out.Deletable = Bool(*n.Deletable)
+	}
+	if n.Focusable != nil {
+		out.Focusable = Bool(*n.Focusable)
+	}
+
+	return out
+}
+
+// clone returns a deep copy of the edge.
+//
+// The copy owns its own pointers, so that a host cannot reach into the store
+// through the value it was given (REQ-EVENT-002, REQ-STORE-002).
+func (e Edge) clone() Edge {
+	out := e
+
+	if e.SourceHandleID != nil {
+		id := *e.SourceHandleID
+		out.SourceHandleID = &id
+	}
+	if e.TargetHandleID != nil {
+		id := *e.TargetHandleID
+		out.TargetHandleID = &id
+	}
+	if e.Deletable != nil {
+		out.Deletable = Bool(*e.Deletable)
+	}
+	if e.Selectable != nil {
+		out.Selectable = Bool(*e.Selectable)
+	}
+	if e.MarkerStart != nil {
+		marker := *e.MarkerStart
+		out.MarkerStart = &marker
+	}
+	if e.MarkerEnd != nil {
+		marker := *e.MarkerEnd
+		out.MarkerEnd = &marker
+	}
+
+	return out
+}
+
 // IsBuiltInNodeType reports whether a node type is one of the built-in ones.
 //
 // The built-in types are drawn by the engine itself; only a type outside this
@@ -404,6 +481,9 @@ func (n Node) Anchor() Point {
 
 // EffectiveSize returns the node's resolved size: the declared size if it has
 // one, then the measured size, then the size derived from its content.
+//
+// A size smaller than two cells is clamped to two: a box that narrow cannot
+// show a border (REQ-MODEL-012).
 func (n Node) EffectiveSize() Dimensions {
 	w, h := n.Width, n.Height
 	if w <= 0 && n.Measured != nil {
@@ -420,6 +500,12 @@ func (n Node) EffectiveSize() Dimensions {
 		if h <= 0 {
 			h = dh
 		}
+	}
+	if w < 2 {
+		w = 2
+	}
+	if h < 2 {
+		h = 2
 	}
 	return Dimensions{Width: w, Height: h}
 }
@@ -515,6 +601,14 @@ func defaultNodeSize(n Node) (width, height float64) {
 		height = 3
 	}
 	return width, height
+}
+
+// ContentLines returns the node's content: its label followed by its body
+// lines.
+//
+// It is the text the built-in renderer draws inside the node's frame.
+func (n Node) ContentLines() []string {
+	return n.contentLines()
 }
 
 // contentLines returns the node's title and body lines.

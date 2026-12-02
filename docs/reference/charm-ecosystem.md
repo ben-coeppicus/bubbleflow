@@ -1,6 +1,6 @@
 # The Charm ecosystem — capability survey and our usage
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Scope:** every public Charm library that could plausibly serve bubbleflow, what it
 does, and what we would use it for.
 

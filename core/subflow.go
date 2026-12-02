@@ -82,6 +82,18 @@ func (s *Store) resolveAbsoluteLocked() {
 		delete(visiting, id)
 
 		node.absolute = Point{X: base.X + node.Position.X, Y: base.Y + node.Position.Y}
+
+		// A child pinned by its own extent stays where it is, even when
+		// its group moves (REQ-SUB-031). The relative position is
+		// adjusted so that the two agree.
+		if node.Extent != nil && !node.Extent.Parent {
+			clamped := clampBoxToExtent(node.absolute, node.EffectiveSize(), *node.Extent)
+			if clamped != node.absolute {
+				node.absolute = clamped
+				node.Position = Point{X: clamped.X - base.X, Y: clamped.Y - base.Y}
+			}
+		}
+
 		node.absoluteSet = true
 		resolved[id] = true
 
@@ -91,6 +103,20 @@ func (s *Store) resolveAbsoluteLocked() {
 	for _, id := range s.nodeOrder {
 		resolve(id)
 	}
+}
+
+// clampBoxToExtent moves a node's box so that it lies inside the extent.
+//
+// The extent is in flow space and the box is the node's absolute position.
+// The node's size is taken into account, so that the whole box fits.
+//
+// When the extent is narrower than the node, the node is placed at the
+// extent's origin (REQ-MODEL-023).
+func clampBoxToExtent(position Point, size Dimensions, extent Extent) Point {
+	x := clampToSpan(position.X, extent.MinX, extent.MaxX-size.Width)
+	y := clampToSpan(position.Y, extent.MinY, extent.MaxY-size.Height)
+
+	return Point{X: x, Y: y}
 }
 
 // parentCycle reports whether making `id` a child of `parentID` would create
@@ -132,7 +158,22 @@ func parentCycle(nodes map[string]*Node, id, parentID string) bool {
 func validateNode(node Node) error {
 	seen := make(map[string]bool, len(node.Handles))
 
+	// The sides must be real: a handle on an impossible side would be
+	// drawn somewhere arbitrary (REQ-MODEL-003).
+	if !node.SourcePosition.Valid() {
+		return fmt.Errorf("%w: node %s has the invalid source position %d",
+			ErrInvalid, node.ID, node.SourcePosition)
+	}
+	if !node.TargetPosition.Valid() {
+		return fmt.Errorf("%w: node %s has the invalid target position %d",
+			ErrInvalid, node.ID, node.TargetPosition)
+	}
+
 	for _, handle := range node.Handles {
+		if !handle.Side.Valid() {
+			return fmt.Errorf("%w: node %s has a handle on the invalid side %d",
+				ErrInvalid, node.ID, handle.Side)
+		}
 		if handle.ID == "" {
 			// The empty id addresses the node's default handle of that
 			// type, so two of them are fine: there is one per type.
@@ -264,7 +305,10 @@ func (s *Store) AbsolutePosition(id string) Point {
 	return node.absolutePosition()
 }
 
-// absolutePosition returns the given node's position in flow space.
+// AbsolutePosition returns the given node's position in flow space, composed
+// through its ancestor chain.
+//
+// A node that does not exist has no position, so the zero point is returned.
 func (s Snapshot) AbsolutePosition(id string) Point {
 	for _, n := range s.nodes {
 		if n.ID == id {

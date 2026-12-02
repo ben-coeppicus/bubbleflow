@@ -27,6 +27,9 @@ jobs:
       - name: Check that every feature has a tape
         run: task check-tapes
 
+      - name: Check that every tape has a screen snapshot
+        run: task check-snapshots
+
       - name: Record the tapes and check the transcripts
         run: task check-transcripts
 

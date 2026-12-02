@@ -111,3 +111,16 @@ type KeyEvent struct {
 
 // IsDown reports whether the event is a key press rather than a release.
 func (e KeyEvent) IsDown() bool { return !e.Released }
+
+// normalised returns the event with its modifiers and its key name in
+// agreement.
+//
+// A host may report the modifiers in the key name ("shift+right") or in the
+// modifiers field, or in both. The normalised event reports them in both,
+// so that the rest of the engine only has to look in one place.
+func (e KeyEvent) normalised() KeyEvent {
+	base, mods := splitKey(e.Key)
+	e.Key = base
+	e.Mods |= mods
+	return e
+}

@@ -1,6 +1,6 @@
 # 07 — Rendering specification
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Substrate:** ADR-0007 — `*lipgloss.Canvas` over `charm.land/ultraviolet`, with
 `charm.land/x/ansi` for ANSI-aware text operations.
 

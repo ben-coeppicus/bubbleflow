@@ -506,3 +506,4 @@ Q-51).
 | v0.1 | 2026-11-30 | Initial batch. Answers incorporated: context-dependent zoom anchoring; fit bounds include edge endpoints; padding is cells or percent-of-content; multiplicative zoom step; fit centres small content. |
 | v0.2 | 2026-11-30 | Defaults confirmed. `FitView` subset semantics clarified. |
 | v1.0 | 2026-12-01 | The viewport fires its move events, and the auto-pan is driven by the adapter's tick. |
+| v1.1 | 2026-12-02 | The viewport animation is implemented: timed and eased, with the adapter driving the clock (REQ-VIEW-060…063). See ADR-0018. |

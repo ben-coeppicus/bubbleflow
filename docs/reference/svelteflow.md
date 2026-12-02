@@ -1,6 +1,6 @@
 # 02 — Svelte Flow feature inventory
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 **Reference:** <https://svelteflow.dev> (Svelte Flow v2, `@xyflow/svelte`).
 **Upstream source:** <https://github.com/xyflow/xyflow/tree/main/packages/svelte> and
 `packages/system` (the framework-agnostic core, `@xyflow/system`).

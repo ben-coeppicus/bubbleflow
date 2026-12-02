@@ -1,6 +1,9 @@
 package core
 
-import "image/color"
+import (
+	"image/color"
+	"reflect"
+)
 
 // Options configures a [Store]. Every field has a sensible default; build one
 // with [DefaultOptions] and override what you need.
@@ -8,6 +11,21 @@ import "image/color"
 // Options is grouped by concern so that each group can grow independently.
 // The groups are values, not pointers, so a partially-specified Options is
 // still valid — start from [DefaultOptions].
+//
+// # The zero Options
+//
+// The zero Options means "the defaults": [NewStore] treats it exactly as
+// [DefaultOptions]. That is what makes `core.NewStore(core.Options{})` a
+// usable store (REQ-STORE-001).
+//
+// An Options that is *not* entirely zero is taken literally, with one
+// exception: the zoom fields, whose zero values are not usable. A zero
+// MinZoom, MaxZoom, ZoomStep or WheelZoomStep takes the default instead of
+// being rejected, so that a partially-specified Options is always accepted.
+//
+// Because the fields are plain values, a boolean cannot be told apart from
+// "unset". To turn a default-on behaviour off, start from [DefaultOptions]
+// and set the field to false.
 type Options struct {
 	// Viewport configures zoom, pan and the coordinate system.
 	Viewport ViewportOptions
@@ -29,6 +47,11 @@ type Options struct {
 
 	// Events holds the host's callbacks.
 	Events EventHandlers
+
+	// Warn receives a message when the engine notices a configuration that
+	// is probably not what the host meant. It is opt-in: a store with no
+	// hook says nothing.
+	Warn func(message string)
 }
 
 // ViewportOptions configures the camera.
@@ -267,6 +290,31 @@ const (
 	PanelCenterRight
 )
 
+// String returns the lower-case name of the position.
+func (p PanelPosition) String() string {
+	switch p {
+	case PanelTopLeft:
+		return "top-left"
+	case PanelTopCenter:
+		return "top-center"
+	case PanelTopRight:
+		return "top-right"
+	case PanelBottomLeft:
+		return "bottom-left"
+	case PanelBottomCenter:
+		return "bottom-center"
+	case PanelBottomRight:
+		return "bottom-right"
+	case PanelCenterLeft:
+		return "center-left"
+	case PanelCenter:
+		return "center"
+	case PanelCenterRight:
+		return "center-right"
+	}
+	return "unknown"
+}
+
 // RenderingOptions configures how the graph is drawn.
 type RenderingOptions struct {
 	// GlyphSet is the set of glyphs used to draw the graph. Defaults to
@@ -314,6 +362,40 @@ const (
 	// explicitly, because a Nerd Font cannot be detected at runtime.
 	GlyphSetNerdFont
 )
+
+// withDefaults returns the options with the defaults filled in for the
+// fields that were left at their zero value.
+//
+// Only the fields whose zero value is not usable are filled in: the zoom
+// range and the zoom steps. A zero MinZoom, MaxZoom, ZoomStep or
+// WheelZoomStep would make the store reject its own configuration, so it
+// takes the default instead.
+//
+// The zero Options means "the defaults" in full (REQ-STORE-001).
+func (o Options) withDefaults() Options {
+	defaults := DefaultOptions()
+
+	// Options holds function fields, so it cannot be compared with ==.
+	// reflect.DeepEqual is the test for "the caller said nothing at all".
+	if reflect.DeepEqual(o, Options{}) {
+		return defaults
+	}
+
+	if o.Viewport.MinZoom == 0 {
+		o.Viewport.MinZoom = defaults.Viewport.MinZoom
+	}
+	if o.Viewport.MaxZoom == 0 {
+		o.Viewport.MaxZoom = defaults.Viewport.MaxZoom
+	}
+	if o.Viewport.ZoomStep == 0 {
+		o.Viewport.ZoomStep = defaults.Viewport.ZoomStep
+	}
+	if o.Viewport.WheelZoomStep == 0 {
+		o.Viewport.WheelZoomStep = defaults.Viewport.WheelZoomStep
+	}
+
+	return o
+}
 
 // DefaultOptions returns the default configuration.
 //

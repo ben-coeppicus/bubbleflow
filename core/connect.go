@@ -47,7 +47,7 @@ func (s *Store) connectStartLocked(target hit, ev PointerEvent, d *deferred) boo
 		},
 	}
 
-	snapshot := *node
+	snapshot := node.clone()
 	d.add(func() {
 		if handler := s.opts.Events.OnConnectStart; handler != nil {
 			handler(snapshot, handle, ev)
@@ -151,6 +151,14 @@ func (s *Store) connectMoveLocked(ev PointerEvent, d *deferred) {
 	s.state.connection.ToHandle = &handle
 	s.state.connection.ToNode = node
 	s.state.connection.ToPos = &position
+
+	// A target the engine itself would refuse is marked invalid straight
+	// away, so that the preview shows it (REQ-INPUT-064).
+	if !s.connectionAllowedLocked(s.state.connection.FromNode, handle.Type, *node) {
+		valid := false
+		s.state.connection.IsValid = &valid
+		return
+	}
 
 	// The host's validator is asked outside the lock, so that it may call
 	// back into the store (REQ-EVENT-004).
@@ -415,7 +423,7 @@ func (s *Store) edgePressLocked(target hit, ev PointerEvent, d *deferred) bool {
 		}
 	}
 
-	snapshot := *edge
+	snapshot := edge.clone()
 	d.add(func() {
 		if handler := s.opts.Events.OnEdgeClick; handler != nil {
 			handler(snapshot, ev)

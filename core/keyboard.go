@@ -45,6 +45,11 @@ func (s *Store) setKeyHeldLocked(key string, held bool) {
 //
 // The caller holds the lock.
 func (s *Store) handleKeyLocked(ev KeyEvent, d *deferred) bool {
+	// The modifiers are normalised first, so that a host that reports them
+	// in the key name and a host that reports them in the modifiers field
+	// behave the same (REQ-KEYS-006).
+	ev = ev.normalised()
+
 	keymap := s.opts.Interaction.KeyMap
 
 	switch {
@@ -112,6 +117,15 @@ func (s *Store) handleCancelLocked(ev KeyEvent, d *deferred) bool {
 		return true
 	}
 
+	// A pending click connection is cancelled by Escape (REQ-INPUT-067).
+	if s.state.clickConnectSet {
+		pending := s.state.clickConnect
+		s.state.clickConnectSet = false
+		s.reportConnectEnd(pending, d)
+		s.revision++
+		return true
+	}
+
 	if !s.selection.Empty() {
 		s.setSelectionLocked(nil, nil)
 		return true
@@ -130,13 +144,13 @@ func (s *Store) handleDeleteLocked(ev KeyEvent, d *deferred) bool {
 	nodes := make([]Node, 0, len(s.selection.Nodes))
 	for _, id := range s.selection.Nodes {
 		if node, ok := s.nodes[id]; ok && node.IsDeletable(true) {
-			nodes = append(nodes, *node)
+			nodes = append(nodes, node.clone())
 		}
 	}
 	edges := make([]Edge, 0, len(s.selection.Edges))
 	for _, id := range s.selection.Edges {
 		if edge, ok := s.edges[id]; ok && edge.IsEdgeDeletable(true) {
-			edges = append(edges, *edge)
+			edges = append(edges, edge.clone())
 		}
 	}
 
@@ -495,13 +509,91 @@ func (s *Store) focusSelectionLocked() bool {
 //
 // A key name may carry modifiers, such as "ctrl+a"; the bare modifier names
 // in the multi-select and selection-box roles are handled separately.
+//
+// "cmd" is accepted as an alias for "meta" and "super", so that a host can
+// write the name its users know (REQ-KEYS-011).
 func matchesKey(keys []string, ev KeyEvent) bool {
 	for _, key := range keys {
-		if strings.EqualFold(key, ev.Key) {
+		if keyMatches(key, ev) {
 			return true
 		}
 	}
 	return false
+}
+
+// keyMatches reports whether a binding names the event's key.
+//
+// The event is expected to be normalised, so that its modifiers are in
+// `Mods` and its key is the bare name.
+//
+// The base key must be the same. The modifiers must then agree:
+//
+//   - every modifier the binding names must be held;
+//   - no *command* modifier — ctrl, alt or super — may be held unless the
+//     binding names it.
+//
+// Shift is not a command modifier: it varies an action rather than replacing
+// it, so the binding "right" matches "shift+right", and the action itself
+// decides what a shift means. That is how "shift+right" nudges further than
+// "right" (REQ-KEYS-006).
+func keyMatches(binding string, ev KeyEvent) bool {
+	bindingBase, bindingMods := splitKey(binding)
+
+	if !sameKey(bindingBase, ev.Key) {
+		return false
+	}
+
+	// Every modifier the binding names must be held.
+	if bindingMods&^ev.Mods != 0 {
+		return false
+	}
+
+	// No command modifier may be held unless the binding names it.
+	const commandMods = ModCtrl | ModAlt | ModSuper
+	return ev.Mods&commandMods&^bindingMods == 0
+}
+
+// splitKey splits a key name into its base key and its modifiers.
+//
+// The base key is the part after the modifiers, so "ctrl+shift+a" is the key
+// "a" with the ctrl and shift modifiers.
+func splitKey(name string) (string, Modifiers) {
+	name = strings.ToLower(name)
+
+	var mods Modifiers
+
+	for {
+		prefix, rest, ok := strings.Cut(name, "+")
+		if !ok {
+			break
+		}
+
+		switch prefix {
+		case "ctrl", "control":
+			mods |= ModCtrl
+		case "alt", "option":
+			mods |= ModAlt
+		case "shift":
+			mods |= ModShift
+		case "cmd", "command", "super", "meta":
+			mods |= ModSuper
+		default:
+			// Not a modifier: the rest of the name is the key.
+			return name, mods
+		}
+
+		name = rest
+	}
+
+	return name, mods
+}
+
+// sameKey reports whether two key names are the same.
+//
+// The comparison is case-insensitive, and "cmd" and "super" are aliases for
+// "meta" (REQ-KEYS-011).
+func sameKey(a, b string) bool {
+	return strings.EqualFold(a, b)
 }
 
 // modifierHeldLocked reports whether any of the named modifier keys was held.

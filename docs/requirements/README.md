@@ -28,9 +28,35 @@ All eleven batches are written to full depth, their **defaults are confirmed**,
 and **no blocking questions remain**. Every batch ends with a *Confirmed defaults*
 table and a list of the questions that touched it.
 
-All eleven batches are now **Agreed**: every *Must* requirement has a passing
-test in the Go test suite. The batches that changed while they were being
+All eleven batches are now **Agreed**: every *Must* requirement is implemented
+and covered by the Go test suite. The batches that changed while they were being
 implemented carry the change in their revision log.
+
+The audit of 2026-12-02 found that the previous claim — "every *Must*
+requirement has a passing test" — was not true. The gaps it found have been
+closed: the behaviour was fixed where it differed from the requirement, and
+the missing tests were written. The requirements that changed carry the change
+in their revision log, and the ones that needed an architectural decision
+have an ADR.
+
+### What the audit found
+
+The audit compared every requirement against the implementation. It found
+three kinds of gap, and all three are now closed.
+
+| Kind | What it was | What was done |
+| --- | --- | --- |
+| Behaviour | The implementation differed from the requirement's acceptance criteria — a threshold was off by one, a bound was computed from the wrong set, an option was declared but never read. | The behaviour was changed to match the requirement. |
+| Deadlock | A host callback ran under the store's write lock, so a handler that called back into the store deadlocked the process. | The callbacks run outside the lock, and the lock is released by a `defer` so that a panic cannot leave it held. |
+| Coverage | The behaviour was right, but nothing exercised the acceptance criteria. | The tests were written: the table-driven gesture cases, the cell-level screen snapshots, the goldens for every type and theme, the fuzz targets and the acceptance-criteria tests. |
+
+Two requirements could not both be true, and were reconciled by an ADR:
+
+- **REQ-MODEL-040** and **REQ-STORE-014** disagreed about dangling edges.
+  See [ADR-0017](../decisions/ADR-0017-dangling-edges.md).
+- The **viewport animation** had fields but no behaviour, and no agreed
+  design for how it is driven. See
+  [ADR-0018](../decisions/ADR-0018-viewport-animation.md).
 
 The questions raised during research, requirements and design were all answered
 by 2026-11-30 and are recorded in
@@ -73,6 +99,8 @@ the revision log of the batch it belongs to:
 | 07 | The chrome has its own focus, and the controls are reachable from it (REQ-CHROME-012). See ADR-0015. |
 | 07 | The renderer reports an unregistered node or edge type through a hook, and the hook is **opt-in** (REQ-RENDER-023). |
 | 08 | A child is clipped by erasing what falls outside its group (REQ-SUB-011). See ADR-0016. |
+| 01 | Invariant 4 allows a dangling edge, which is reported rather than rejected (REQ-MODEL-040). See ADR-0017. |
+| 03 | The viewport animation is timed and eased, and the adapter drives the clock (REQ-VIEW-060…063). See ADR-0018. |
 
 ## ID scheme
 

@@ -19,15 +19,34 @@ func (s *Store) panePressLocked(ev PointerEvent, d *deferred) bool {
 
 	// The pan modifier turns a press into a pan whatever is under it.
 	if s.opts.Interaction.PanOnDrag {
-		s.state = interactionState{
-			gesture:     Gesture{Kind: GesturePan},
-			panAnchor:   Point{X: ev.X, Y: ev.Y},
-			panViewport: s.viewport,
-		}
-		return true
+		return s.panStartLocked(ev)
 	}
 
 	return false
+}
+
+// panStartLocked begins a pan gesture.
+//
+// The caller holds the lock.
+func (s *Store) panStartLocked(ev PointerEvent) bool {
+	s.state = interactionState{
+		gesture:     Gesture{Kind: GesturePan},
+		panAnchor:   Point{X: ev.X, Y: ev.Y},
+		panViewport: s.viewport,
+		panButton:   ev.Button,
+	}
+	return true
+}
+
+// buttonPanStartLocked begins a pan gesture for the middle and right mouse
+// buttons.
+//
+// Those buttons always pan, whatever `PanOnDrag` says and whatever modifier
+// is held (REQ-INPUT-042).
+//
+// The caller holds the lock.
+func (s *Store) buttonPanStartLocked(ev PointerEvent) bool {
+	return s.panStartLocked(ev)
 }
 
 // panMoveLocked moves the viewport with the pointer.
@@ -46,7 +65,9 @@ func (s *Store) panMoveLocked(ev PointerEvent) {
 		if threshold <= 0 {
 			threshold = 1
 		}
-		if absFloat(deltaX) < threshold && absFloat(deltaY) < threshold {
+		// A release *within* the threshold is a pane click, so the
+		// comparison is inclusive (REQ-INPUT-041).
+		if absFloat(deltaX) <= threshold && absFloat(deltaY) <= threshold {
 			return
 		}
 		s.state.panActive = true
@@ -77,6 +98,7 @@ func (s *Store) panEndLocked(ev PointerEvent, d *deferred) bool {
 	active := s.state.panActive
 	secondary := s.state.secondary
 	secondarySet := s.state.secondarySet
+	button := s.state.panButton
 	s.endMoveLocked(d)
 
 	if !active {
@@ -94,15 +116,18 @@ func (s *Store) panEndLocked(ev PointerEvent, d *deferred) bool {
 		}
 
 		// A click on empty canvas clears the selection, unless the
-		// multi-select modifier is held.
-		if !s.modifierHeldLocked(ev, s.opts.Interaction.KeyMap.MultiSelect) {
-			s.setSelectionLocked(nil, nil)
-		}
-		d.add(func() {
-			if handler := s.opts.Events.OnPaneClick; handler != nil {
-				handler(ev)
+		// multi-select modifier is held. A middle-button press is a pan,
+		// not a click, so it leaves the selection alone (REQ-INPUT-042).
+		if button == MouseLeft {
+			if !s.modifierHeldLocked(ev, s.opts.Interaction.KeyMap.MultiSelect) {
+				s.setSelectionLocked(nil, nil)
 			}
-		})
+			d.add(func() {
+				if handler := s.opts.Events.OnPaneClick; handler != nil {
+					handler(ev)
+				}
+			})
+		}
 	}
 
 	s.endGestureLocked()

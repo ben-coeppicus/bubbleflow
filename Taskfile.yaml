@@ -216,6 +216,29 @@ tasks:
         done
         exit $status
 
+  check-snapshots:
+    desc: Fail if a tape has no screen snapshot test
+    cmds:
+      - |
+        status=0
+        for tape in {{.TAPE_DIR}}/*.tape; do
+          name=$(basename "$tape" .tape)
+          [ "$name" = "_base" ] && continue
+          # The snapshot test is named after the tape, in camel case.
+          camel=$(echo "$name" | awk -F- '{out=toupper(substr($1,1,1)) substr($1,2); for (i=2; i<=NF; i++) out=out toupper(substr($i,1,1)) substr($i,2); print out}')
+          if [ ! -f "tea/testdata/TestSnapshot$camel.golden" ]; then
+            echo "tape has no screen snapshot: $name"
+            status=1
+          fi
+          # The manifest names the snapshot, so the mapping cannot drift
+          # (REQ-REC-033).
+          if ! grep -q "TestSnapshot$camel" {{.TAPE_DIR}}/manifest.md; then
+            echo "the manifest does not name the snapshot for: $name"
+            status=1
+          fi
+        done
+        exit $status
+
   check-recordings:
     desc: Fail if a recording is missing
     cmds:

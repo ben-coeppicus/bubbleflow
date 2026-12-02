@@ -43,10 +43,11 @@ func TestTheResizeChangesTheSize(t *testing.T) {
 	store := eventStore(t)
 	store.SetFocused("a")
 
-	// The focused node's bottom-right corner.
+	// The focused node's bottom-right corner, which is the last cell of
+	// the box — the cell the renderer draws the handle on.
 	node, _ := store.Node("a")
 	size := node.EffectiveSize()
-	corner := Point{X: node.Bounds().X + size.Width, Y: node.Bounds().Y + size.Height}
+	corner := Point{X: node.Bounds().X + size.Width - 1, Y: node.Bounds().Y + size.Height - 1}
 
 	store.HandlePointer(PointerEvent{Kind: PointerDown, X: corner.X, Y: corner.Y})
 	store.HandlePointer(PointerEvent{Kind: PointerMove, X: corner.X + 4, Y: corner.Y + 2})

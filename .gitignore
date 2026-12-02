@@ -17,6 +17,7 @@ go.work.sum
 
 # Test artefacts — regenerated on demand, never committed
 /testdata/failures/
+**/testdata/failures/
 *.tmp
 
 # Keys — a private key is never committed

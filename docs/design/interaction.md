@@ -1,6 +1,6 @@
 # 06 — Interaction specification
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 
 This document defines *what the user does* and *what the engine does about it*.
 It is deliberately explicit about precedence, because conflicting gestures are the

@@ -146,6 +146,9 @@ click target.
 | `Ctrl+G` | Move the focus onto the zoom controls, then `Enter` to press one |
 | `Esc` | Cancel a gesture, or clear the selection |
 
+The bindings are the terminal's own names, so `Ctrl+A` is `Meta+A` on a Mac.
+A binding is a list, so `Cmd+A` works too.
+
 The zoom controls at the bottom left do the same thing with the mouse, and the
 lock button stops the pointer from changing the graph.
 
@@ -183,6 +186,7 @@ That output is deterministic and sorted, so it diffs cleanly between runs.
 | [`docs/vision.md`](docs/vision.md) | Why the project exists |
 | [`docs/requirements/`](docs/requirements/) | What it shall do, batch by batch |
 | [`docs/design/`](docs/design/) | How it works |
+| [`docs/design/api-stability.md`](docs/design/api-stability.md) | What may change, and what may not |
 | [`docs/decisions/`](docs/decisions/) | The decisions, and why they were taken |
 | [`docs/recordings.md`](docs/recordings.md) | Every feature area, with its recording and its transcript |
 | [`docs/porting-from-svelteflow.md`](docs/porting-from-svelteflow.md) | Coming from Svelte Flow? |

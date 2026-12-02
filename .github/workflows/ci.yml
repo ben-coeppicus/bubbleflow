@@ -58,6 +58,9 @@ jobs:
           done
           exit $status
 
+      - name: Check the public API has not broken
+        run: go run ./internal/apidiff/cmd/apidiff --check
+
   bench:
     name: benchmark
     runs-on: ubuntu-latest

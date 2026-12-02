@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"sync"
+	"time"
 )
 
 // Store owns a graph and everything about it: the nodes, the edges, the
@@ -78,13 +79,32 @@ type Store struct {
 	// changes accumulate instead of being published.
 	batchDepth int
 	pending    ChangeSet
+
+	// pendingViewport says that the viewport changed since the last publish.
+	// A viewport-only change carries no node or edge changes, so the change
+	// set would otherwise look empty (REQ-STORE-030).
+	pendingViewport bool
+
+	// animation is the viewport animation in progress, if any. The engine
+	// holds its state but does not run a clock: the host advances it
+	// (REQ-VIEW-060, REQ-VIEW-063).
+	animation AnimationState
+
+	// animationDriving says that the viewport is being changed by the
+	// animation itself, so that the change does not cancel it.
+	animationDriving bool
 }
 
 // NewStore returns a store configured with the given options.
 //
-// The options are validated: a zoom range with MinZoom above MaxZoom is
-// rejected, as is a negative or zero zoom step.
+// The zero Options means "the defaults", so `core.NewStore(core.Options{})`
+// is a usable store (REQ-STORE-001).
+//
+// The options are then validated: a zoom range with MinZoom above MaxZoom is
+// rejected, as is a zoom step that is not greater than 1.
 func NewStore(opts Options) (*Store, error) {
+	opts = opts.withDefaults()
+
 	if opts.Viewport.MinZoom > opts.Viewport.MaxZoom {
 		return nil, fmt.Errorf("%w: MinZoom %v is above MaxZoom %v",
 			ErrInvalid, opts.Viewport.MinZoom, opts.Viewport.MaxZoom)
@@ -107,13 +127,32 @@ func NewStore(opts Options) (*Store, error) {
 	}
 	viewport.Zoom = clampFloat(viewport.Zoom, opts.Viewport.MinZoom, opts.Viewport.MaxZoom)
 
-	return &Store{
+	store := &Store{
 		opts:        opts,
 		nodes:       map[string]*Node{},
 		edges:       map[string]*Edge{},
 		viewport:    viewport,
 		interactive: true,
-	}, nil
+	}
+
+	// Zooming wins over panning when both are on, so the host is told
+	// once (REQ-VIEW-041).
+	if opts.Interaction.ZoomOnScroll && opts.Interaction.PanOnScroll {
+		store.warn("bubbleflow: both ZoomOnScroll and PanOnScroll are on; the wheel zooms")
+	}
+
+	return store, nil
+}
+
+// warn reports a configuration problem, once.
+//
+// The warning hook is opt-in: a store with no hook says nothing
+// (REQ-VIEW-041).
+func (s *Store) warn(message string) {
+	if s.opts.Warn == nil {
+		return
+	}
+	s.opts.Warn(message)
 }
 
 // Options returns the store's configuration.
@@ -133,6 +172,9 @@ func (s *Store) Revision() uint64 {
 // ── Reading ────────────────────────────────────────────────────────────────
 
 // Nodes returns a copy of the node collection, in insertion order.
+//
+// The copy is deep: the host cannot reach into the store through the value
+// it was given (REQ-STORE-002).
 func (s *Store) Nodes() []Node {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -140,13 +182,16 @@ func (s *Store) Nodes() []Node {
 	nodes := make([]Node, 0, len(s.nodeOrder))
 	for _, id := range s.nodeOrder {
 		if n, ok := s.nodes[id]; ok {
-			nodes = append(nodes, *n)
+			nodes = append(nodes, n.clone())
 		}
 	}
 	return nodes
 }
 
 // Edges returns a copy of the edge collection, in insertion order.
+//
+// The copy is deep: the host cannot reach into the store through the value
+// it was given (REQ-STORE-002).
 func (s *Store) Edges() []Edge {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -154,13 +199,16 @@ func (s *Store) Edges() []Edge {
 	edges := make([]Edge, 0, len(s.edgeOrder))
 	for _, id := range s.edgeOrder {
 		if e, ok := s.edges[id]; ok {
-			edges = append(edges, *e)
+			edges = append(edges, e.clone())
 		}
 	}
 	return edges
 }
 
 // Node returns the node with the given id.
+//
+// The copy is deep: the host cannot reach into the store through the value
+// it was given (REQ-STORE-002).
 func (s *Store) Node(id string) (Node, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -169,10 +217,13 @@ func (s *Store) Node(id string) (Node, bool) {
 	if !ok {
 		return Node{}, false
 	}
-	return *n, true
+	return n.clone(), true
 }
 
 // Edge returns the edge with the given id.
+//
+// The copy is deep: the host cannot reach into the store through the value
+// it was given (REQ-STORE-002).
 func (s *Store) Edge(id string) (Edge, bool) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -181,7 +232,7 @@ func (s *Store) Edge(id string) (Edge, bool) {
 	if !ok {
 		return Edge{}, false
 	}
-	return *e, true
+	return e.clone(), true
 }
 
 // Selection returns the current selection.
@@ -223,6 +274,17 @@ func (s *Store) Gesture() Gesture {
 func (s *Store) ConnectionState() ConnectionState {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
+
+	// A pending click connection is a connection in progress: the preview
+	// follows the pointer until the second click completes it
+	// (REQ-INPUT-067).
+	if s.state.clickConnectSet && !s.state.connection.InProgress {
+		state := s.state.clickConnect
+		state.Pointer = s.pointer
+		state.To = s.pointer
+		return state
+	}
+
 	return s.state.connection
 }
 
@@ -351,100 +413,152 @@ func (s *Store) Batch(fn func()) {
 // A node whose `ParentID` would create a cycle is rejected: the whole set is
 // left unchanged (REQ-SUB-003).
 func (s *Store) SetNodes(nodes []Node) error {
-	s.mu.Lock()
+	var reports []func()
 
-	seen := make(map[string]bool, len(nodes))
-	for _, n := range nodes {
-		if n.ID == "" {
-			s.mu.Unlock()
-			return fmt.Errorf("%w: a node must have an id", ErrInvalid)
-		}
-		if seen[n.ID] {
-			s.mu.Unlock()
-			return fmt.Errorf("%w: %s", ErrDuplicateID, n.ID)
-		}
-		seen[n.ID] = true
-	}
+	err := func() error {
+		s.mu.Lock()
 
-	next := make(map[string]*Node, len(nodes))
-	order := make([]string, 0, len(nodes))
+		// The lock is released by a defer, so that a panic cannot leave the
+		// store locked forever (REQ-STORE-050).
+		defer s.mu.Unlock()
 
-	for _, id := range s.nodeOrder {
-		if !seen[id] {
-			continue
+		seen := make(map[string]bool, len(nodes))
+		for _, n := range nodes {
+			if n.ID == "" {
+				return fmt.Errorf("%w: a node must have an id", ErrInvalid)
+			}
+			if seen[n.ID] {
+				return fmt.Errorf("%w: %s", ErrDuplicateID, n.ID)
+			}
+			seen[n.ID] = true
 		}
-		if _, ok := s.nodes[id]; ok {
-			order = append(order, id)
-		}
-	}
-	for _, n := range nodes {
-		if contains(order, n.ID) {
-			continue
-		}
-		order = append(order, n.ID)
-	}
 
-	// The candidates, so that the parent chain can be validated against the
-	// set that is about to exist rather than the one that does.
-	candidates := make(map[string]*Node, len(nodes))
-	for _, n := range nodes {
-		if err := validateNode(n); err != nil {
-			s.mu.Unlock()
+		next := make(map[string]*Node, len(nodes))
+		order := make([]string, 0, len(nodes))
+
+		for _, id := range s.nodeOrder {
+			if !seen[id] {
+				continue
+			}
+			if _, ok := s.nodes[id]; ok {
+				order = append(order, id)
+			}
+		}
+		for _, n := range nodes {
+			if contains(order, n.ID) {
+				continue
+			}
+			order = append(order, n.ID)
+		}
+
+		// The candidates, so that the parent chain can be validated against
+		// the set that is about to exist rather than the one that does.
+		candidates := make(map[string]*Node, len(nodes))
+		for _, n := range nodes {
+			if err := validateNode(n); err != nil {
+				return err
+			}
+			candidate := n
+			candidate.absoluteSet = false
+			candidate.absolute = candidate.Position
+			candidates[n.ID] = &candidate
+		}
+		if err := s.validateParentsLocked(candidates); err != nil {
 			return err
 		}
-		candidate := n
-		candidate.absoluteSet = false
-		candidate.absolute = candidate.Position
-		candidates[n.ID] = &candidate
-	}
-	if err := s.validateParentsLocked(candidates); err != nil {
-		s.mu.Unlock()
+
+		// Removals.
+		for _, id := range s.nodeOrder {
+			if seen[id] {
+				continue
+			}
+			s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeRemove, ID: id})
+			s.deleteNodeLocked(id)
+		}
+
+		// Additions and updates.
+		for _, n := range nodes {
+			candidate := *candidates[n.ID]
+			if existing, ok := s.nodes[n.ID]; ok {
+				candidate.Measured = existing.Measured
+				before := *existing
+				before.absolute = candidate.absolute
+				before.absoluteSet = candidate.absoluteSet
+				if reflect.DeepEqual(before, candidate) {
+					continue
+				}
+				s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeReplace, ID: n.ID, Node: &candidate})
+			} else {
+				s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeAdd, ID: n.ID, Node: &candidate})
+			}
+			next[n.ID] = &candidate
+		}
+
+		s.nodes = next
+		s.nodeOrder = order
+
+		// The revision only moves when something actually changed
+		// (REQ-STORE-006).
+		if len(s.pending.NodeChanges) > 0 {
+			s.revision++
+		}
+
+		// A node that asks to be selected joins the selection (REQ-MODEL-016).
+		s.adoptSelectedLocked(nodes)
+
+		s.sizeGroupsLocked()
+		s.resolveAbsoluteLocked()
+
+		// The reports are fired once the lock is released.
+		reports = s.reportUnknownParentsLocked()
+
+		return nil
+	}()
+	if err != nil {
 		return err
 	}
 
-	// Removals.
-	for _, id := range s.nodeOrder {
-		if seen[id] {
-			continue
-		}
-		s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeRemove, ID: id})
-		s.deleteNodeLocked(id)
-	}
-
-	// Additions and updates.
-	for _, n := range nodes {
-		candidate := *candidates[n.ID]
-		candidate.Selected = s.selection.HasNode(n.ID)
-		if existing, ok := s.nodes[n.ID]; ok {
-			candidate.Measured = existing.Measured
-			before := *existing
-			before.absolute = candidate.absolute
-			before.absoluteSet = candidate.absoluteSet
-			if reflect.DeepEqual(before, candidate) {
-				continue
-			}
-			s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeReplace, ID: n.ID, Node: &candidate})
-		} else {
-			s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeAdd, ID: n.ID, Node: &candidate})
-		}
-		next[n.ID] = &candidate
-	}
-
-	s.nodes = next
-	s.nodeOrder = order
-	s.revision++
-
-	// A node that asks to be selected joins the selection (REQ-MODEL-016).
-	s.adoptSelectedLocked(nodes)
-
-	s.sizeGroupsLocked()
-	s.resolveAbsoluteLocked()
-	s.reportUnknownParentsLocked()
-
-	s.mu.Unlock()
-
+	s.runReports(reports)
 	s.finish()
 	return nil
+}
+
+// runReports fires the error reports collected under the lock.
+//
+// They run outside it, so that a handler may call back into the store
+// (REQ-STORE-004).
+func (s *Store) runReports(reports []func()) {
+	for _, report := range reports {
+		if report != nil {
+			report()
+		}
+	}
+}
+
+// adoptSelectedEdgesLocked adds the edges that ask to be selected to the
+// selection.
+//
+// An edge that is not selected keeps the store's decision: the selection is
+// the store's, and an edge's `Selected` field only ever adds to it
+// (REQ-MODEL-032).
+//
+// The caller holds the lock.
+func (s *Store) adoptSelectedEdgesLocked(edges []Edge) {
+	changed := false
+	for _, e := range edges {
+		if !e.Selected {
+			continue
+		}
+		if s.selection.HasEdge(e.ID) {
+			continue
+		}
+		s.selection.Edges = append(s.selection.Edges, e.ID)
+		changed = true
+	}
+	if changed {
+		s.selection.Edges = sortedUnique(s.selection.Edges)
+		s.syncSelectionLocked()
+	}
 }
 
 // adoptSelectedLocked adds the nodes that ask to be selected to the selection.
@@ -469,11 +583,17 @@ func (s *Store) adoptSelectedLocked(nodes []Node) {
 	}
 }
 
-// reportUnknownParentsLocked reports the nodes whose parent does not exist.
+// reportUnknownParentsLocked collects the nodes whose parent does not exist.
 //
 // A node whose parent is missing is treated as a root (REQ-MODEL-022); the
 // error is reported so that the host can fix the graph.
-func (s *Store) reportUnknownParentsLocked() {
+//
+// The reports are *collected* here and fired later, outside the lock: a
+// handler may call back into the store, and calling it under the write lock
+// would deadlock (REQ-STORE-004).
+//
+// The caller holds the lock.
+func (s *Store) reportUnknownParentsLocked() []func() {
 	var missing []string
 	for _, id := range s.nodeOrder {
 		node, ok := s.nodes[id]
@@ -485,7 +605,7 @@ func (s *Store) reportUnknownParentsLocked() {
 		}
 	}
 	if len(missing) == 0 {
-		return
+		return nil
 	}
 
 	listeners := make([]func(id, message string), 0, len(s.errorListeners))
@@ -496,15 +616,20 @@ func (s *Store) reportUnknownParentsLocked() {
 		listeners = append(listeners, handler)
 	}
 
+	reports := make([]func(), 0, len(missing))
 	for _, id := range missing {
 		node := s.nodes[id]
 		message := fmt.Sprintf("node %s names a parent that does not exist: %s", id, node.ParentID)
-		for _, listener := range listeners {
-			if listener != nil {
-				listener(id, message)
+		reports = append(reports, func() {
+			for _, listener := range listeners {
+				if listener != nil {
+					listener(id, message)
+				}
 			}
-		}
+		})
 	}
+
+	return reports
 }
 
 // SetEdges replaces the edge collection.
@@ -513,63 +638,77 @@ func (s *Store) reportUnknownParentsLocked() {
 // not rendered, and it is reported through the error channel
 // (REQ-MODEL-030).
 func (s *Store) SetEdges(edges []Edge) error {
-	s.mu.Lock()
+	err := func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	seen := make(map[string]bool, len(edges))
-	for _, e := range edges {
-		if e.ID == "" {
-			s.mu.Unlock()
-			return fmt.Errorf("%w: an edge must have an id", ErrInvalid)
+		seen := make(map[string]bool, len(edges))
+		for _, e := range edges {
+			if e.ID == "" {
+				return fmt.Errorf("%w: an edge must have an id", ErrInvalid)
+			}
+			if seen[e.ID] {
+				return fmt.Errorf("%w: %s", ErrDuplicateID, e.ID)
+			}
+			seen[e.ID] = true
 		}
-		if seen[e.ID] {
-			s.mu.Unlock()
-			return fmt.Errorf("%w: %s", ErrDuplicateID, e.ID)
-		}
-		seen[e.ID] = true
-	}
 
-	next := make(map[string]*Edge, len(edges))
-	order := make([]string, 0, len(edges))
+		next := make(map[string]*Edge, len(edges))
+		order := make([]string, 0, len(edges))
 
-	for _, id := range s.edgeOrder {
-		if seen[id] {
-			order = append(order, id)
+		for _, id := range s.edgeOrder {
+			if seen[id] {
+				order = append(order, id)
+			}
 		}
-	}
-	for _, e := range edges {
-		if contains(order, e.ID) {
-			continue
-		}
-		order = append(order, e.ID)
-	}
-
-	for _, id := range s.edgeOrder {
-		if seen[id] {
-			continue
-		}
-		s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeRemove, ID: id})
-		delete(s.edges, id)
-	}
-
-	for _, e := range edges {
-		candidate := e
-		candidate.Selected = s.selection.HasEdge(e.ID)
-		if existing, ok := s.edges[e.ID]; ok {
-			if reflect.DeepEqual(*existing, candidate) {
-				next[e.ID] = existing
+		for _, e := range edges {
+			if contains(order, e.ID) {
 				continue
 			}
-			s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeReplace, ID: e.ID, Edge: &candidate})
-		} else {
-			s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeAdd, ID: e.ID, Edge: &candidate})
+			order = append(order, e.ID)
 		}
-		next[e.ID] = &candidate
-	}
 
-	s.edges = next
-	s.edgeOrder = order
-	s.revision++
-	s.mu.Unlock()
+		for _, id := range s.edgeOrder {
+			if seen[id] {
+				continue
+			}
+			s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeRemove, ID: id})
+			delete(s.edges, id)
+			s.forgetEdgeLocked(id)
+		}
+
+		for _, e := range edges {
+			candidate := e
+			if existing, ok := s.edges[e.ID]; ok {
+				if reflect.DeepEqual(*existing, candidate) {
+					next[e.ID] = existing
+					continue
+				}
+				s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeReplace, ID: e.ID, Edge: &candidate})
+			} else {
+				s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeAdd, ID: e.ID, Edge: &candidate})
+			}
+			next[e.ID] = &candidate
+		}
+
+		s.edges = next
+		s.edgeOrder = order
+
+		// The revision only moves when something actually changed
+		// (REQ-STORE-006).
+		if len(s.pending.EdgeChanges) > 0 {
+			s.revision++
+		}
+
+		// An edge that asks to be selected joins the selection
+		// (REQ-MODEL-032).
+		s.adoptSelectedEdgesLocked(edges)
+
+		return nil
+	}()
+	if err != nil {
+		return err
+	}
 
 	s.finish()
 
@@ -585,50 +724,58 @@ func (s *Store) SetEdges(edges []Edge) error {
 // A node whose `ParentID` would create a cycle in the parent chain is
 // rejected (REQ-SUB-003).
 func (s *Store) AddNode(n Node) error {
-	s.mu.Lock()
+	var reports []func()
 
-	if n.ID == "" {
-		s.mu.Unlock()
-		return fmt.Errorf("%w: a node must have an id", ErrInvalid)
-	}
-	if _, exists := s.nodes[n.ID]; exists {
-		s.mu.Unlock()
-		return fmt.Errorf("%w: %s", ErrDuplicateID, n.ID)
-	}
+	err := func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	if err := validateNode(n); err != nil {
-		s.mu.Unlock()
+		if n.ID == "" {
+			return fmt.Errorf("%w: a node must have an id", ErrInvalid)
+		}
+		if _, exists := s.nodes[n.ID]; exists {
+			return fmt.Errorf("%w: %s", ErrDuplicateID, n.ID)
+		}
+
+		if err := validateNode(n); err != nil {
+			return err
+		}
+
+		candidate := n
+
+		candidates := map[string]*Node{n.ID: &candidate}
+		for id, node := range s.nodes {
+			candidates[id] = node
+		}
+		if err := s.validateParentsLocked(candidates); err != nil {
+			return err
+		}
+
+		s.nodes[n.ID] = &candidate
+		s.nodeOrder = append(s.nodeOrder, n.ID)
+		s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeAdd, ID: n.ID, Node: &candidate})
+		s.revision++
+
+		// A node that asks to be selected joins the selection
+		// (REQ-MODEL-016).
+		if candidate.Selected {
+			s.selection.Nodes = append(s.selection.Nodes, n.ID)
+			s.selection.Nodes = sortedUnique(s.selection.Nodes)
+			s.syncSelectionLocked()
+		}
+		candidate.Selected = s.selection.HasNode(n.ID)
+
+		s.sizeGroupsLocked()
+		s.resolveAbsoluteLocked()
+		reports = s.reportUnknownParentsLocked()
+
+		return nil
+	}()
+	if err != nil {
 		return err
 	}
 
-	candidate := n
-	candidate.Selected = s.selection.HasNode(n.ID)
-
-	candidates := map[string]*Node{n.ID: &candidate}
-	for id, node := range s.nodes {
-		candidates[id] = node
-	}
-	if err := s.validateParentsLocked(candidates); err != nil {
-		s.mu.Unlock()
-		return err
-	}
-
-	s.nodes[n.ID] = &candidate
-	s.nodeOrder = append(s.nodeOrder, n.ID)
-	s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeAdd, ID: n.ID, Node: &candidate})
-	s.revision++
-
-	if candidate.Selected {
-		s.selection.Nodes = append(s.selection.Nodes, n.ID)
-		s.syncSelectionLocked()
-	}
-
-	s.sizeGroupsLocked()
-	s.resolveAbsoluteLocked()
-	s.reportUnknownParentsLocked()
-
-	s.mu.Unlock()
-
+	s.runReports(reports)
 	s.finish()
 	return nil
 }
@@ -641,57 +788,72 @@ func (s *Store) AddNode(n Node) error {
 // A change of `ParentID` that would create a cycle is rejected, and the node
 // is left as it was (REQ-SUB-003).
 func (s *Store) UpdateNode(id string, fn func(*Node)) error {
-	s.mu.Lock()
+	var reports []func()
 
-	n, ok := s.nodes[id]
-	if !ok {
-		s.mu.Unlock()
-		return fmt.Errorf("%w: node %s", ErrNotFound, id)
-	}
+	err := func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	before := *n
-	fn(n)
-	after := *n
-	after.Selected = s.selection.HasNode(id)
+		n, ok := s.nodes[id]
+		if !ok {
+			return fmt.Errorf("%w: node %s", ErrNotFound, id)
+		}
 
-	if err := validateNode(after); err != nil {
-		*n = before
-		s.mu.Unlock()
+		before := *n
+		fn(n)
+		after := *n
+
+		if err := validateNode(after); err != nil {
+			*n = before
+			return err
+		}
+
+		if before.ParentID != after.ParentID {
+			candidates := map[string]*Node{id: &after}
+			for otherID, node := range s.nodes {
+				if otherID == id {
+					continue
+				}
+				candidates[otherID] = node
+			}
+			if err := s.validateParentsLocked(candidates); err != nil {
+				// The node is put back: a rejected mutation changes
+				// nothing (REQ-MODEL-040).
+				*n = before
+				return err
+			}
+		}
+
+		// A node that asks to be selected joins the selection
+		// (REQ-STORE-021).
+		if after.Selected && !s.selection.HasNode(id) {
+			s.selection.Nodes = append(s.selection.Nodes, id)
+			s.selection.Nodes = sortedUnique(s.selection.Nodes)
+		}
+
+		// The selection is the store's: it wins over the node's own flag.
+		after.Selected = s.selection.HasNode(id)
+
+		if reflect.DeepEqual(before, after) {
+			s.syncSelectionLocked()
+			return nil
+		}
+
+		s.nodes[id] = &after
+		s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeUpdate, ID: id, Node: &after})
+		s.revision++
+
+		s.sizeGroupsLocked()
+		s.resolveAbsoluteLocked()
+		reports = s.reportUnknownParentsLocked()
+
+		return nil
+	}()
+	if err != nil {
 		return err
 	}
 
-	if before.ParentID != after.ParentID {
-		candidates := map[string]*Node{id: &after}
-		for otherID, node := range s.nodes {
-			if otherID == id {
-				continue
-			}
-			candidates[otherID] = node
-		}
-		if err := s.validateParentsLocked(candidates); err != nil {
-			// The node is put back: a rejected mutation changes
-			// nothing (REQ-MODEL-040).
-			*n = before
-			s.mu.Unlock()
-			return err
-		}
-	}
-
-	if reflect.DeepEqual(before, after) {
-		s.mu.Unlock()
-		return nil
-	}
-
-	s.nodes[id] = &after
-	s.pending.NodeChanges = append(s.pending.NodeChanges, Change{Kind: ChangeUpdate, ID: id, Node: &after})
-	s.revision++
-
-	s.sizeGroupsLocked()
-	s.resolveAbsoluteLocked()
-	s.reportUnknownParentsLocked()
-
-	s.mu.Unlock()
-
+	s.runReports(reports)
 	s.finish()
 	return nil
 }
@@ -743,54 +905,106 @@ func (s *Store) RemoveNodes(ids []string) error {
 //
 // The edge's endpoints must exist; if they do not, the edge is still added
 // but is reported as dangling.
+//
+// An edge with no id is given one, derived from its endpoints. A collision
+// gets a counter appended, so that the same edge can be added twice
+// (REQ-STORE-015).
 func (s *Store) AddEdge(e Edge) error {
-	s.mu.Lock()
+	err := func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	if e.ID == "" {
-		e.ID = EdgeID(e)
-	}
-	if _, exists := s.edges[e.ID]; exists {
-		s.mu.Unlock()
-		return fmt.Errorf("%w: %s", ErrDuplicateID, e.ID)
-	}
+		if e.ID == "" {
+			e.ID = s.uniqueEdgeIDLocked(e)
+		}
+		if _, exists := s.edges[e.ID]; exists {
+			return fmt.Errorf("%w: %s", ErrDuplicateID, e.ID)
+		}
 
-	candidate := e
-	candidate.Selected = s.selection.HasEdge(e.ID)
-	s.edges[e.ID] = &candidate
-	s.edgeOrder = append(s.edgeOrder, e.ID)
-	s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeAdd, ID: e.ID, Edge: &candidate})
-	s.revision++
-	s.mu.Unlock()
+		candidate := e
+		s.edges[e.ID] = &candidate
+		s.edgeOrder = append(s.edgeOrder, e.ID)
+		s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeAdd, ID: e.ID, Edge: &candidate})
+		s.revision++
+
+		// An edge that asks to be selected joins the selection
+		// (REQ-MODEL-032).
+		if candidate.Selected && !s.selection.HasEdge(e.ID) {
+			s.selection.Edges = append(s.selection.Edges, e.ID)
+			s.selection.Edges = sortedUnique(s.selection.Edges)
+		}
+		candidate.Selected = s.selection.HasEdge(e.ID)
+
+		return nil
+	}()
+	if err != nil {
+		return err
+	}
 
 	s.finish()
 	s.reportDangling(e.ID)
 	return nil
 }
 
+// uniqueEdgeIDLocked returns an id for an edge that has none.
+//
+// The id is derived from the endpoints, so it is stable for a given pair. A
+// collision gets a counter appended, so that adding the same edge twice
+// produces two distinct edges (REQ-STORE-015).
+//
+// The caller must hold the lock.
+func (s *Store) uniqueEdgeIDLocked(e Edge) string {
+	base := EdgeID(e)
+	if _, exists := s.edges[base]; !exists {
+		return base
+	}
+	for i := 2; ; i++ {
+		candidate := fmt.Sprintf("%s#%d", base, i)
+		if _, exists := s.edges[candidate]; !exists {
+			return candidate
+		}
+	}
+}
+
 // UpdateEdge applies fn to the edge with the given id.
 func (s *Store) UpdateEdge(id string, fn func(*Edge)) error {
-	s.mu.Lock()
+	err := func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	e, ok := s.edges[id]
-	if !ok {
-		s.mu.Unlock()
-		return fmt.Errorf("%w: edge %s", ErrNotFound, id)
-	}
+		e, ok := s.edges[id]
+		if !ok {
+			return fmt.Errorf("%w: edge %s", ErrNotFound, id)
+		}
 
-	before := *e
-	fn(e)
-	after := *e
-	after.Selected = s.selection.HasEdge(id)
+		before := *e
+		fn(e)
+		after := *e
 
-	if reflect.DeepEqual(before, after) {
-		s.mu.Unlock()
+		// An edge that asks to be selected joins the selection
+		// (REQ-STORE-021).
+		if after.Selected && !s.selection.HasEdge(id) {
+			s.selection.Edges = append(s.selection.Edges, id)
+			s.selection.Edges = sortedUnique(s.selection.Edges)
+		}
+
+		// The selection is the store's: it wins over the edge's own flag.
+		after.Selected = s.selection.HasEdge(id)
+
+		if reflect.DeepEqual(before, after) {
+			s.syncSelectionLocked()
+			return nil
+		}
+
+		s.edges[id] = &after
+		s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeUpdate, ID: id, Edge: &after})
+		s.revision++
+
 		return nil
+	}()
+	if err != nil {
+		return err
 	}
-
-	s.edges[id] = &after
-	s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeUpdate, ID: id, Edge: &after})
-	s.revision++
-	s.mu.Unlock()
 
 	s.finish()
 	return nil
@@ -798,21 +1012,44 @@ func (s *Store) UpdateEdge(id string, fn func(*Edge)) error {
 
 // RemoveEdge removes an edge from the graph.
 func (s *Store) RemoveEdge(id string) error {
-	s.mu.Lock()
+	err := func() error {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 
-	if _, ok := s.edges[id]; !ok {
-		s.mu.Unlock()
-		return fmt.Errorf("%w: edge %s", ErrNotFound, id)
+		if _, ok := s.edges[id]; !ok {
+			return fmt.Errorf("%w: edge %s", ErrNotFound, id)
+		}
+
+		delete(s.edges, id)
+		s.edgeOrder = remove(s.edgeOrder, id)
+		s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeRemove, ID: id})
+		s.revision++
+
+		// The edge is gone, so it must not stay in the selection or hold
+		// the focus (REQ-MODEL-040, REQ-STORE-023).
+		s.forgetEdgeLocked(id)
+
+		return nil
+	}()
+	if err != nil {
+		return err
 	}
-
-	delete(s.edges, id)
-	s.edgeOrder = remove(s.edgeOrder, id)
-	s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeRemove, ID: id})
-	s.revision++
-	s.mu.Unlock()
 
 	s.finish()
 	return nil
+}
+
+// forgetEdgeLocked removes an edge's id from the selection and clears the
+// focus if it was on that edge.
+//
+// The caller must hold the lock.
+func (s *Store) forgetEdgeLocked(id string) {
+	if s.selection.HasEdge(id) {
+		s.selection.Edges = remove(s.selection.Edges, id)
+	}
+	if s.focusedID == id {
+		s.focusedID = ""
+	}
 }
 
 // removeNodeLocked removes a node, its descendants, its edges and its
@@ -851,6 +1088,9 @@ func (s *Store) removeOneNodeLocked(id string) []Edge {
 		delete(s.edges, edgeID)
 		s.edgeOrder = remove(s.edgeOrder, edgeID)
 		s.pending.EdgeChanges = append(s.pending.EdgeChanges, Change{Kind: ChangeRemove, ID: edgeID})
+		// The edge is gone, so it must not stay in the selection or hold
+		// the focus (REQ-MODEL-040).
+		s.forgetEdgeLocked(edgeID)
 		removed = append(removed, *e)
 	}
 
@@ -905,6 +1145,59 @@ func (s *Store) SelectAll() {
 // ClearSelection empties the selection.
 func (s *Store) ClearSelection() {
 	s.SetSelection(nil, nil)
+}
+
+// AddSelectedNodes adds the given nodes to the selection, keeping the ones
+// that are already selected (REQ-STORE-022).
+func (s *Store) AddSelectedNodes(ids ...string) {
+	s.mu.Lock()
+
+	nodeIDs := append(s.selection.Nodes, ids...)
+	s.setSelectionLocked(nodeIDs, s.selection.Edges)
+	s.mu.Unlock()
+
+	s.finish()
+	s.runEvents()
+}
+
+// AddSelectedEdges adds the given edges to the selection, keeping the ones
+// that are already selected (REQ-STORE-022).
+func (s *Store) AddSelectedEdges(ids ...string) {
+	s.mu.Lock()
+
+	edgeIDs := append(s.selection.Edges, ids...)
+	s.setSelectionLocked(s.selection.Nodes, edgeIDs)
+	s.mu.Unlock()
+
+	s.finish()
+	s.runEvents()
+}
+
+// UnselectNodesAndEdges removes the given nodes and edges from the selection
+// (REQ-STORE-022).
+//
+// Ids that are not in the selection are ignored.
+func (s *Store) UnselectNodesAndEdges(nodeIDs, edgeIDs []string) {
+	s.mu.Lock()
+
+	nodes := make([]string, 0, len(s.selection.Nodes))
+	for _, id := range s.selection.Nodes {
+		if !contains(nodeIDs, id) {
+			nodes = append(nodes, id)
+		}
+	}
+	edges := make([]string, 0, len(s.selection.Edges))
+	for _, id := range s.selection.Edges {
+		if !contains(edgeIDs, id) {
+			edges = append(edges, id)
+		}
+	}
+
+	s.setSelectionLocked(nodes, edges)
+	s.mu.Unlock()
+
+	s.finish()
+	s.runEvents()
 }
 
 // SetFocused sets the element that has keyboard focus.
@@ -970,9 +1263,7 @@ func (s *Store) SetViewport(v Viewport) {
 		return
 	}
 
-	s.viewport = v
-	s.revision++
-	s.queueMoveEventLocked(v)
+	s.setViewportLocked(v)
 	s.mu.Unlock()
 
 	s.finish()
@@ -1005,8 +1296,7 @@ func (s *Store) PanBy(dx, dy float64) {
 		return
 	}
 
-	s.viewport = v
-	s.revision++
+	s.setViewportLocked(v)
 	s.mu.Unlock()
 
 	s.finish()
@@ -1058,36 +1348,53 @@ func (s *Store) anchorPointLocked() Point {
 	return Point{X: float64(s.width) / 2, Y: float64(s.height) / 2}
 }
 
-// applyTranslateExtentLocked clamps the viewport to the translate extent. The
-// caller must hold the lock.
+// applyTranslateExtentLocked clamps the viewport to the translate extent.
+//
+// The visible rect must *intersect* the extent; it is not required to be
+// contained within it (REQ-VIEW-031). So panning far to the right stops with
+// the viewport's left edge at the extent's right edge, rather than pulling
+// the whole viewport back inside.
+//
+// When the extent is smaller than the canvas, the extent wins: it is centred,
+// so the whole of it stays visible even though the content around it may not
+// fill the viewport.
+//
+// The caller must hold the lock.
 func (s *Store) applyTranslateExtentLocked(v *Viewport) {
 	extent := s.opts.Viewport.TranslateExtent
 	if extent == nil {
 		return
 	}
+	if s.width <= 0 || s.height <= 0 {
+		return
+	}
 
 	// The viewport's visible rect in flow space.
+	visibleWidth := float64(s.width) / v.Zoom
+	visibleHeight := float64(s.height) / v.Zoom
 	left := -v.X / v.Zoom
 	top := -v.Y / v.Zoom
-	right := left + float64(s.width)/v.Zoom
-	bottom := top + float64(s.height)/v.Zoom
 
-	// Keep the visible rect inside the extent.
-	if right < extent.MinX {
-		left = extent.MinX
-	}
-	if left > extent.MaxX {
-		left = extent.MaxX - float64(s.width)/v.Zoom
-	}
-	if bottom < extent.MinY {
-		top = extent.MinY
-	}
-	if top > extent.MaxY {
-		top = extent.MaxY - float64(s.height)/v.Zoom
-	}
+	left = clampToExtent(left, visibleWidth, extent.MinX, extent.MaxX)
+	top = clampToExtent(top, visibleHeight, extent.MinY, extent.MaxY)
 
 	v.X = -left * v.Zoom
 	v.Y = -top * v.Zoom
+}
+
+// clampToExtent clamps the start of a visible span so that it intersects the
+// extent.
+//
+// When the extent is at least as large as the span, the start is kept inside
+// the extent. When the extent is smaller, the span is centred on it, so that
+// the whole of the extent stays visible.
+func clampToExtent(start, span, min, max float64) float64 {
+	extentSize := max - min
+	if extentSize <= span {
+		// The extent is smaller than the viewport: centre it.
+		return min - (span-extentSize)/2
+	}
+	return clampFloat(start, min, max)
 }
 
 // FitView frames the graph in the canvas.
@@ -1115,7 +1422,7 @@ func (s *Store) fitViewLocked(opts FitViewOptions) error {
 	}
 
 	nodes := s.nodesForFit(opts.Nodes, opts.IncludeHiddenNodes)
-	bounds := s.boundsOf(nodes, opts.IncludeHiddenNodes)
+	bounds := s.boundsOf(nodes, opts.Nodes, opts.IncludeHiddenNodes)
 	if bounds.IsEmpty() {
 		return nil
 	}
@@ -1128,9 +1435,19 @@ func (s *Store) fitViewLocked(opts FitViewOptions) error {
 		maxZoom = opts.MaxZoom
 	}
 
-	v := GetViewportForBounds(bounds, float64(s.width), float64(s.height), minZoom, maxZoom, opts.Padding)
-	s.setViewportLocked(v)
+	v := GetViewportForBounds(bounds, float64(s.width), float64(s.height), minZoom, maxZoom, s.fitPadding(opts.Padding))
+	s.startAnimationLocked(v, time.Duration(opts.Duration)*time.Millisecond, opts.Ease)
 	return nil
+}
+
+// fitPadding returns the padding to use for a fit.
+//
+// The zero value means the default margin (REQ-VIEW-022).
+func (s *Store) fitPadding(padding Padding) Padding {
+	if padding == (Padding{}) {
+		return DefaultFitPadding
+	}
+	return padding
 }
 
 // FitBounds frames a rectangle of flow space in the canvas.
@@ -1151,8 +1468,8 @@ func (s *Store) fitBoundsLocked(bounds Rect, opts FitBoundsOptions) error {
 	}
 
 	v := GetViewportForBounds(bounds, float64(s.width), float64(s.height),
-		s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom, opts.Padding)
-	s.setViewportLocked(v)
+		s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom, s.fitPadding(opts.Padding))
+	s.startAnimationLocked(v, time.Duration(opts.Duration)*time.Millisecond, opts.Ease)
 	return nil
 }
 
@@ -1179,7 +1496,7 @@ func (s *Store) setCenterLocked(x, y float64, opts SetCenterOptions) error {
 	}
 	v.X = float64(s.width)/2 - x*v.Zoom
 	v.Y = float64(s.height)/2 - y*v.Zoom
-	s.setViewportLocked(v)
+	s.startAnimationLocked(v, time.Duration(opts.Duration)*time.Millisecond, opts.Ease)
 	return nil
 }
 
@@ -1214,16 +1531,84 @@ func (s *Store) nodesForFit(ids []string, includeHidden bool) []Node {
 	return nodes
 }
 
-// boundsOf returns the bounds of the given nodes.
-func (s *Store) boundsOf(nodes []Node, includeHidden bool) Rect {
+// boundsOf returns the bounds of the given nodes and the edges between them.
+//
+// The bounds are the union of the nodes' boxes and the edges' *endpoints*,
+// not their curves: an edge that bulges outside the bounds does not widen
+// them, but an edge that ends outside every node box does (REQ-VIEW-021).
+//
+// An edge whose endpoints are hidden, and a dangling edge, are excluded.
+//
+// When ids is not nil, only the edges between the named nodes count
+// (REQ-VIEW-023).
+//
+// The caller holds the lock.
+func (s *Store) boundsOf(nodes []Node, ids []string, includeHidden bool) Rect {
 	visible := make([]Node, 0, len(nodes))
+	visibleIDs := make(map[string]bool, len(nodes))
 	for _, n := range nodes {
 		if n.Hidden && !includeHidden {
 			continue
 		}
 		visible = append(visible, n)
+		visibleIDs[n.ID] = true
 	}
-	return GetNodesBounds(visible)
+
+	bounds := GetNodesBounds(visible)
+
+	for _, edgeID := range s.edgeOrder {
+		edge, ok := s.edges[edgeID]
+		if !ok || edge.Hidden {
+			continue
+		}
+		// The edge's endpoints must both be visible, and must exist.
+		source, ok := s.nodes[edge.Source]
+		if !ok {
+			continue
+		}
+		target, ok := s.nodes[edge.Target]
+		if !ok {
+			continue
+		}
+		if (source.Hidden && !includeHidden) || (target.Hidden && !includeHidden) {
+			continue
+		}
+		// When a subset is being fitted, only the edges between the
+		// subset's nodes count (REQ-VIEW-023).
+		if ids != nil && !(visibleIDs[edge.Source] && visibleIDs[edge.Target]) {
+			continue
+		}
+
+		for _, point := range s.edgeEndpointsLocked(*edge) {
+			bounds = bounds.Union(Rect{
+				X:      point.X,
+				Y:      point.Y,
+				Width:  1,
+				Height: 1,
+			})
+		}
+	}
+
+	return bounds
+}
+
+// edgeEndpointsLocked returns the flow-space endpoints of an edge.
+//
+// The caller holds the lock.
+func (s *Store) edgeEndpointsLocked(edge Edge) []Point {
+	source, ok := s.nodes[edge.Source]
+	if !ok {
+		return nil
+	}
+	target, ok := s.nodes[edge.Target]
+	if !ok {
+		return nil
+	}
+
+	return []Point{
+		s.handlePointLocked(*source, edge.SourceHandleID, HandleSource),
+		s.handlePointLocked(*target, edge.TargetHandleID, HandleTarget),
+	}
 }
 
 // NodeBounds returns the bounds of every node.
@@ -1297,13 +1682,13 @@ func (s *Store) Snapshot() Snapshot {
 	nodes := make([]Node, 0, len(s.nodeOrder))
 	for _, id := range s.nodeOrder {
 		if n, ok := s.nodes[id]; ok {
-			nodes = append(nodes, *n)
+			nodes = append(nodes, n.clone())
 		}
 	}
 	edges := make([]Edge, 0, len(s.edgeOrder))
 	for _, id := range s.edgeOrder {
 		if e, ok := s.edges[id]; ok {
-			edges = append(edges, *e)
+			edges = append(edges, e.clone())
 		}
 	}
 
@@ -1341,13 +1726,16 @@ func (s *Store) finish() {
 func (s *Store) publish() {
 	s.mu.Lock()
 
-	if s.batchDepth > 0 || s.pending.Empty() {
+	// A viewport-only change is still a change: the change set carries the
+	// viewport, so a host that watches it must be told (REQ-STORE-030).
+	if s.batchDepth > 0 || (s.pending.Empty() && !s.pendingViewport) {
 		s.mu.Unlock()
 		return
 	}
 
 	changes := s.pending
 	s.pending = ChangeSet{}
+	s.pendingViewport = false
 	s.selection = s.selection.copy()
 	changes.Selection = s.selection.copy()
 	changes.Viewport = s.viewport
@@ -1372,10 +1760,10 @@ func (s *Store) reportDangling(edgeID string) {
 	if !ok {
 		return
 	}
-	if _, ok := s.Node(e.Source); ok {
-		if _, ok := s.Node(e.Target); ok {
-			return
-		}
+
+	message, dangling := s.danglingReasonLocked(e)
+	if !dangling {
+		return
 	}
 
 	s.mu.RLock()
@@ -1388,7 +1776,6 @@ func (s *Store) reportDangling(edgeID string) {
 	}
 	s.mu.RUnlock()
 
-	message := fmt.Sprintf("edge %s refers to a node that does not exist", edgeID)
 	for _, listener := range listeners {
 		if listener != nil {
 			listener(edgeID, message)
@@ -1397,6 +1784,40 @@ func (s *Store) reportDangling(edgeID string) {
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
+
+// danglingReasonLocked says why an edge is dangling, if it is.
+//
+// An edge is dangling when one of its endpoints does not exist, or when it
+// names a handle its endpoint does not have (REQ-MODEL-030).
+//
+// The caller holds the lock.
+func (s *Store) danglingReasonLocked(e Edge) (string, bool) {
+	source, ok := s.nodes[e.Source]
+	if !ok {
+		return fmt.Sprintf("edge %s refers to a node that does not exist", e.ID), true
+	}
+
+	target, ok := s.nodes[e.Target]
+	if !ok {
+		return fmt.Sprintf("edge %s refers to a node that does not exist", e.ID), true
+	}
+
+	if e.SourceHandleID != nil {
+		if _, ok := source.FindHandle(*e.SourceHandleID, HandleSource); !ok {
+			return fmt.Sprintf("edge %s names a handle that %s does not have",
+				e.ID, e.Source), true
+		}
+	}
+
+	if e.TargetHandleID != nil {
+		if _, ok := target.FindHandle(*e.TargetHandleID, HandleTarget); !ok {
+			return fmt.Sprintf("edge %s names a handle that %s does not have",
+				e.ID, e.Target), true
+		}
+	}
+
+	return "", false
+}
 
 func (s Selection) copy() Selection {
 	return Selection{
@@ -1500,12 +1921,12 @@ func (s *Store) queueSelectionChangeLocked() {
 	edges := make([]Edge, 0, len(s.selection.Edges))
 	for _, id := range s.selection.Nodes {
 		if n, ok := s.nodes[id]; ok {
-			nodes = append(nodes, *n)
+			nodes = append(nodes, n.clone())
 		}
 	}
 	for _, id := range s.selection.Edges {
 		if e, ok := s.edges[id]; ok {
-			edges = append(edges, *e)
+			edges = append(edges, e.clone())
 		}
 	}
 
@@ -1516,13 +1937,21 @@ func (s *Store) queueSelectionChangeLocked() {
 
 // setViewportLocked replaces the viewport without publishing it. The caller
 // must hold the lock.
+//
+// A viewport change that the animation did not make cancels the animation:
+// an animation that fights the user is worse than no animation
+// (REQ-VIEW-062).
 func (s *Store) setViewportLocked(v Viewport) {
 	v.Zoom = clampFloat(v.Zoom, s.opts.Viewport.MinZoom, s.opts.Viewport.MaxZoom)
 	if v == s.viewport {
 		return
 	}
+	if !s.animationDriving {
+		s.cancelAnimationLocked()
+	}
 	s.viewport = v
 	s.revision++
+	s.pendingViewport = true
 	s.queueMoveEventLocked(v)
 }
 

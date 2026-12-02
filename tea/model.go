@@ -112,6 +112,10 @@ type Model struct {
 	// ticks the engine's auto-pan while it is.
 	panning bool
 
+	// animatingViewport records that a viewport animation tick is pending,
+	// so that the adapter does not schedule one tick per message.
+	animatingViewport bool
+
 	// The last frame drawn, and the state it was drawn from. The frame is
 	// what a pointer event is resolved against, to find the chrome.
 	lastFrame *render.Frame
@@ -272,6 +276,12 @@ func (m *Model) Handle(msg tea.Msg) (bool, tea.Cmd) {
 		return handled, tea.Batch(cmd, m.animationTick())
 	}
 
+	// A viewport animation needs a tick to advance it (REQ-VIEW-060).
+	if !m.animatingViewport && m.hasViewportAnimation() {
+		m.animatingViewport = true
+		return handled, tea.Batch(cmd, m.viewportAnimationTick())
+	}
+
 	// A gesture near the edge of the canvas needs the engine's auto-pan to
 	// be advanced (REQ-INPUT-140).
 	if m.panning && !m.hasPendingTick() {
@@ -329,6 +339,14 @@ func (m *Model) handle(msg tea.Msg) (bool, tea.Cmd) {
 		if !m.enabled {
 			return false, nil
 		}
+		// The chrome is resolved before the event reaches the engine: a
+		// wheel over a panel must not zoom the graph behind it
+		// (REQ-VIEW-040, REQ-INPUT-120).
+		if id, ok := m.chromeHit(tea.Mouse(msg)); ok {
+			if m.handleChrome(id, wheelEvent(tea.Mouse(msg))) {
+				return true, nil
+			}
+		}
 		m.store.HandlePointer(wheelEvent(tea.Mouse(msg)))
 		return true, nil
 
@@ -345,6 +363,13 @@ func (m *Model) handle(msg tea.Msg) (bool, tea.Cmd) {
 			return true, m.autoPanTick()
 		}
 		return true, nil
+
+	case viewportAnimationMsg:
+		if m.store.AdvanceAnimation(viewportAnimationInterval) {
+			return true, m.viewportAnimationTick()
+		}
+		m.animatingViewport = false
+		return true, nil
 	}
 
 	return false, nil
@@ -356,6 +381,9 @@ type frameMsg struct{}
 // autoPanMsg asks the engine to advance its auto-pan.
 type autoPanMsg struct{}
 
+// viewportAnimationMsg asks the engine to advance its viewport animation.
+type viewportAnimationMsg struct{}
+
 // animationTick schedules the next frame of an animation.
 func (m *Model) animationTick() tea.Cmd {
 	return tea.Tick(animationInterval, func(time.Time) tea.Msg {
@@ -365,6 +393,25 @@ func (m *Model) animationTick() tea.Cmd {
 
 // animationInterval is how often an animated edge is redrawn.
 const animationInterval = 100 * time.Millisecond
+
+// viewportAnimationInterval is how often a viewport animation is advanced.
+//
+// It is short enough that the animation looks smooth, and long enough that
+// the terminal is not flooded with redraws.
+const viewportAnimationInterval = 16 * time.Millisecond
+
+// viewportAnimationTick schedules the next viewport animation step.
+func (m *Model) viewportAnimationTick() tea.Cmd {
+	return tea.Tick(viewportAnimationInterval, func(time.Time) tea.Msg {
+		return viewportAnimationMsg{}
+	})
+}
+
+// hasViewportAnimation reports whether the engine is animating the viewport.
+func (m *Model) hasViewportAnimation() bool {
+	_, ok := m.store.Animation()
+	return ok
+}
 
 // autoPanInterval is how often the auto-pan advances.
 const autoPanInterval = 50 * time.Millisecond

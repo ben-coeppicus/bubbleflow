@@ -1,6 +1,6 @@
 # 01 — Vision and scope
 
-**Status:** Draft v0.1
+**Status:** Agreed v1.0
 
 ## 1. Problem statement
 

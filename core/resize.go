@@ -50,10 +50,11 @@ func (s *Store) resizeMoveLocked(ev PointerEvent, d *deferred) {
 	deltaX := flow.X - s.state.resizeAnchor.X
 	deltaY := flow.Y - s.state.resizeAnchor.Y
 
-	// Alt halves the step, for a fine resize.
+	// Alt halves the step, for a fine resize: the pointer has to travel
+	// twice as far for a cell to change (REQ-INPUT-101).
 	if ev.Mods.Has(ModAlt) {
-		deltaX = math.Floor(deltaX*2) / 2
-		deltaY = math.Floor(deltaY*2) / 2
+		deltaX /= 2
+		deltaY /= 2
 	}
 
 	width := s.state.resizeStart.Width

@@ -313,6 +313,8 @@ and hygiene.
 | **Level** | Must |
 | **Statement** | The library shall follow semantic versioning. Breaking changes to the `core` and `render` packages shall require a major version. |
 | **Rationale** | Hosts depend on the API. |
+| **Acceptance** | CI compares the exported API with the committed baseline in `internal/apidiff/api.txt` and fails when it has changed without the baseline being updated. |
+| **Notes** | The policy is written out in [`../../design/api-stability.md`](../../design/api-stability.md). The gate is `go run ./internal/apidiff/cmd/apidiff --check`. |
 
 ### REQ-QUAL-061 — Deprecation policy
 
@@ -321,6 +323,7 @@ and hygiene.
 | **Level** | Should |
 | **Statement** | A deprecated identifier shall be marked `// Deprecated:` in its doc comment and kept for at least one minor release. |
 | **Rationale** | Gives hosts time to migrate. |
+| **Acceptance** | The policy is written out in [`../../design/api-stability.md`](../../design/api-stability.md), and every deprecated identifier in the library carries the marker. |
 
 ---
 

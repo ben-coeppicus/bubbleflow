@@ -27,6 +27,18 @@ func (p Position) String() string {
 	return "unknown"
 }
 
+// Valid reports whether the position is one of the four sides.
+//
+// A position outside them is invalid, and is rejected at construction time
+// rather than defaulted silently (REQ-MODEL-003).
+func (p Position) Valid() bool {
+	switch p {
+	case PositionTop, PositionRight, PositionBottom, PositionLeft:
+		return true
+	}
+	return false
+}
+
 // Opposite returns the side across the node.
 func (p Position) Opposite() Position {
 	switch p {

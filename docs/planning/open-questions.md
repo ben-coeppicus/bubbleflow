@@ -1,6 +1,6 @@
 # 09 — Open questions
 
-**Status:** Draft v0.2
+**Status:** Agreed v1.0
 
 Decisions taken so far are listed in [§0](#0-decisions-taken) and, where
 architecturally significant, recorded as ADRs in [`../decisions/`](../decisions/).
