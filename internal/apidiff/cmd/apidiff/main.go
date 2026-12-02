@@ -236,7 +236,8 @@ func extractBaseline(root, sha string) (string, func(), error) {
 	}
 	if err := archive.Wait(); err != nil {
 		cleanup()
-		return "", nil, fmt.Errorf("reading %s from git: %w", sha, err)
+		return "", nil, fmt.Errorf("reading %s from git: %w\n"+
+			"the baseline commit must be in the history: fetch it, or accept a new baseline with --accept", sha, err)
 	}
 
 	return dir, cleanup, nil
