@@ -1,11 +1,14 @@
 package render
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/engine"
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"strings"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// overlays_test.go — the overlays: the selection rectangle and the connection preview.
 
 func TestTheSelectionRectangleIsDrawn(t *testing.T) {
 	store, err := engine.NewStore(engine.DefaultOptions())

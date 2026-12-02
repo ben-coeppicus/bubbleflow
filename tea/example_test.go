@@ -2,11 +2,14 @@ package tea_test
 
 import (
 	"fmt"
+
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
+
+// example_test.go — the examples.
 
 // This example builds the model an interactive editor needs.
 //

@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// keyboard_test.go — the key bindings.
 
 // TestTheFocusSkipsUnfocusableElements checks REQ-KEYS-004.
 func TestTheFocusSkipsUnfocusableElements(t *testing.T) {
@@ -356,5 +359,16 @@ func TestTheChromeFocusIsSet(t *testing.T) {
 	store.SetChromeFocus("nope")
 	if store.ChromeFocus() != ControlZoomIn.ID() {
 		t.Errorf("the chrome focus is %q, want it unchanged", store.ChromeFocus())
+	}
+}
+
+func TestDeletingRemovesTheSelection(t *testing.T) {
+	store := testStore(t)
+
+	store.SetSelection([]string{"a"}, nil)
+	store.HandleKey(model.KeyEvent{Key: "delete"})
+
+	if _, ok := store.Node("a"); ok {
+		t.Error("node a should have been deleted")
 	}
 }

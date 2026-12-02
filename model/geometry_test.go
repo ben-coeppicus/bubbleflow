@@ -5,6 +5,8 @@ import (
 	"testing"
 )
 
+// geometry_test.go — the points, the rectangles, the extents and the viewport transform.
+
 func TestViewportProjectUnprojectAreInverses(t *testing.T) {
 	v := Viewport{X: 13, Y: -7, Zoom: 2.5}
 

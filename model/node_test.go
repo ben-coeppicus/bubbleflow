@@ -4,6 +4,8 @@ import (
 	"testing"
 )
 
+// node_test.go — the nodes, the edges, the handles and their sizes.
+
 func TestNodeBoundsHonoursOrigin(t *testing.T) {
 	n := Node{Position: Point{X: 100, Y: 100}, Width: 20, Height: 10}
 

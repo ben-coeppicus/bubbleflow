@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// options_test.go — the options, and how they merge with the defaults.
 
 // TestAPartiallySpecifiedOptionsKeepsTheDefaults checks that mentioning one
 // option group does not cost you the defaults of the others.
@@ -167,5 +170,69 @@ func TestAPartiallySpecifiedOptionsIsAccepted(t *testing.T) {
 	}
 	if got := store.Options().Viewport.MaxZoom; got != 5 {
 		t.Errorf("MaxZoom = %v, want the default 5", got)
+	}
+}
+
+func TestDefaultOptions(t *testing.T) {
+	o := DefaultOptions()
+
+	if o.Viewport.MinZoom != 0.2 || o.Viewport.MaxZoom != 5 {
+		t.Errorf("zoom limits = %v..%v", o.Viewport.MinZoom, o.Viewport.MaxZoom)
+	}
+	if o.Viewport.ZoomStep != 1.2 || o.Viewport.WheelZoomStep != 1.1 {
+		t.Errorf("zoom steps = %v %v", o.Viewport.ZoomStep, o.Viewport.WheelZoomStep)
+	}
+	if o.Interaction.ConnectionRadius != 1 {
+		t.Errorf("connection radius = %v", o.Interaction.ConnectionRadius)
+	}
+	if o.Interaction.AutoPanMargin != 2 || o.Interaction.AutoPanSpeed != 20 {
+		t.Errorf("auto-pan = %v %v", o.Interaction.AutoPanMargin, o.Interaction.AutoPanSpeed)
+	}
+	if o.Nodes.DefaultWidth != 20 || o.Nodes.DefaultHeight != 3 {
+		t.Errorf("default node = %vx%v", o.Nodes.DefaultWidth, o.Nodes.DefaultHeight)
+	}
+}
+
+func TestNewStoreRejectsBadOptions(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Viewport.MinZoom = 3
+	opts.Viewport.MaxZoom = 1
+	if _, err := NewStore(opts); err == nil {
+		t.Error("an inverted zoom range should be rejected")
+	}
+
+	opts = DefaultOptions()
+	opts.Viewport.ZoomStep = 1
+	if _, err := NewStore(opts); err == nil {
+		t.Error("a zoom step of 1 should be rejected")
+	}
+}
+
+// TestTheKeyMapHasNoDuplicateBindings checks REQ-KEYS-003: the key map is
+// checked when the store is created.
+func TestTheKeyMapHasNoDuplicateBindings(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Interaction.KeyMap.Delete = []string{"delete", "delete"}
+
+	if _, err := NewStore(opts); err == nil {
+		t.Error("a key map with a duplicate binding was accepted")
+	}
+}
+
+// TestTwoActionsCannotShareAKey checks the key map's consistency.
+func TestTwoActionsCannotShareAKey(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Interaction.KeyMap.Connect = []string{"x"}
+	opts.Interaction.KeyMap.Reconnect = []string{"x"}
+
+	if _, err := NewStore(opts); err == nil {
+		t.Error("two actions bound to the same key should be rejected")
+	}
+}
+
+// TestTheDefaultKeyMapHasNoConflicts checks the shipped key map.
+func TestTheDefaultKeyMapHasNoConflicts(t *testing.T) {
+	if _, err := NewStore(DefaultOptions()); err != nil {
+		t.Errorf("the default key map has a conflict: %v", err)
 	}
 }

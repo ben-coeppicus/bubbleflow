@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// resize_test.go — resizing nodes.
 
 func TestTheResizeChangesTheSize(t *testing.T) {
 	store := eventStore(t)

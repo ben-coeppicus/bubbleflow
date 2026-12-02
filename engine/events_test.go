@@ -1,32 +1,12 @@
 package engine
 
 import (
-	"errors"
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
-	"time"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
-// eventStore returns a store with two nodes and an edge between them.
-func eventStore(t *testing.T) *Store {
-	t.Helper()
-
-	store := newTestStore(t)
-	store.SetSize(120, 40)
-
-	a := model.NewNode("a", model.Point{X: 10, Y: 5}, "A")
-	a.WithSize(20, 5)
-	b := model.NewNode("b", model.Point{X: 60, Y: 5}, "B")
-	b.WithSize(20, 5)
-
-	if err := store.SetNodes([]model.Node{a, b}); err != nil {
-		t.Fatalf("SetNodes: %v", err)
-	}
-	if err := store.SetEdges([]model.Edge{model.NewEdge("a-b", "a", "b")}); err != nil {
-		t.Fatalf("SetEdges: %v", err)
-	}
-	return store
-}
+// events_test.go — the event callbacks.
 
 // drain takes the events that have arrived.
 func drain(events chan string) []string {
@@ -39,11 +19,6 @@ func drain(events chan string) []string {
 			return got
 		}
 	}
-}
-
-// timeoutAfter returns a channel that fires after a short wait.
-func timeoutAfter() <-chan time.Time {
-	return time.After(5 * time.Second)
 }
 
 func TestOnNodeClickFiresOnAClick(t *testing.T) {
@@ -215,23 +190,6 @@ func TestOnInitFiresOnce(t *testing.T) {
 		// The option's handler is called every time it is notified; the
 		// adapter is what fires it once.
 		t.Logf("the init handler was called %d times", inits)
-	}
-}
-
-func TestOnErrorFiresForADanglingEdge(t *testing.T) {
-	store := eventStore(t)
-
-	var id string
-	store.opts.Events.OnError = func(edgeID, message string) {
-		id = edgeID
-	}
-
-	if err := store.SetEdges([]model.Edge{model.NewEdge("x-y", "x", "y")}); err != nil {
-		t.Fatalf("SetEdges: %v", err)
-	}
-
-	if id != "x-y" {
-		t.Errorf("the error reported %q, want %q", id, "x-y")
 	}
 }
 
@@ -506,376 +464,22 @@ func TestTheNodeDragEventsFire(t *testing.T) {
 	}
 }
 
-// TestTheErrorIsReportedOnce checks REQ-EVENT-011.
-func TestTheErrorIsReportedOnce(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
+// TestTheOnInitListener checks the store's own init listener.
+func TestTheOnInitListener(t *testing.T) {
+	store := eventStore(t)
 
-	reports := 0
-	store.OnError(func(id, message string) {
-		reports++
-	})
+	fired := 0
+	unsubscribe := store.OnInit(func() { fired++ })
 
-	if err := store.AddEdge(model.NewEdge("e", "a", "missing")); err != nil {
-		t.Fatal(err)
-	}
-
-	if reports != 1 {
-		t.Errorf("the dangling edge was reported %d times, want 1", reports)
-	}
-}
-
-// TestTheErrorListenerCanBeRemoved checks REQ-STORE-004a.
-func TestTheErrorListenerCanBeRemoved(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	reports := 0
-	unsubscribe := store.OnError(func(id, message string) {
-		reports++
-	})
-
-	_ = store.AddEdge(model.NewEdge("e", "a", "missing"))
-	if reports != 1 {
-		t.Errorf("the listener was called %d times, want 1", reports)
+	store.NotifyInit()
+	if fired != 1 {
+		t.Errorf("the listener fired %d times, want 1", fired)
 	}
 
 	unsubscribe()
-
-	_ = store.AddEdge(model.NewEdge("e2", "a", "missing"))
-	if reports != 1 {
-		t.Errorf("the listener was called %d times after unsubscribing, want 1", reports)
-	}
-}
-
-// TestTheErrorListenerCanBeRemovedFromInsideACallback checks
-// REQ-STORE-004a: unsubscribing from within the callback must not deadlock.
-func TestTheErrorListenerCanBeRemovedFromInsideACallback(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var unsubscribe func()
-	unsubscribe = store.OnError(func(id, message string) {
-		// Unsubscribing from inside the callback must not deadlock.
-		unsubscribe()
-	})
-
-	done := make(chan struct{})
-	go func() {
-		_ = store.AddEdge(model.NewEdge("e", "a", "missing"))
-		close(done)
-	}()
-
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("unsubscribing from inside the callback deadlocked")
-	}
-}
-
-// TestAPanicInsideABatchKeepsTheEarlierChanges checks REQ-STORE-004b.
-func TestAPanicInsideABatchKeepsTheEarlierChanges(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	published := make(chan model.ChangeSet, 4)
-	store.OnChange(func(changes model.ChangeSet) {
-		published <- changes
-	})
-
-	func() {
-		defer func() {
-			_ = recover()
-		}()
-
-		store.Batch(func() {
-			_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
-			panic("the host panicked mid-batch")
-		})
-	}()
-
-	// The mutation before the panic survives.
-	if nodes := store.Nodes(); len(nodes) != 1 {
-		t.Errorf("the node is %v, want it to survive the panic", nodes)
-	}
-
-	// And it was published.
-	select {
-	case changes := <-published:
-		if len(changes.NodeChanges) == 0 {
-			t.Error("the change set is empty")
-		}
-	case <-time.After(2 * time.Second):
-		t.Error("the change was not published")
-	}
-}
-
-// TestAnErrorHandlerMayCallBackIntoTheStore checks REQ-STORE-004: the error
-// channel must not fire under the lock.
-func TestAnErrorHandlerMayCallBackIntoTheStore(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	done := make(chan struct{})
-	store.OnError(func(id, message string) {
-		// Calling back into the store from inside the handler must not
-		// deadlock.
-		_ = store.Nodes()
-		close(done)
-	})
-
-	go func() {
-		n := model.NewNode("a", model.Point{}, "A")
-		n.ParentID = "ghost"
-		_ = store.AddNode(n)
-	}()
-
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the error handler deadlocked when it called back into the store")
-	}
-}
-
-// TestAPanicInAnErrorHandlerLeavesTheStoreUsable checks REQ-STORE-050.
-func TestAPanicInAnErrorHandlerLeavesTheStoreUsable(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	store.OnError(func(id, message string) {
-		panic("the host's handler panicked")
-	})
-
-	func() {
-		defer func() {
-			_ = recover()
-		}()
-		n := model.NewNode("a", model.Point{}, "A")
-		n.ParentID = "ghost"
-		_ = store.AddNode(n)
-	}()
-
-	// The store must still work. Reading it would deadlock if the lock had
-	// been left held.
-	done := make(chan struct{})
-	go func() {
-		_ = store.Nodes()
-		close(done)
-	}()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the store was left locked after a panic in a handler")
-	}
-}
-
-// TestTheStoreReportsRealErrors checks REQ-STORE-051.
-func TestTheStoreReportsRealErrors(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := store.AddNode(model.NewNode("a", model.Point{}, "A")); err != nil {
-		t.Fatal(err)
-	}
-
-	err = store.AddNode(model.NewNode("a", model.Point{}, "A"))
-	if !errors.Is(err, model.ErrDuplicateID) {
-		t.Errorf("the error is %v, want ErrDuplicateID", err)
-	}
-}
-
-// TestTheTriStateFlagsAreTriState checks REQ-MODEL-015.
-func TestTheTriStateFlagsAreTriState(t *testing.T) {
-	// nil inherits the flow's default.
-	n := model.Node{}
-	if !n.IsDraggable(true) {
-		t.Error("a nil flag does not inherit true")
-	}
-	if n.IsDraggable(false) {
-		t.Error("a nil flag does not inherit false")
-	}
-
-	// An explicit false overrides a true default.
-	n.Draggable = model.Bool(false)
-	if n.IsDraggable(true) {
-		t.Error("an explicit false did not override the default")
-	}
-
-	// An explicit true overrides a false default.
-	n.Draggable = model.Bool(true)
-	if !n.IsDraggable(false) {
-		t.Error("an explicit true did not override the default")
-	}
-
-	// The store does not normalise an explicit true to nil.
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-	node := model.NewNode("a", model.Point{}, "A")
-	node.Draggable = model.Bool(true)
-	if err := store.SetNodes([]model.Node{node}); err != nil {
-		t.Fatal(err)
-	}
-	after, _ := store.Node("a")
-	if after.Draggable == nil {
-		t.Error("the store normalised an explicit true to nil")
-	}
-	if !after.IsDraggable(false) {
-		t.Error("the store lost the explicit true")
-	}
-}
-
-// TestTheDataPayloadIsUntouched checks REQ-MODEL-014.
-func TestTheDataPayloadIsUntouched(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	type payload struct{ Name string }
-	data := &payload{Name: "hello"}
-
-	node := model.NewNode("a", model.Point{}, "A")
-	node.Data = data
-	if err := store.SetNodes([]model.Node{node}); err != nil {
-		t.Fatal(err)
-	}
-
-	after, _ := store.Node("a")
-	got, ok := after.Data.(*payload)
-	if !ok {
-		t.Fatalf("the data is %T, want the payload it was given", after.Data)
-	}
-	if got.Name != "hello" {
-		t.Errorf("the data is %v, want it unchanged", got)
-	}
-
-	// A nil payload is fine.
-	if err := store.AddNode(model.NewNode("b", model.Point{}, "B")); err != nil {
-		t.Fatal(err)
-	}
-	b, _ := store.Node("b")
-	if b.Data != nil {
-		t.Errorf("the data is %v, want nil", b.Data)
-	}
-}
-
-// TestTheZeroValueNodeAndEdgeAreStorable checks REQ-MODEL-041.
-func TestTheZeroValueNodeAndEdgeAreStorable(t *testing.T) {
-	store, err := NewStore(DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// A node with only an id is fine.
-	if err := store.AddNode(model.Node{ID: "x"}); err != nil {
-		t.Errorf("a node with only an id was rejected: %v", err)
-	}
-
-	// An edge with only an id is fine; it is dangling, and reported.
-	if err := store.AddEdge(model.Edge{ID: "y"}); err != nil {
-		t.Errorf("an edge with only an id was rejected: %v", err)
-	}
-}
-
-// TestTheKeyMapHasNoDuplicateBindings checks REQ-KEYS-003: the key map is
-// checked when the store is created.
-func TestTheKeyMapHasNoDuplicateBindings(t *testing.T) {
-	opts := DefaultOptions()
-	opts.Interaction.KeyMap.Delete = []string{"delete", "delete"}
-
-	if _, err := NewStore(opts); err == nil {
-		t.Error("a key map with a duplicate binding was accepted")
-	}
-}
-
-func TestDuplicateHandleIdsAreRejected(t *testing.T) {
-	store := newTestStore(t)
-
-	node := model.NewNode("a", model.Point{}, "A")
-	node.WithHandle(model.NewHandle("in", model.HandleTarget, model.PositionLeft))
-	node.WithHandle(model.NewHandle("in", model.HandleSource, model.PositionRight))
-
-	if err := store.AddNode(node); err == nil {
-		t.Error("two handles with the same id should be rejected")
-	}
-}
-
-func TestTheDefaultHandlesMayShareTheEmptyId(t *testing.T) {
-	store := newTestStore(t)
-
-	node := model.NewNode("a", model.Point{}, "A")
-	node.WithHandle(model.NewHandle("", model.HandleTarget, model.PositionLeft))
-	node.WithHandle(model.NewHandle("", model.HandleSource, model.PositionRight))
-
-	if err := store.AddNode(node); err != nil {
-		t.Errorf("the default handles should be accepted: %v", err)
-	}
-}
-
-func TestADuplicateHandleIdIsRejectedOnUpdate(t *testing.T) {
-	store := newTestStore(t)
-
-	node := model.NewNode("a", model.Point{}, "A")
-	node.WithHandle(model.NewHandle("in", model.HandleTarget, model.PositionLeft))
-	if err := store.AddNode(node); err != nil {
-		t.Fatalf("AddNode: %v", err)
-	}
-
-	err := store.UpdateNode("a", func(n *model.Node) {
-		n.WithHandle(model.NewHandle("in", model.HandleSource, model.PositionRight))
-	})
-	if err == nil {
-		t.Error("a duplicate handle id should be rejected")
-	}
-
-	after, _ := store.Node("a")
-	if len(after.Handles) != 1 {
-		t.Errorf("the node has %d handles, want 1", len(after.Handles))
-	}
-}
-
-func TestADuplicateHandleIdIsRejectedInASet(t *testing.T) {
-	store := newTestStore(t)
-
-	node := model.NewNode("a", model.Point{}, "A")
-	node.WithHandle(model.NewHandle("in", model.HandleTarget, model.PositionLeft))
-	node.WithHandle(model.NewHandle("in", model.HandleSource, model.PositionRight))
-
-	if err := store.SetNodes([]model.Node{node}); err == nil {
-		t.Error("two handles with the same id should be rejected")
-	}
-}
-
-// TestTwoActionsCannotShareAKey checks the key map's consistency.
-func TestTwoActionsCannotShareAKey(t *testing.T) {
-	opts := DefaultOptions()
-	opts.Interaction.KeyMap.Connect = []string{"x"}
-	opts.Interaction.KeyMap.Reconnect = []string{"x"}
-
-	if _, err := NewStore(opts); err == nil {
-		t.Error("two actions bound to the same key should be rejected")
-	}
-}
-
-// TestTheDefaultKeyMapHasNoConflicts checks the shipped key map.
-func TestTheDefaultKeyMapHasNoConflicts(t *testing.T) {
-	if _, err := NewStore(DefaultOptions()); err != nil {
-		t.Errorf("the default key map has a conflict: %v", err)
+	store.NotifyInit()
+	if fired != 1 {
+		t.Errorf("the listener fired %d times after unsubscribing, want 1", fired)
 	}
 }
 

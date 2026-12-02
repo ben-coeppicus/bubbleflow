@@ -1,12 +1,15 @@
 package render
 
 import (
+	"strings"
+	"testing"
+
 	lipgloss "charm.land/lipgloss/v2"
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
-	"strings"
-	"testing"
 )
+
+// nodes_test.go — the nodes: the text, the style and the groups.
 
 // lipglossStyle returns the style a node carries in the tests.
 func lipglossStyle() lipgloss.Style {

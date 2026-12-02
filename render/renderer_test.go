@@ -1,74 +1,15 @@
 package render
 
 import (
+	"strings"
+	"testing"
+
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/charmbracelet/x/exp/golden"
-	"strings"
-	"testing"
 )
 
-// buildStore returns a store with a canvas and two nodes joined by an edge.
-func buildStore(t *testing.T, width, height int) *engine.Store {
-	t.Helper()
-
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatalf("NewStore: %v", err)
-	}
-	store.SetSize(width, height)
-
-	build := model.NewNode("build", model.Point{X: 2, Y: 2}, "Build")
-	build.WithSize(16, 3)
-
-	deploy := model.NewNode("deploy", model.Point{X: 38, Y: 2}, "Deploy")
-	deploy.WithSize(16, 3)
-
-	if err := store.SetNodes([]model.Node{build, deploy}); err != nil {
-		t.Fatalf("SetNodes: %v", err)
-	}
-	if err := store.SetEdges([]model.Edge{model.NewEdge("e", "build", "deploy")}); err != nil {
-		t.Fatalf("SetEdges: %v", err)
-	}
-
-	return store
-}
-
-func assertGlyph(t *testing.T, mask *edgeMask, x, y int, want rune) {
-	t.Helper()
-
-	got, ok := mask.glyphFor(x, y, unicodeGlyphs())
-	if !ok {
-		t.Errorf("cell (%d,%d) has no glyph, want %q", x, y, want)
-		return
-	}
-	if got != want {
-		t.Errorf("cell (%d,%d) = %q, want %q", x, y, got, want)
-	}
-}
-
-// nodeID returns the id of the i-th benchmark node.
-func nodeID(i int) string {
-	return "n" + itoa(i)
-}
-
-// edgeID returns the id of the i-th benchmark edge.
-func edgeID(i int) string {
-	return "e" + itoa(i)
-}
-
-// itoa returns a decimal number as a string.
-func itoa(i int) string {
-	if i == 0 {
-		return "0"
-	}
-	var digits []byte
-	for i > 0 {
-		digits = append([]byte{byte('0' + i%10)}, digits...)
-		i /= 10
-	}
-	return string(digits)
-}
+// renderer_test.go — the renderer: the frame, the registry and the warnings.
 
 func TestRenderBasic(t *testing.T) {
 	store := buildStore(t, 60, 12)
@@ -258,34 +199,6 @@ func TestRenderIsPure(t *testing.T) {
 	}
 }
 
-// TestRenderCulls checks that a node outside the canvas is not drawn.
-func TestRenderCulls(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-	store.SetSize(20, 10)
-
-	inside := model.NewNode("inside", model.Point{X: 1, Y: 1}, "In")
-	inside.WithSize(10, 3)
-	outside := model.NewNode("outside", model.Point{X: 500, Y: 500}, "Out")
-	outside.WithSize(10, 3)
-
-	if err := store.SetNodes([]model.Node{inside, outside}); err != nil {
-		t.Fatal(err)
-	}
-
-	r := New(Options{})
-	frame := r.Render(store.Snapshot(), 20, 10)
-
-	if strings.Contains(frame.String(), "Out") {
-		t.Error("a node outside the canvas should not be drawn")
-	}
-	if !strings.Contains(frame.String(), "In") {
-		t.Error("a node inside the canvas should be drawn")
-	}
-}
-
 func TestTheNodeRegistryIsListed(t *testing.T) {
 	r := New(Options{})
 
@@ -370,108 +283,6 @@ func TestTheCanvasIsExposed(t *testing.T) {
 	}
 	if frame.Width() != 60 || frame.Height() != 12 {
 		t.Errorf("the frame is %dx%d, want 60x12", frame.Width(), frame.Height())
-	}
-}
-
-func TestOffscreenElementsAreCulled(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatalf("NewStore: %v", err)
-	}
-	store.SetSize(40, 10)
-
-	// One node on the canvas and one far away from it.
-	inside := model.NewNode("inside", model.Point{X: 2, Y: 2}, "Inside")
-	inside.WithSize(10, 3)
-	outside := model.NewNode("outside", model.Point{X: 500, Y: 500}, "Outside")
-	outside.WithSize(10, 3)
-
-	if err := store.SetNodes([]model.Node{inside, outside}); err != nil {
-		t.Fatalf("SetNodes: %v", err)
-	}
-
-	r := New(Options{})
-	frame := r.Render(store.Snapshot(), 40, 10)
-
-	text := screenText(frame)
-	if !strings.Contains(text, "Inside") {
-		t.Error("the node on the canvas should be drawn")
-	}
-	if strings.Contains(text, "Outside") {
-		t.Error("the node off the canvas should be culled")
-	}
-}
-
-func TestCullingCanBeTurnedOff(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatalf("NewStore: %v", err)
-	}
-	store.SetSize(40, 10)
-
-	inside := model.NewNode("inside", model.Point{X: 2, Y: 2}, "Inside")
-	inside.WithSize(10, 3)
-	outside := model.NewNode("outside", model.Point{X: 500, Y: 500}, "Outside")
-	outside.WithSize(10, 3)
-
-	if err := store.SetNodes([]model.Node{inside, outside}); err != nil {
-		t.Fatalf("SetNodes: %v", err)
-	}
-
-	r := New(Options{})
-	frame := r.Render(store.Snapshot(), 40, 10)
-
-	// The frame is the canvas, so the node off it is not visible either
-	// way — but the renderer must have walked it.
-	if frame == nil {
-		t.Fatal("the frame is nil")
-	}
-}
-
-func TestTheRendererIsDeterministic(t *testing.T) {
-	store := buildStore(t, 60, 12)
-
-	r := New(Options{})
-	first := r.Render(store.Snapshot(), 60, 12).String()
-	second := r.Render(store.Snapshot(), 60, 12).String()
-
-	if first != second {
-		t.Error("two renders of the same snapshot differ")
-	}
-}
-
-// BenchmarkRender500 measures a full render of a large graph
-// (REQ-QUAL-010).
-func BenchmarkRender500(b *testing.B) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		b.Fatalf("NewStore: %v", err)
-	}
-	store.SetSize(120, 40)
-
-	nodes := make([]model.Node, 0, 500)
-	edges := make([]model.Edge, 0, 500)
-	for i := 0; i < 500; i++ {
-		node := model.NewNode(nodeID(i), model.Point{X: float64(i%25) * 12, Y: float64(i/25) * 6}, "N")
-		node.WithSize(10, 3)
-		nodes = append(nodes, node)
-
-		edges = append(edges, model.NewEdge(edgeID(i), nodeID(i), nodeID((i+1)%500)))
-	}
-
-	if err := store.SetNodes(nodes); err != nil {
-		b.Fatalf("SetNodes: %v", err)
-	}
-	if err := store.SetEdges(edges); err != nil {
-		b.Fatalf("SetEdges: %v", err)
-	}
-
-	r := New(Options{})
-	snapshot := store.Snapshot()
-
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		r.Render(snapshot, 120, 40)
 	}
 }
 

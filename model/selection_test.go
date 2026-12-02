@@ -4,6 +4,8 @@ import (
 	"testing"
 )
 
+// selection_test.go — the selection.
+
 func TestSelection(t *testing.T) {
 	s := Selection{Nodes: []string{"a", "b"}, Edges: []string{"e"}}
 

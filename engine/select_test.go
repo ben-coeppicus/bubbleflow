@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// select_test.go — the selection and the rubber band.
 
 // TestAPlainClickReplacesTheSelection checks REQ-INPUT-020.
 func TestAPlainClickReplacesTheSelection(t *testing.T) {

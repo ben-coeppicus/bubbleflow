@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// snapshot_test.go — the snapshot: what it carries, and what it must not share.
 
 func TestTheSnapshotCarriesTheState(t *testing.T) {
 	store := eventStore(t)

@@ -2,9 +2,12 @@ package engine_test
 
 import (
 	"fmt"
+
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// example_test.go — the examples.
 
 // This example builds a graph, moves a node, and reads the result back.
 func Example() {

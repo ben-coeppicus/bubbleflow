@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// drag_test.go — dragging nodes.
 
 func TestDraggingANodeMovesIt(t *testing.T) {
 	store := testStore(t)

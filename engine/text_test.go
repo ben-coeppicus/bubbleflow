@@ -2,10 +2,13 @@ package engine
 
 import (
 	"bytes"
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"strings"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// text_test.go — the graph as text.
 
 func TestWriteText(t *testing.T) {
 	store, err := NewStore(DefaultOptions())

@@ -4,6 +4,8 @@ import (
 	"testing"
 )
 
+// enums_test.go — the enumerations and their names.
+
 func TestEnumStrings(t *testing.T) {
 	cases := map[string]string{
 		PositionTop.String():    "top",

@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// hit_test.go — hit-testing: nodes, edges, handles and corners.
 
 // TestTheHitTestOrder checks REQ-INPUT-010: the resize corner wins over the
 // handle, which wins over the node, which wins over the edge.

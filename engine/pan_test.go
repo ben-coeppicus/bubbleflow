@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// pan_test.go — panning and zooming the viewport.
 
 func TestDraggingThePanePansTheViewport(t *testing.T) {
 	store := testStore(t)

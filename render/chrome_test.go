@@ -1,23 +1,14 @@
 package render
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/engine"
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"strings"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
-// screenText returns the frame's text, without the escape sequences.
-func screenText(frame *Frame) string {
-	var out strings.Builder
-	for y := 0; y < frame.Height(); y++ {
-		for x := 0; x < frame.Width(); x++ {
-			out.WriteRune(frame.CellAt(x, y))
-		}
-		out.WriteRune('\n')
-	}
-	return out.String()
-}
+// chrome_test.go — the chrome: the panels, the toolbars and the controls.
 
 // TestTheControlsAreReachableAndOpaque checks REQ-CHROME-041: the chrome has
 // an opaque background, so it never occludes the graph.

@@ -1,32 +1,13 @@
 package engine
 
 import (
+	"testing"
+
 	lipgloss "charm.land/lipgloss/v2"
 	"github.com/ben-coeppicus/bubbleflow/model"
-	"testing"
 )
 
-// mustEdge returns an edge from the store, failing the test if it is missing.
-func mustEdge(t *testing.T, store *Store, id string) model.Edge {
-	t.Helper()
-
-	edge, ok := store.Edge(id)
-	if !ok {
-		t.Fatalf("the edge %q is missing", id)
-	}
-	return edge
-}
-
-// mustHandle returns a node's handle of the given type.
-func mustHandle(t *testing.T, node model.Node, kind model.HandleType) model.Handle {
-	t.Helper()
-
-	handle, ok := node.FindHandle("", kind)
-	if !ok {
-		t.Fatalf("the node has no %v handle", kind)
-	}
-	return handle
-}
+// connect_test.go — connecting nodes and reconnecting edges.
 
 // TestTheConnectionStateReportsTheGesture checks REQ-STORE-040 and
 // REQ-INPUT-061.
@@ -434,5 +415,37 @@ func TestKeyboardReconnectMovesAnEdge(t *testing.T) {
 	}
 	if edges[0].Target != "a" {
 		t.Errorf("edge target = %q, want %q", edges[0].Target, "a")
+	}
+}
+
+func TestThePointerReconnectsAnEdge(t *testing.T) {
+	store := eventStore(t)
+
+	// A third node to reconnect the edge to.
+	c := model.NewNode("c", model.Point{X: 60, Y: 25}, "C")
+	c.WithSize(20, 5)
+	if err := store.AddNode(c); err != nil {
+		t.Fatalf("AddNode: %v", err)
+	}
+
+	// The edge's target anchor sits just outside the target node.
+	target, _ := store.Node("b")
+	anchor := reconnectAnchor(target, nil, model.HandleTarget)
+
+	// Move onto the anchor, so that the edge is hovered and the anchor
+	// becomes live, and then press it.
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: anchor.X, Y: anchor.Y})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: anchor.X, Y: anchor.Y})
+
+	// Drag it to the third node's target handle.
+	destination, _ := store.Node("c")
+	handle := destination.HandlePosition(model.Handle{Type: model.HandleTarget, Side: model.PositionLeft, Offset: 0.5})
+
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: handle.X, Y: handle.Y})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerUp, X: handle.X, Y: handle.Y})
+
+	edge, _ := store.Edge("a-b")
+	if edge.Target != "c" {
+		t.Errorf("the edge's target is %q, want %q", edge.Target, "c")
 	}
 }

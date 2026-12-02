@@ -5,6 +5,8 @@ import (
 	"testing"
 )
 
+// bounds_test.go — the bounds of a set of nodes, and the viewport that frames it.
+
 func TestGetNodesBounds(t *testing.T) {
 	nodes := []Node{
 		{Position: Point{X: 0, Y: 0}, Width: 10, Height: 5},

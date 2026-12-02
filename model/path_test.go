@@ -5,6 +5,8 @@ import (
 	"testing"
 )
 
+// path_test.go — the edge path geometry.
+
 func approx(t *testing.T, got, want float64, what string) {
 	t.Helper()
 	if math.Abs(got-want) > 1e-9 {

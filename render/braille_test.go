@@ -1,9 +1,12 @@
 package render
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// braille_test.go — the braille edge renderer.
 
 func TestTheBrailleEdgeIsDrawnWithDots(t *testing.T) {
 	store := buildStore(t, 60, 12)

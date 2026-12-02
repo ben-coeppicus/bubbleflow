@@ -5,6 +5,8 @@ import (
 	"testing"
 )
 
+// theme_test.go — the theme.
+
 func TestTheLightThemeIsUsable(t *testing.T) {
 	store := buildStore(t, 60, 12)
 

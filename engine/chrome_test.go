@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// chrome_test.go — the controls, the chrome focus and the lock.
 
 // chromeStore returns a store with the controls enabled and a node to drag.
 func chromeStore(t *testing.T) *Store {

@@ -2,10 +2,13 @@ package panels_test
 
 import (
 	"fmt"
+
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/panels"
 )
+
+// example_test.go — the examples.
 
 // This example builds the three standard panels.
 func Example() {

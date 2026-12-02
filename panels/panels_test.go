@@ -1,11 +1,14 @@
 package panels
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/engine"
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"strings"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// panels_test.go — the standard panels: the help bar, the inspector and the palette.
 
 func snapshotWith(t *testing.T, nodes []model.Node, focused string) engine.Snapshot {
 	t.Helper()

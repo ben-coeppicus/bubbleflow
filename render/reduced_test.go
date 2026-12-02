@@ -1,11 +1,14 @@
 package render
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/engine"
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"strings"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// reduced_test.go — the reduced-detail mode.
 
 func TestTheReducedModeLeavesOutTheText(t *testing.T) {
 	store, err := engine.NewStore(engine.DefaultOptions())

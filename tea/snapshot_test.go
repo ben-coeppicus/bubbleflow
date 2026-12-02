@@ -1,12 +1,15 @@
 package tea_test
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 )
+
+// snapshot_test.go — the recorded frames of every scene.
 
 // buildShowcase compiles the showcase program, which is the program the
 // recordings are made from.

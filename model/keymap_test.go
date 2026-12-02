@@ -4,6 +4,8 @@ import (
 	"testing"
 )
 
+// keymap_test.go — the key map and the key events.
+
 func TestDefaultKeyMap(t *testing.T) {
 	k := DefaultKeyMap()
 

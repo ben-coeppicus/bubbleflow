@@ -5,6 +5,8 @@ import (
 	"testing"
 )
 
+// glyphs_test.go — the glyph sets.
+
 func TestTheAsciiGlyphSetIsUsed(t *testing.T) {
 	store := buildStore(t, 60, 12)
 

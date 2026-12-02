@@ -1,11 +1,14 @@
 package render
 
 import (
+	"testing"
+
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/charmbracelet/x/exp/golden"
-	"testing"
 )
+
+// golden_test.go — the golden files: one per drawing.
 
 // goldenStore builds a store with the given nodes and edges.
 func goldenStore(t *testing.T, width, height int, nodes []model.Node, edges []model.Edge) *engine.Store {

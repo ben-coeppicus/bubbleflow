@@ -4,6 +4,8 @@ import (
 	"testing"
 )
 
+// gesture_test.go — the connection state.
+
 // TestTheConnectionStateHelpers checks the connection state.
 func TestTheConnectionStateHelpers(t *testing.T) {
 	if !(ConnectionState{}).Empty() {

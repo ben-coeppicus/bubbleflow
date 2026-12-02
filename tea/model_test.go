@@ -1,14 +1,17 @@
 package tea
 
 import (
+	"strings"
+	"testing"
+	"time"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
-	"strings"
-	"testing"
-	"time"
 )
+
+// model_test.go — the adapter: the messages, the frame and the panels.
 
 // newModelWithEdge returns a model over a graph of two nodes and one edge.
 func newModelWithEdge(t *testing.T, animated bool) *Model {

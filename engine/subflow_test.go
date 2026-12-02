@@ -1,31 +1,13 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"strings"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
-// groupStore returns a store with a group at (100, 100) and a child at
-// (10, 4) inside it.
-func groupStore(t *testing.T) *Store {
-	t.Helper()
-
-	store := newTestStore(t)
-	store.SetSize(120, 40)
-
-	group := model.NewNode("group", model.Point{X: 100, Y: 100}, "Group")
-	group.WithType(model.GroupType).WithSize(40, 20)
-
-	child := model.NewNode("child", model.Point{X: 10, Y: 4}, "Child")
-	child.WithSize(20, 5)
-	child.WithParent("group")
-
-	if err := store.SetNodes([]model.Node{group, child}); err != nil {
-		t.Fatalf("SetNodes: %v", err)
-	}
-	return store
-}
+// subflow_test.go — grouping: the parent chain, the absolute positions and the draw order.
 
 // asParentCycle reports whether err is a *ParentCycleError.
 func asParentCycle(err error, target **model.ParentCycleError) bool {
@@ -490,5 +472,23 @@ func TestAGroupMayBeSelectedAndFocused(t *testing.T) {
 	store.SetFocused("group")
 	if focus := store.FocusedID(); focus != "group" {
 		t.Errorf("the focus is %q, want group", focus)
+	}
+}
+
+// TestTheSubflowAccessors checks the store's subflow accessors.
+func TestTheSubflowAccessors(t *testing.T) {
+	store := groupStore(t)
+
+	if children := store.Children("group"); len(children) != 1 || children[0] != "child" {
+		t.Errorf("the children are %v, want the child", children)
+	}
+	if descendants := store.Descendants("group"); len(descendants) != 1 {
+		t.Errorf("the descendants are %v, want the child", descendants)
+	}
+	if got := store.AbsolutePosition("nope"); got != (model.Point{}) {
+		t.Errorf("the position of a node that does not exist is %v", got)
+	}
+	if got := store.AbsolutePosition("child"); got != (model.Point{X: 110, Y: 104}) {
+		t.Errorf("the position is %v, want {110 104}", got)
 	}
 }

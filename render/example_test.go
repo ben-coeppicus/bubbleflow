@@ -2,10 +2,13 @@ package render_test
 
 import (
 	"fmt"
+
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 )
+
+// example_test.go — the examples.
 
 // This example renders a graph to a cell buffer and prints it.
 func Example() {

@@ -1,13 +1,16 @@
 package tea_test
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 )
+
+// terminal_test.go — the examples in a virtual terminal.
 
 // buildExample compiles an example into a temporary binary.
 //

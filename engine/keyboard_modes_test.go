@@ -1,32 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
-// keyStore returns a store with two nodes side by side.
-func keyStore(t *testing.T) *Store {
-	t.Helper()
-
-	store := newTestStore(t)
-	store.SetSize(120, 40)
-
-	a := model.NewNode("a", model.Point{X: 10, Y: 5}, "A")
-	a.WithSize(20, 5)
-	b := model.NewNode("b", model.Point{X: 60, Y: 5}, "B")
-	b.WithSize(20, 5)
-
-	if err := store.SetNodes([]model.Node{a, b}); err != nil {
-		t.Fatalf("SetNodes: %v", err)
-	}
-	return store
-}
-
-// press sends a key to the store.
-func press(store *Store, key string) {
-	store.HandleKey(model.KeyEvent{Key: key})
-}
+// keyboard_modes_test.go — the keyboard-only gestures.
 
 func TestKeyboardConnectIsNotConsumedWithoutAFocusedNode(t *testing.T) {
 	store := keyStore(t)

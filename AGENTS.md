@@ -93,9 +93,31 @@ after the change is committed.
 
 ### Writing a test
 
-- The test file is named after the source file it tests: `store.go` →
-  `store_test.go`. Where a feature spans several files, the file is named after
-  the feature: `golden_test.go`, `reduced_test.go`, `culling_test.go`.
+The test files follow four rules:
+
+1. **A test file is named after the source file it tests.** `store.go` →
+   `store_test.go`.
+2. **When one source file covers several subjects, the tests are split by
+   subject.** `store.go` covers the collections, the viewport and the store
+   itself, so there are `collections_test.go`, `viewport_test.go` and
+   `store_test.go`.
+3. **A cross-cutting suite is named after what it is**: `fuzz_test.go`,
+   `benchmark_test.go`, `soak_test.go`, `golden_test.go`, `quality_test.go`.
+4. **The helpers two or more test files share live in `helpers_test.go`**, one
+   per package. A helper only one file uses stays with it.
+
+A test file stays under about six hundred lines. When one grows past that, it
+is split by subject, not by number.
+
+Every test file starts with a header naming what it covers, in the same style
+as the source files:
+
+```go
+// store_test.go — the store: the change stream, the batching, the focus and the revision.
+```
+
+And, within a file:
+
 - A test that needs a store lives in the `engine` package. A test that only
   needs the model lives in the `model` package.
 - A test's name says what it checks: `TestTheFocusSkipsUnfocusableElements`,

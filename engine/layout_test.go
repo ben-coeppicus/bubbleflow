@@ -1,9 +1,12 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// layout_test.go — the layout seam.
 
 // TestTheLayoutSeam checks the layout interface.
 func TestTheLayoutSeam(t *testing.T) {

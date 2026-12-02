@@ -1,45 +1,13 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
 	"time"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
-// testStore returns a store with a canvas and two nodes side by side.
-func testStore(t *testing.T) *Store {
-	t.Helper()
-
-	store := newTestStore(t)
-	store.SetSize(120, 40)
-
-	a := model.NewNode("a", model.Point{X: 10, Y: 5}, "A")
-	a.WithSize(20, 5)
-	b := model.NewNode("b", model.Point{X: 60, Y: 5}, "B")
-	b.WithSize(20, 5)
-
-	if err := store.SetNodes([]model.Node{a, b}); err != nil {
-		t.Fatalf("SetNodes: %v", err)
-	}
-	return store
-}
-
-// screen converts a flow-space point to the screen point that would hit it.
-func screen(store *Store, flow model.Point) model.Point {
-	return store.Viewport().Project(flow)
-}
-
-func down(store *Store, at model.Point) {
-	store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: at.X, Y: at.Y, Button: model.MouseLeft})
-}
-
-func move(store *Store, at model.Point) {
-	store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: at.X, Y: at.Y})
-}
-
-func up(store *Store, at model.Point) {
-	store.HandlePointer(model.PointerEvent{Kind: model.PointerUp, X: at.X, Y: at.Y, Button: model.MouseLeft})
-}
+// interaction_test.go — the interaction machine: the dispatch and the lifecycle of a gesture.
 
 func TestPointerDownOnANodeSelectsIt(t *testing.T) {
 	store := testStore(t)
@@ -263,4 +231,19 @@ func gestureStore(t *testing.T) *Store {
 	}
 
 	return store
+}
+
+func TestMouseCanBeDisabled(t *testing.T) {
+	store := testStore(t)
+	store.opts.Interaction.EnableMouse = false
+
+	start := screen(store, model.Point{X: 15, Y: 6})
+	down(store, start)
+	move(store, model.Point{X: start.X + 10, Y: start.Y})
+	up(store, model.Point{X: start.X + 10, Y: start.Y})
+
+	node, _ := store.Node("a")
+	if node.Position.X != 10 {
+		t.Errorf("node a moved to x %v even though the mouse is disabled", node.Position.X)
+	}
 }

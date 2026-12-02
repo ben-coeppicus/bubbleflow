@@ -1,10 +1,13 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
 	"time"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// autopan_test.go — the automatic panning.
 
 // TestTheAutoPanDoesNotRunWithoutAGesture checks that the tick is cheap
 // when nothing is in progress.

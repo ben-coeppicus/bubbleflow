@@ -1,10 +1,13 @@
 package engine
 
 import (
-	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
 	"time"
+
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
+
+// animation_test.go — the viewport animation.
 
 // TestAFitViewAnimates checks REQ-VIEW-060.
 func TestAFitViewAnimates(t *testing.T) {

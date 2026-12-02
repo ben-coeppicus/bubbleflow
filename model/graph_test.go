@@ -4,6 +4,8 @@ import (
 	"testing"
 )
 
+// graph_test.go — the edge queries and the edge ids.
+
 func TestAddEdgeGeneratesAnID(t *testing.T) {
 	edges, ok := AddEdge(Edge{Source: "a", Target: "b"}, nil)
 	if !ok {
