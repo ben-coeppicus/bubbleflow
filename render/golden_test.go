@@ -112,23 +112,19 @@ func TestGoldenThemes(t *testing.T) {
 
 // TestGoldenBackgrounds has a golden for every background pattern.
 func TestGoldenBackgrounds(t *testing.T) {
-	for name, variant := range map[string]engine.BackgroundVariant{
-		"dots":  engine.BackgroundDots,
-		"lines": engine.BackgroundLines,
-		"cross": engine.BackgroundCross,
+	for name, variant := range map[string]BackgroundVariant{
+		"dots":  BackgroundDots,
+		"lines": BackgroundLines,
+		"cross": BackgroundCross,
 	} {
 		t.Run(name, func(t *testing.T) {
-			opts := engine.DefaultOptions()
-			opts.Chrome.Background.Variant = variant
-			opts.Chrome.Background.Gap = 3
-
-			store, err := engine.NewStore(opts)
+			store, err := engine.NewStore(engine.DefaultOptions())
 			if err != nil {
 				t.Fatalf("NewStore: %v", err)
 			}
 			store.SetSize(40, 10)
 
-			r := New(Options{})
+			r := New(Options{Background: BackgroundOptions{Variant: variant, Gap: 3}})
 			frame := r.Render(store.Snapshot(), 40, 10)
 
 			golden.RequireEqual(t, []byte(frame.String()))
@@ -223,10 +219,10 @@ func TestGoldenMarkers(t *testing.T) {
 
 // TestGoldenGlyphSets has a golden for every glyph set.
 func TestGoldenGlyphSets(t *testing.T) {
-	for name, set := range map[string]engine.GlyphSet{
-		"unicode":  engine.GlyphSetUnicode,
-		"ascii":    engine.GlyphSetASCII,
-		"nerdFont": engine.GlyphSetNerdFont,
+	for name, set := range map[string]GlyphSet{
+		"unicode":  GlyphSetUnicode,
+		"ascii":    GlyphSetASCII,
+		"nerdFont": GlyphSetNerdFont,
 	} {
 		t.Run(name, func(t *testing.T) {
 			store := goldenStore(t, 40, 10, []model.Node{

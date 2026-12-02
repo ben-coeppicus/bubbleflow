@@ -54,10 +54,7 @@ func TestOffscreenElementsAreCulled(t *testing.T) {
 }
 
 func TestCullingCanBeTurnedOff(t *testing.T) {
-	opts := engine.DefaultOptions()
-	opts.Rendering.OnlyRenderVisibleElements = false
-
-	store, err := engine.NewStore(opts)
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}

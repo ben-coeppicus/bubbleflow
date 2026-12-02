@@ -48,6 +48,9 @@ type scene struct {
 	// options adjusts the engine's configuration for the scene.
 	options func(*engine.Options)
 
+	// renderOptions adjusts the renderer's configuration for the scene.
+	renderOptions func(*render.Options)
+
 	// panels are the panels the host supplies, if any. It takes the
 	// renderer, so that a panel can read its registry.
 	panels func(renderer *render.Renderer) []render.PanelContent
@@ -129,9 +132,12 @@ var scenes = map[string]scene{
 		name:  "chrome",
 		label: "Chrome",
 		store: chromeScene,
-		options: func(o *engine.Options) {
-			o.Chrome.Background.Variant = engine.BackgroundDots
-			o.Chrome.Background.Gap = 4
+		renderOptions: func(o *render.Options) {
+			// A dotted background makes the canvas read as a canvas.
+			o.Background = render.BackgroundOptions{
+				Variant: render.BackgroundDots,
+				Gap:     4,
+			}
 		},
 	},
 	"panels": {
@@ -228,7 +234,11 @@ func main() {
 		return
 	}
 
-	renderer := render.New(render.Options{Theme: render.DefaultDarkTheme(), Toolbars: sc.toolbars})
+	renderOpts := render.Options{Theme: render.DefaultDarkTheme(), Toolbars: sc.toolbars}
+	if sc.renderOptions != nil {
+		sc.renderOptions(&renderOpts)
+	}
+	renderer := render.New(renderOpts)
 	registerTypes(renderer)
 
 	// The panels are built after the renderer, so that the palette can

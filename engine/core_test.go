@@ -447,9 +447,6 @@ func TestDefaultOptions(t *testing.T) {
 	if o.Viewport.ZoomStep != 1.2 || o.Viewport.WheelZoomStep != 1.1 {
 		t.Errorf("zoom steps = %v %v", o.Viewport.ZoomStep, o.Viewport.WheelZoomStep)
 	}
-	if o.Viewport.TextZoomThreshold != 0.6 {
-		t.Errorf("text threshold = %v", o.Viewport.TextZoomThreshold)
-	}
 	if o.Interaction.ConnectionRadius != 1 {
 		t.Errorf("connection radius = %v", o.Interaction.ConnectionRadius)
 	}
@@ -458,12 +455,6 @@ func TestDefaultOptions(t *testing.T) {
 	}
 	if o.Nodes.DefaultWidth != 20 || o.Nodes.DefaultHeight != 3 {
 		t.Errorf("default node = %vx%v", o.Nodes.DefaultWidth, o.Nodes.DefaultHeight)
-	}
-	if !o.Rendering.OnlyRenderVisibleElements {
-		t.Error("culling should be on by default")
-	}
-	if o.Rendering.GlyphSet != GlyphSetUnicode {
-		t.Errorf("glyph set = %v", o.Rendering.GlyphSet)
 	}
 }
 

@@ -59,8 +59,6 @@ func Graph() ([]model.Node, []model.Edge, error) {
 // background is off by default (Q-57) but the demo looks better with it.
 func NewStore() (*engine.Store, error) {
 	opts := engine.DefaultOptions()
-	opts.Chrome.Background.Variant = engine.BackgroundDots
-	opts.Chrome.Background.Gap = 4
 	opts.Chrome.Panels.EnableHelp = true
 
 	store, err := engine.NewStore(opts)

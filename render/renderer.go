@@ -33,6 +33,9 @@ type Renderer struct {
 	theme  Theme
 	glyphs glyphs
 
+	// opts is the configuration the renderer was built with.
+	opts Options
+
 	nodeRenderers map[string]NodeRenderer
 	edgeRenderers map[string]EdgeRenderer
 	panels        []PanelContent
@@ -78,7 +81,7 @@ type Renderer struct {
 
 	// The background of the frame in progress, kept so that a cell erased
 	// by a group's clipping can be given the pattern again.
-	bgVariant engine.BackgroundVariant
+	bgVariant BackgroundVariant
 	bgGap     int
 	bgStyle   uv.Style
 }
@@ -89,8 +92,8 @@ type Options struct {
 	Theme Theme
 
 	// GlyphSet is the set of glyphs to draw with. Defaults to
-	// [engine.GlyphSetUnicode].
-	GlyphSet engine.GlyphSet
+	// [GlyphSetUnicode].
+	GlyphSet GlyphSet
 
 	// Panels are the blocks of content drawn on top of the graph.
 	Panels []PanelContent
@@ -104,10 +107,18 @@ type Options struct {
 	// is rude, and a warning on every frame would be worse. A host that
 	// wants to know sets it (REQ-RENDER-023).
 	Warn func(format string, args ...any)
+
+	// Rendering configures how the graph is drawn.
+	Rendering RenderingOptions
+
+	// Background configures the background pattern.
+	Background BackgroundOptions
 }
 
 // New returns a renderer.
 func New(opts Options) *Renderer {
+	opts = opts.withDefaults()
+
 	theme := opts.Theme
 	if reflect.ValueOf(theme).IsZero() {
 		theme = DefaultDarkTheme()
@@ -125,6 +136,7 @@ func New(opts Options) *Renderer {
 		toolbars:      opts.Toolbars,
 		warned:        map[string]bool{},
 		warn:          warn,
+		opts:          opts,
 	}
 }
 
@@ -383,7 +395,7 @@ func (r *Renderer) RenderFrame(snapshot engine.Snapshot, width, height int, phas
 	// The reduced-detail mode is a frame budget, not a setting: a graph
 	// with too many elements on the canvas is drawn without its text.
 	r.reduced = false
-	if threshold := snapshot.Options().Rendering.BudgetedModeThreshold; threshold > 0 {
+	if threshold := r.opts.Rendering.BudgetedModeThreshold; threshold > 0 {
 		if r.visibleCount(snapshot) > threshold {
 			r.reduced = true
 		}
@@ -419,7 +431,7 @@ func (r *Renderer) visibleCount(snapshot engine.Snapshot) int {
 		if hidden[node.ID] {
 			continue
 		}
-		if !r.visible(snapshot.Options(), r.nodeRect(snapshot, node)) {
+		if !r.visible(r.nodeRect(snapshot, node)) {
 			continue
 		}
 		count++
@@ -444,8 +456,8 @@ func canvasRect(width, height int) model.Rect {
 //
 // Culling is what keeps the cost of a frame proportional to what is on screen
 // rather than to the size of the graph (REQ-QUAL-012).
-func (r *Renderer) visible(opts engine.Options, rect model.Rect) bool {
-	if !opts.Rendering.OnlyRenderVisibleElements {
+func (r *Renderer) visible(rect model.Rect) bool {
+	if !r.opts.Rendering.OnlyRenderVisibleElements {
 		return true
 	}
 	return rect.Intersects(canvasRect(r.canvasWidth, r.canvasHeight))
@@ -453,18 +465,16 @@ func (r *Renderer) visible(opts engine.Options, rect model.Rect) bool {
 
 // drawBackground fills the canvas with the background pattern.
 func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot engine.Snapshot, width, height int) {
-	opts := snapshot.Options()
-
 	r.canvasWidth = width
 	r.canvasHeight = height
-	r.bgVariant = opts.Chrome.Background.Variant
-	r.bgGap = opts.Chrome.Background.Gap
+	r.bgVariant = r.opts.Background.Variant
+	r.bgGap = r.opts.Background.Gap
 	if r.bgGap < 2 {
 		r.bgGap = 2
 	}
 
 	background := r.theme.Background
-	if color := opts.Chrome.Background.Color; color != nil {
+	if color := r.opts.Background.Color; color != nil {
 		background = background.Foreground(*color)
 	}
 	r.bgStyle = styleOf(background)
@@ -472,11 +482,11 @@ func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot engine.Snaps
 	// The background colour is painted over the whole canvas, so that the
 	// pattern sits on it and the canvas does not show through
 	// (REQ-RENDER-012).
-	if opts.Chrome.Background.Variant != engine.BackgroundNone || background.GetBackground() != (lipgloss.NoColor{}) {
+	if r.opts.Background.Variant != BackgroundNone || background.GetBackground() != (lipgloss.NoColor{}) {
 		fillRect(canvas, canvasRect(width, height), r.bgStyle)
 	}
 
-	if opts.Chrome.Background.Variant == engine.BackgroundNone {
+	if r.opts.Background.Variant == BackgroundNone {
 		return
 	}
 
@@ -491,11 +501,11 @@ func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot engine.Snaps
 // there is one.
 func (r *Renderer) drawBackgroundCell(canvas *lipgloss.Canvas, x, y int) {
 	switch r.bgVariant {
-	case engine.BackgroundDots:
+	case BackgroundDots:
 		if x%r.bgGap == 0 && y%r.bgGap == 0 {
 			setCell(canvas, x, y, r.glyphs.backgroundDot, r.bgStyle)
 		}
-	case engine.BackgroundLines:
+	case BackgroundLines:
 		if x%r.bgGap == 0 && y%r.bgGap == 0 {
 			setCell(canvas, x, y, r.glyphs.backgroundCross, r.bgStyle)
 		} else if x%r.bgGap == 0 {
@@ -503,7 +513,7 @@ func (r *Renderer) drawBackgroundCell(canvas *lipgloss.Canvas, x, y int) {
 		} else if y%r.bgGap == 0 {
 			setCell(canvas, x, y, r.glyphs.backgroundLineH, r.bgStyle)
 		}
-	case engine.BackgroundCross:
+	case BackgroundCross:
 		if x%r.bgGap == 0 && y%r.bgGap == 0 {
 			setCell(canvas, x, y, r.glyphs.backgroundCross, r.bgStyle)
 		}
@@ -527,8 +537,7 @@ func (r *Renderer) eraseCell(canvas *lipgloss.Canvas, x, y int) {
 // edge, but it may lie across another edge's path — and a label is text, so
 // the edge under it must not be drawn on top.
 func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
-	opts := snapshot.Options()
-	textThreshold := opts.Viewport.TextZoomThreshold
+	textThreshold := r.opts.Rendering.TextZoomThreshold
 	viewport := snapshot.Viewport()
 
 	type labelledEdge struct {
@@ -550,7 +559,7 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot engine.Snapshot) 
 
 		geometry := screenPath(path, viewport)
 
-		if opts.Rendering.OnlyRenderVisibleElements && !geometry.visible(r.canvasWidth, r.canvasHeight) {
+		if r.opts.Rendering.OnlyRenderVisibleElements && !geometry.visible(r.canvasWidth, r.canvasHeight) {
 			continue
 		}
 
@@ -596,11 +605,10 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot engine.Snapshot) 
 // then by insertion order (REQ-RENDER-034).
 func (r *Renderer) orderedEdges(snapshot engine.Snapshot) []model.Edge {
 	edges := snapshot.Edges()
-	opts := snapshot.Options()
 
 	ordered := make([]model.Edge, 0, len(edges))
 	for _, edge := range edges {
-		if opts.Rendering.ElevateEdgesOnSelect && edge.Selected {
+		if r.opts.Rendering.ElevateEdgesOnSelect && edge.Selected {
 			edge.ZIndex++
 		}
 		ordered = append(ordered, edge)
@@ -641,9 +649,8 @@ func (r *Renderer) drawEdgeLabel(canvas *lipgloss.Canvas, edge model.Edge, geome
 
 // drawNodes draws every visible node.
 func (r *Renderer) drawNodes(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
-	opts := snapshot.Options()
 	focused := snapshot.FocusedID()
-	showText := snapshot.Viewport().Zoom >= opts.Viewport.TextZoomThreshold && !r.reduced
+	showText := snapshot.Viewport().Zoom >= r.opts.Rendering.TextZoomThreshold && !r.reduced
 
 	nodes := snapshot.Nodes()
 	hidden := model.HiddenNodes(nodes)
@@ -657,7 +664,7 @@ func (r *Renderer) drawNodes(canvas *lipgloss.Canvas, snapshot engine.Snapshot) 
 	}
 
 	elevate := func(node model.Node) bool {
-		return opts.Rendering.ElevateNodesOnSelect && node.Selected
+		return r.opts.Rendering.ElevateNodesOnSelect && node.Selected
 	}
 
 	for _, node := range model.DrawOrderFunc(visible, elevate) {
@@ -665,7 +672,7 @@ func (r *Renderer) drawNodes(canvas *lipgloss.Canvas, snapshot engine.Snapshot) 
 		if rect.IsEmpty() {
 			continue
 		}
-		if !r.visible(opts, rect) {
+		if !r.visible(rect) {
 			continue
 		}
 
@@ -715,7 +722,6 @@ func (r *Renderer) clipToParent(canvas *lipgloss.Canvas, snapshot engine.Snapsho
 
 // drawHandles draws the handles of the nodes whose handles are relevant.
 func (r *Renderer) drawAllHandles(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
-	opts := snapshot.Options()
 
 	nodes := snapshot.Nodes()
 	hidden := model.HiddenNodes(nodes)
@@ -730,7 +736,7 @@ func (r *Renderer) drawAllHandles(canvas *lipgloss.Canvas, snapshot engine.Snaps
 
 	for _, node := range model.DrawOrder(visible) {
 		rect := r.nodeRect(snapshot, node)
-		if rect.IsEmpty() || !r.visible(opts, rect) {
+		if rect.IsEmpty() || !r.visible(rect) {
 			continue
 		}
 		if r.reduced {
@@ -794,8 +800,7 @@ func (r *Renderer) nodeRect(snapshot engine.Snapshot, node model.Node) model.Rec
 
 // handlesVisible reports whether a node's handles should be drawn.
 func (r *Renderer) handlesVisible(snapshot engine.Snapshot, node model.Node) bool {
-	opts := snapshot.Options()
-	if opts.Rendering.AlwaysShowHandles {
+	if r.opts.Rendering.AlwaysShowHandles {
 		return true
 	}
 	if node.Selected || node.ID == snapshot.FocusedID() {

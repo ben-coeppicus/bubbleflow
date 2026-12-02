@@ -122,10 +122,7 @@ func TestRenderSelected(t *testing.T) {
 func TestRenderBackground(t *testing.T) {
 	store := buildStore(t, 40, 10)
 
-	opts := store.Options()
-	opts.Chrome.Background.Variant = engine.BackgroundDots
-	opts.Chrome.Background.Gap = 3
-	store, err := engine.NewStore(opts)
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +134,7 @@ func TestRenderBackground(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	r := New(Options{})
+	r := New(Options{Background: BackgroundOptions{Variant: BackgroundDots, Gap: 3}})
 	frame := r.Render(store.Snapshot(), 40, 10)
 
 	golden.RequireEqual(t, []byte(frame.String()))
@@ -146,7 +143,7 @@ func TestRenderBackground(t *testing.T) {
 func TestRenderASCII(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	r := New(Options{GlyphSet: engine.GlyphSetASCII})
+	r := New(Options{GlyphSet: GlyphSetASCII})
 	frame := r.Render(store.Snapshot(), 60, 12)
 
 	golden.RequireEqual(t, []byte(frame.String()))

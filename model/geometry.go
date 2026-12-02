@@ -1,15 +1,3 @@
-// Package core contains the bubbleflow engine: the graph model, the store that
-// owns it, the geometry that positions it, and the interaction state machine
-// that manipulates it.
-//
-// The package has no dependency on Bubble Tea or on any terminal. It can be
-// driven headlessly, which is what makes the engine testable and reusable from
-// other TUI stacks.
-//
-// # Coordinates
-//
-// Every coordinate in bubbleflow is expressed in *cells* — one cell is one
-// character column — never in pixels. See [Point], [Rect] and [Viewport].
 package model
 
 import "math"

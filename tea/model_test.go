@@ -95,7 +95,7 @@ func TestTheStandardPanelsAreReplacedByPosition(t *testing.T) {
 		Store:    store,
 		Renderer: renderer,
 		Panels: []render.PanelContent{
-			render.NewStaticPanel("mine", engine.PanelBottomCenter, []string{"mine"}),
+			render.NewStaticPanel("mine", model.PanelBottomCenter, []string{"mine"}),
 		},
 	}); err != nil {
 		t.Fatalf("New: %v", err)

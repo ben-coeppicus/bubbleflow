@@ -43,10 +43,6 @@ func TestAPartiallySpecifiedOptionsKeepsTheDefaults(t *testing.T) {
 			opts.Interaction.AutoPanMargin, opts.Interaction.AutoPanSpeed)
 	}
 
-	if !opts.Rendering.OnlyRenderVisibleElements {
-		t.Error("the culling default was lost")
-	}
-
 	if !opts.Chrome.Controls.Enabled {
 		t.Error("the controls default was lost")
 	}
@@ -128,14 +124,6 @@ func optionsEqual(a, b Options) bool {
 		return false
 	}
 	if a.Chrome.Panels != b.Chrome.Panels {
-		return false
-	}
-	if a.Chrome.Background.Variant != b.Chrome.Background.Variant ||
-		a.Chrome.Background.Gap != b.Chrome.Background.Gap ||
-		a.Chrome.Background.Size != b.Chrome.Background.Size {
-		return false
-	}
-	if a.Rendering != b.Rendering {
 		return false
 	}
 	return true

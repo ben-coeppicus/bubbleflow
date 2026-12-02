@@ -32,8 +32,15 @@ func main() {
 	}
 
 	m, err := flowtea.New(flowtea.Options{
-		Store:    store,
-		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
+		Store: store,
+		Renderer: render.New(render.Options{
+			Theme: render.DefaultDarkTheme(),
+			// A dotted background makes the canvas read as a canvas.
+			Background: render.BackgroundOptions{
+				Variant: render.BackgroundDots,
+				Gap:     4,
+			},
+		}),
 	})
 	if err != nil {
 		log.Fatal(err)
@@ -50,10 +57,6 @@ func main() {
 // example doubles as a reference for the options a host is likely to change.
 func options() engine.Options {
 	opts := engine.DefaultOptions()
-
-	// A dotted background makes the canvas read as a canvas.
-	opts.Chrome.Background.Variant = engine.BackgroundDots
-	opts.Chrome.Background.Gap = 4
 
 	// The standard panels: a help bar, an inspector for the focused node and
 	// a palette of the registered node types.

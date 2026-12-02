@@ -1,8 +1,8 @@
 // Package tea adapts bubbleflow to Bubble Tea.
 //
-// The adapter is thin on purpose. The engine lives in [core] and knows nothing
-// about terminals; the renderer lives in [render] and knows nothing about
-// Bubble Tea. This package translates between them:
+// The adapter is thin on purpose. The engine lives in [engine] and knows
+// nothing about terminals; the renderer lives in [render] and knows nothing
+// about Bubble Tea. This package translates between them:
 //
 //   - Bubble Tea's key and mouse messages become [model.KeyEvent] and
 //     [model.PointerEvent];

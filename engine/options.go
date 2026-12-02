@@ -60,11 +60,8 @@ type Options struct {
 	// Interaction configures pointer and keyboard behaviour.
 	Interaction InteractionOptions
 
-	// Chrome configures the background, the controls and the panels.
+	// Chrome configures the controls and the panels.
 	Chrome ChromeOptions
-
-	// Rendering configures how the graph is drawn.
-	Rendering RenderingOptions
 
 	// Events holds the host's callbacks.
 	Events model.EventHandlers
@@ -95,10 +92,6 @@ type ViewportOptions struct {
 	// NodeOrigin is the anchor point of a node within its box.
 	// Defaults to {0, 0}, the top left.
 	NodeOrigin model.Origin
-
-	// TextZoomThreshold is the zoom below which node text and edge labels
-	// are not drawn. Defaults to 0.6.
-	TextZoomThreshold float64
 
 	// ZoomStep is the multiplicative step of the zoom-in and zoom-out
 	// operations. Defaults to 1.2.
@@ -225,45 +218,15 @@ type InteractionOptions struct {
 
 // ChromeOptions configures the fixed overlays.
 type ChromeOptions struct {
-	// Background is the background pattern.
-	Background BackgroundOptions
-
 	// Controls configures the zoom and fit-view buttons.
+	//
+	// The renderer draws them and the engine offers them to the keyboard,
+	// so the settings are shared.
 	Controls ControlsOptions
 
 	// Panels configures the standard panels.
 	Panels PanelsOptions
-
-	// ShowToolbars draws a toolbar above the selected node or edge.
-	// Defaults to false.
-	ShowToolbars bool
 }
-
-// BackgroundOptions configures the background pattern.
-type BackgroundOptions struct {
-	// Variant is the pattern. Defaults to [BackgroundNone].
-	Variant BackgroundVariant
-
-	// Gap is the pattern's spacing, in cells. Defaults to 2.
-	Gap int
-
-	// Size is the size of the pattern's marks. Defaults to 1.
-	Size int
-
-	// Color is the pattern's colour. Nil uses the theme's colour.
-	Color *color.Color
-}
-
-// BackgroundVariant is the shape of the background pattern.
-type BackgroundVariant int
-
-// The background patterns.
-const (
-	BackgroundNone BackgroundVariant = iota
-	BackgroundDots
-	BackgroundLines
-	BackgroundCross
-)
 
 // ControlsOptions configures the controls.
 type ControlsOptions struct {
@@ -271,8 +234,8 @@ type ControlsOptions struct {
 	Enabled bool
 
 	// Position is where the controls sit. Defaults to
-	// [PanelBottomLeft].
-	Position PanelPosition
+	// [model.PanelBottomLeft].
+	Position model.PanelPosition
 
 	// Vertical stacks the controls. Defaults to true.
 	Vertical bool
@@ -294,91 +257,6 @@ type PanelsOptions struct {
 	// EnablePalette shows the registered node types. Defaults to false.
 	EnablePalette bool
 }
-
-// PanelPosition is where a panel or the controls sit on the canvas.
-type PanelPosition int
-
-// The nine panel positions.
-const (
-	PanelTopLeft PanelPosition = iota
-	PanelTopCenter
-	PanelTopRight
-	PanelBottomLeft
-	PanelBottomCenter
-	PanelBottomRight
-	PanelCenterLeft
-	PanelCenter
-	PanelCenterRight
-)
-
-// String returns the lower-case name of the position.
-func (p PanelPosition) String() string {
-	switch p {
-	case PanelTopLeft:
-		return "top-left"
-	case PanelTopCenter:
-		return "top-center"
-	case PanelTopRight:
-		return "top-right"
-	case PanelBottomLeft:
-		return "bottom-left"
-	case PanelBottomCenter:
-		return "bottom-center"
-	case PanelBottomRight:
-		return "bottom-right"
-	case PanelCenterLeft:
-		return "center-left"
-	case PanelCenter:
-		return "center"
-	case PanelCenterRight:
-		return "center-right"
-	}
-	return "unknown"
-}
-
-// RenderingOptions configures how the graph is drawn.
-type RenderingOptions struct {
-	// GlyphSet is the set of glyphs used to draw the graph. Defaults to
-	// [GlyphSetUnicode].
-	GlyphSet GlyphSet
-
-	// OnlyRenderVisibleElements skips elements outside the canvas. It
-	// defaults to true; set it to false to render everything.
-	OnlyRenderVisibleElements bool
-
-	// AlwaysShowHandles draws the handles of every node, whether or not the
-	// node is relevant to the current gesture. Defaults to false.
-	AlwaysShowHandles bool
-
-	// ElevateNodesOnSelect raises selected nodes above their peers.
-	// Defaults to true.
-	ElevateNodesOnSelect bool
-
-	// ElevateEdgesOnSelect raises selected edges above their peers.
-	// Defaults to true.
-	ElevateEdgesOnSelect bool
-
-	// BudgetedModeThreshold is the number of visible elements above which
-	// the renderer switches to a reduced-detail mode. Defaults to 300.
-	BudgetedModeThreshold int
-}
-
-// GlyphSet is a set of glyphs used to draw the graph.
-type GlyphSet int
-
-// The glyph sets.
-const (
-	// GlyphSetUnicode uses Unicode box-drawing characters. It is the
-	// default.
-	GlyphSetUnicode GlyphSet = iota
-
-	// GlyphSetASCII uses plain ASCII, for terminals that mangle Unicode.
-	GlyphSetASCII
-
-	// GlyphSetNerdFont uses Nerd Font glyphs. It must be selected
-	// explicitly, because a Nerd Font cannot be detected at runtime.
-	GlyphSetNerdFont
-)
 
 // withDefaults returns the options with the defaults filled in.
 //
@@ -435,20 +313,12 @@ func (o Options) withDefaults() Options {
 		o.Interaction = defaults.Interaction
 	}
 
-	if reflect.DeepEqual(o.Chrome.Background, BackgroundOptions{}) {
-		o.Chrome.Background = defaults.Chrome.Background
-	}
-
 	if reflect.DeepEqual(o.Chrome.Controls, ControlsOptions{}) {
 		o.Chrome.Controls = defaults.Chrome.Controls
 	}
 
 	if reflect.DeepEqual(o.Chrome.Panels, PanelsOptions{}) {
 		o.Chrome.Panels = defaults.Chrome.Panels
-	}
-
-	if reflect.DeepEqual(o.Rendering, RenderingOptions{}) {
-		o.Rendering = defaults.Rendering
 	}
 
 	return o
@@ -460,7 +330,6 @@ func (o Options) withDefaults() Options {
 //	MaxZoom          5
 //	ZoomStep         1.2
 //	WheelZoomStep    1.1
-//	TextZoomThreshold 0.6
 //	ConnectionRadius 1 cell
 //	AutoPanMargin    2 cells
 //	AutoPanSpeed     20 cells/second
@@ -468,12 +337,11 @@ func (o Options) withDefaults() Options {
 func DefaultOptions() Options {
 	return Options{
 		Viewport: ViewportOptions{
-			MinZoom:           0.2,
-			MaxZoom:           5,
-			InitialViewport:   model.Viewport{Zoom: 1},
-			TextZoomThreshold: 0.6,
-			ZoomStep:          1.2,
-			WheelZoomStep:     1.1,
+			MinZoom:         0.2,
+			MaxZoom:         5,
+			InitialViewport: model.Viewport{Zoom: 1},
+			ZoomStep:        1.2,
+			WheelZoomStep:   1.1,
 		},
 		Nodes: NodeOptions{
 			Draggable:     true,
@@ -507,26 +375,14 @@ func DefaultOptions() Options {
 			KeyMap:             model.DefaultKeyMap(),
 		},
 		Chrome: ChromeOptions{
-			Background: BackgroundOptions{
-				Variant: BackgroundNone,
-				Gap:     2,
-				Size:    1,
-			},
 			Controls: ControlsOptions{
 				Enabled:     true,
-				Position:    PanelBottomLeft,
+				Position:    model.PanelBottomLeft,
 				Vertical:    true,
 				ShowZoom:    true,
 				ShowFitView: true,
 				ShowLock:    true,
 			},
-		},
-		Rendering: RenderingOptions{
-			GlyphSet:                  GlyphSetUnicode,
-			OnlyRenderVisibleElements: true,
-			ElevateNodesOnSelect:      true,
-			ElevateEdgesOnSelect:      true,
-			BudgetedModeThreshold:     300,
 		},
 	}
 }

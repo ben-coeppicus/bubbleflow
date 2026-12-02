@@ -204,3 +204,45 @@ func (p PanScrollMode) String() string {
 	}
 	return "free"
 }
+
+// PanelPosition is where a panel or the controls sit on the canvas.
+type PanelPosition int
+
+// The nine panel positions.
+const (
+	PanelTopLeft PanelPosition = iota
+	PanelTopCenter
+	PanelTopRight
+	PanelBottomLeft
+	PanelBottomCenter
+	PanelBottomRight
+	PanelCenterLeft
+	PanelCenter
+	PanelCenterRight
+)
+
+// String returns the lower-case name of the position.
+func (p PanelPosition) String() string {
+	switch p {
+	case PanelTopLeft:
+		return "top-left"
+	case PanelTopCenter:
+		return "top-center"
+	case PanelTopRight:
+		return "top-right"
+	case PanelBottomLeft:
+		return "bottom-left"
+	case PanelBottomCenter:
+		return "bottom-center"
+	case PanelBottomRight:
+		return "bottom-right"
+	case PanelCenterLeft:
+		return "center-left"
+	case PanelCenter:
+		return "center"
+	case PanelCenterRight:
+		return "center-right"
+	}
+
+	return "unknown"
+}

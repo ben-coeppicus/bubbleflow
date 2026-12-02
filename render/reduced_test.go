@@ -12,10 +12,7 @@ import (
 // corners.
 
 func TestTheReducedModeLeavesOutTheText(t *testing.T) {
-	opts := engine.DefaultOptions()
-	opts.Rendering.BudgetedModeThreshold = 1
-
-	store, err := engine.NewStore(opts)
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -30,7 +27,7 @@ func TestTheReducedModeLeavesOutTheText(t *testing.T) {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
-	r := New(Options{})
+	r := New(Options{Rendering: RenderingOptions{BudgetedModeThreshold: 1}})
 	frame := r.Render(store.Snapshot(), 60, 12)
 
 	text := screenText(frame)

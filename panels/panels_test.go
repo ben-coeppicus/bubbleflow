@@ -53,7 +53,7 @@ func TestHelpBarFollowsTheKeyMap(t *testing.T) {
 
 func TestHelpBarIsBottomCentre(t *testing.T) {
 	bar := NewHelpBar(HelpOptions{})
-	if got := bar.Position(); got != engine.PanelBottomCenter {
+	if got := bar.Position(); got != model.PanelBottomCenter {
 		t.Errorf("position = %v, want bottom centre", got)
 	}
 }

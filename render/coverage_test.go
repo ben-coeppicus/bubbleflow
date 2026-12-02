@@ -56,12 +56,12 @@ func TestTheNodeTypesAreDescribed(t *testing.T) {
 }
 
 func TestTheStaticPanelIsAPanel(t *testing.T) {
-	panel := NewStaticPanel("mine", engine.PanelTopLeft, []string{"hello"})
+	panel := NewStaticPanel("mine", model.PanelTopLeft, []string{"hello"})
 
 	if panel.ID() != "mine" {
 		t.Errorf("the panel's id is %q", panel.ID())
 	}
-	if panel.Position() != engine.PanelTopLeft {
+	if panel.Position() != model.PanelTopLeft {
 		t.Errorf("the panel's position is %v", panel.Position())
 	}
 	if lines := panel.Lines(engine.Snapshot{}); len(lines) != 1 || lines[0] != "hello" {
@@ -78,7 +78,7 @@ func TestThePanelsAreDrawn(t *testing.T) {
 
 	r := New(Options{})
 	r.SetPanels([]PanelContent{
-		NewStaticPanel("mine", engine.PanelTopLeft, []string{"HELLO"}),
+		NewStaticPanel("mine", model.PanelTopLeft, []string{"HELLO"}),
 	})
 
 	frame := r.Render(store.Snapshot(), 60, 20)
@@ -141,7 +141,7 @@ func TestTheLightThemeIsUsable(t *testing.T) {
 func TestTheAsciiGlyphSetIsUsed(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	r := New(Options{GlyphSet: engine.GlyphSetASCII})
+	r := New(Options{GlyphSet: GlyphSetASCII})
 	frame := r.Render(store.Snapshot(), 60, 12)
 
 	text := screenText(frame)
@@ -156,7 +156,7 @@ func TestTheAsciiGlyphSetIsUsed(t *testing.T) {
 func TestTheNerdFontGlyphSetIsUsed(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	r := New(Options{GlyphSet: engine.GlyphSetNerdFont})
+	r := New(Options{GlyphSet: GlyphSetNerdFont})
 	frame := r.Render(store.Snapshot(), 60, 12)
 
 	if frame == nil {

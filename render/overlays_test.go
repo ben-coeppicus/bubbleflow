@@ -68,16 +68,16 @@ func TestTheConnectionPreviewIsDrawn(t *testing.T) {
 }
 
 func TestThePanelPositions(t *testing.T) {
-	positions := []engine.PanelPosition{
-		engine.PanelTopLeft,
-		engine.PanelTopCenter,
-		engine.PanelTopRight,
-		engine.PanelBottomLeft,
-		engine.PanelBottomCenter,
-		engine.PanelBottomRight,
-		engine.PanelCenterLeft,
-		engine.PanelCenter,
-		engine.PanelCenterRight,
+	positions := []model.PanelPosition{
+		model.PanelTopLeft,
+		model.PanelTopCenter,
+		model.PanelTopRight,
+		model.PanelBottomLeft,
+		model.PanelBottomCenter,
+		model.PanelBottomRight,
+		model.PanelCenterLeft,
+		model.PanelCenter,
+		model.PanelCenterRight,
 	}
 
 	for _, position := range positions {
@@ -101,22 +101,18 @@ func TestThePanelPositions(t *testing.T) {
 }
 
 func TestTheBackgroundPatternsAreDrawn(t *testing.T) {
-	for _, variant := range []engine.BackgroundVariant{
-		engine.BackgroundDots,
-		engine.BackgroundLines,
-		engine.BackgroundCross,
+	for _, variant := range []BackgroundVariant{
+		BackgroundDots,
+		BackgroundLines,
+		BackgroundCross,
 	} {
-		opts := engine.DefaultOptions()
-		opts.Chrome.Background.Variant = variant
-		opts.Chrome.Background.Gap = 3
-
-		store, err := engine.NewStore(opts)
+		store, err := engine.NewStore(engine.DefaultOptions())
 		if err != nil {
 			t.Fatalf("NewStore: %v", err)
 		}
 		store.SetSize(30, 10)
 
-		r := New(Options{})
+		r := New(Options{Background: BackgroundOptions{Variant: variant, Gap: 3}})
 		frame := r.Render(store.Snapshot(), 30, 10)
 
 		if frame == nil {
@@ -126,17 +122,13 @@ func TestTheBackgroundPatternsAreDrawn(t *testing.T) {
 }
 
 func TestTheCrossPatternUsesACross(t *testing.T) {
-	opts := engine.DefaultOptions()
-	opts.Chrome.Background.Variant = engine.BackgroundCross
-	opts.Chrome.Background.Gap = 2
-
-	store, err := engine.NewStore(opts)
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(20, 10)
 
-	r := New(Options{})
+	r := New(Options{Background: BackgroundOptions{Variant: BackgroundCross, Gap: 2}})
 	frame := r.Render(store.Snapshot(), 20, 10)
 
 	if frame.CellAt(0, 0) != '┼' {

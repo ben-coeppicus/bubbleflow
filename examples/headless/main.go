@@ -1,9 +1,9 @@
 // Command headless drives bubbleflow without a terminal.
 //
-// The core package has no dependency on Bubble Tea and no dependency on any
+// The engine has no dependency on Bubble Tea and no dependency on any
 // terminal: it can be loaded, queried and mutated headlessly. That is what
-// makes the engine testable, reusable from other TUI stacks such as tview or
-// tcell, and usable from a server or a CI job.
+// makes it testable, reusable from other TUI stacks such as tview or tcell,
+// and usable from a server or a CI job.
 //
 // This example builds a small CI/CD pipeline and then:
 //

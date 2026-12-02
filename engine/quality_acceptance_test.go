@@ -81,10 +81,7 @@ func TestTheKeyMapHasNoDuplicateBindings(t *testing.T) {
 // TestTheFocusIsVisibleAtEveryZoom checks REQ-QUAL-031: the focused element
 // is distinguishable at every zoom, including below the text threshold.
 func TestTheFocusIsVisibleAtEveryZoom(t *testing.T) {
-	opts := DefaultOptions()
-	opts.Viewport.TextZoomThreshold = 0.6
-
-	store, err := NewStore(opts)
+	store, err := NewStore(DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}

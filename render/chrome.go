@@ -24,7 +24,7 @@ type PanelContent interface {
 	ID() string
 
 	// Position is where the panel sits.
-	Position() engine.PanelPosition
+	Position() model.PanelPosition
 
 	// Lines returns the panel's content for a snapshot.
 	Lines(snapshot engine.Snapshot) []string
@@ -66,12 +66,12 @@ func (r *Renderer) SetToolbars(provider ToolbarProvider) {
 // panel is the same whatever the graph looks like (REQ-CHROME-021).
 type StaticPanel struct {
 	id       string
-	position engine.PanelPosition
+	position model.PanelPosition
 	lines    []string
 }
 
 // NewStaticPanel returns a panel with the given content.
-func NewStaticPanel(id string, position engine.PanelPosition, lines []string) *StaticPanel {
+func NewStaticPanel(id string, position model.PanelPosition, lines []string) *StaticPanel {
 	return &StaticPanel{id: id, position: position, lines: lines}
 }
 
@@ -79,7 +79,7 @@ func NewStaticPanel(id string, position engine.PanelPosition, lines []string) *S
 func (p *StaticPanel) ID() string { return p.id }
 
 // Position is where the panel sits.
-func (p *StaticPanel) Position() engine.PanelPosition { return p.position }
+func (p *StaticPanel) Position() model.PanelPosition { return p.position }
 
 // Lines returns the panel's content.
 func (p *StaticPanel) Lines(engine.Snapshot) []string { return p.lines }
@@ -294,25 +294,25 @@ func boxContent(lines []string, width, height int, base lipgloss.Style) string {
 
 // panelOrigin returns the top-left corner of a panel of the given size at a
 // position on a canvas of the given size.
-func panelOrigin(position engine.PanelPosition, width, height, canvasWidth, canvasHeight int) (int, int) {
+func panelOrigin(position model.PanelPosition, width, height, canvasWidth, canvasHeight int) (int, int) {
 	switch position {
-	case engine.PanelTopLeft:
+	case model.PanelTopLeft:
 		return 0, 0
-	case engine.PanelTopCenter:
+	case model.PanelTopCenter:
 		return (canvasWidth - width) / 2, 0
-	case engine.PanelTopRight:
+	case model.PanelTopRight:
 		return canvasWidth - width, 0
-	case engine.PanelBottomLeft:
+	case model.PanelBottomLeft:
 		return 0, canvasHeight - height
-	case engine.PanelBottomCenter:
+	case model.PanelBottomCenter:
 		return (canvasWidth - width) / 2, canvasHeight - height
-	case engine.PanelBottomRight:
+	case model.PanelBottomRight:
 		return canvasWidth - width, canvasHeight - height
-	case engine.PanelCenterLeft:
+	case model.PanelCenterLeft:
 		return 0, (canvasHeight - height) / 2
-	case engine.PanelCenter:
+	case model.PanelCenter:
 		return (canvasWidth - width) / 2, (canvasHeight - height) / 2
-	case engine.PanelCenterRight:
+	case model.PanelCenterRight:
 		return canvasWidth - width, (canvasHeight - height) / 2
 	}
 	return 0, 0

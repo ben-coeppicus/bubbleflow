@@ -2,8 +2,8 @@
 // the node inspector and the node palette.
 //
 // A panel is content, not drawing: it produces the lines that belong in a block
-// of the canvas. The renderer draws them, which keeps this package free of any
-// drawing code and free of a dependency on the renderer.
+// of the canvas. The renderer draws them, which keeps this package free of
+// any drawing code.
 //
 // A host that wants different panels supplies its own; see
 // [render.PanelContent].
@@ -15,19 +15,14 @@ import (
 
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"github.com/ben-coeppicus/bubbleflow/render"
 )
 
 // Panel is a block of content placed on the canvas.
-type Panel interface {
-	// ID identifies the panel, so a host can replace it.
-	ID() string
-
-	// Position is where the panel sits on the canvas.
-	Position() engine.PanelPosition
-
-	// Lines returns the panel's content for a given snapshot.
-	Lines(snapshot engine.Snapshot) []string
-}
+//
+// It is [render.PanelContent]: the panels package implements the renderer's
+// contract, so a host can mix the standard panels with its own.
+type Panel = render.PanelContent
 
 // ── The help bar ────────────────────────────────────────────────────────────
 
@@ -53,8 +48,8 @@ type helpBar struct {
 	opts HelpOptions
 }
 
-func (h *helpBar) ID() string                     { return "help" }
-func (h *helpBar) Position() engine.PanelPosition { return engine.PanelBottomCenter }
+func (h *helpBar) ID() string                    { return "help" }
+func (h *helpBar) Position() model.PanelPosition { return model.PanelBottomCenter }
 
 func (h *helpBar) Lines(snapshot engine.Snapshot) []string {
 	keymap := h.opts.KeyMap
@@ -177,8 +172,8 @@ type inspector struct {
 	opts InspectorOptions
 }
 
-func (i *inspector) ID() string                     { return "inspector" }
-func (i *inspector) Position() engine.PanelPosition { return engine.PanelCenterRight }
+func (i *inspector) ID() string                    { return "inspector" }
+func (i *inspector) Position() model.PanelPosition { return model.PanelCenterRight }
 
 func (i *inspector) Lines(snapshot engine.Snapshot) []string {
 	focused := snapshot.FocusedID()
@@ -278,8 +273,8 @@ type palette struct {
 	opts PaletteOptions
 }
 
-func (p *palette) ID() string                     { return "palette" }
-func (p *palette) Position() engine.PanelPosition { return engine.PanelCenterLeft }
+func (p *palette) ID() string                    { return "palette" }
+func (p *palette) Position() model.PanelPosition { return model.PanelCenterLeft }
 
 func (p *palette) Lines(snapshot engine.Snapshot) []string {
 	entries := p.entries()
