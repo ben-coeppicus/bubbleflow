@@ -2,7 +2,6 @@ package engine_test
 
 import (
 	"fmt"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 )

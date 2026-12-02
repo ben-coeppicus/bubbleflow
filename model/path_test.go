@@ -11,7 +11,6 @@ func approx(t *testing.T, got, want float64, what string) {
 		t.Errorf("%s = %v, want %v", what, got, want)
 	}
 }
-
 func approxPoint(t *testing.T, got Point, wantX, wantY float64, what string) {
 	t.Helper()
 	approx(t, got.X, wantX, what+".X")
@@ -42,7 +41,6 @@ func TestBezierMatchesSvelteFlow(t *testing.T) {
 	// The label sits on the curve's t=0.5 point.
 	approxPoint(t, got.LabelPos, 75, 60, "label")
 }
-
 func TestBezierControlPoints(t *testing.T) {
 	p := PathParams{
 		SourceX:        0,
@@ -61,7 +59,6 @@ func TestBezierControlPoints(t *testing.T) {
 	approx(t, tcx, 75, "target control X")
 	approx(t, tcy, 100, "target control Y")
 }
-
 func TestBezierStartsAndEndsAtTheHandles(t *testing.T) {
 	p := PathParams{
 		SourceX:        10,
@@ -78,7 +75,6 @@ func TestBezierStartsAndEndsAtTheHandles(t *testing.T) {
 	approxPoint(t, got.Source, 10, 5, "source")
 	approxPoint(t, got.Target, 40, 30, "target")
 }
-
 func TestStraight(t *testing.T) {
 	p := PathParams{
 		SourceX: 0,
@@ -96,7 +92,6 @@ func TestStraight(t *testing.T) {
 	approxPoint(t, got.Points[1], 150, 100, "end")
 	approxPoint(t, got.LabelPos, 75, 60, "label")
 }
-
 func TestStraightReversed(t *testing.T) {
 	p := PathParams{SourceX: 150, SourceY: 100, TargetX: 0, TargetY: 20}
 
@@ -133,7 +128,6 @@ func TestStepOppositeHandles(t *testing.T) {
 
 	approxPoint(t, got.LabelPos, 75, 60, "label")
 }
-
 func TestSmoothStepRoundsTheCorners(t *testing.T) {
 	p := PathParams{
 		SourceX:        0,
@@ -272,7 +266,6 @@ func TestEdgePathTypes(t *testing.T) {
 		t.Errorf("the straight path has %d points, want 2", len(straight.Points))
 	}
 }
-
 func TestStepAndSmoothStepShareTheSamePath(t *testing.T) {
 	p := PathParams{
 		SourceX:        0,
@@ -292,7 +285,6 @@ func TestStepAndSmoothStepShareTheSamePath(t *testing.T) {
 		t.Errorf("label positions differ: %v vs %v", SmoothStepPath(p).LabelPos, StepPath(p).LabelPos)
 	}
 }
-
 func TestStepSameHandlePositions(t *testing.T) {
 	p := PathParams{
 		SourceX:        0,
@@ -310,14 +302,12 @@ func TestStepSameHandlePositions(t *testing.T) {
 	approxPoint(t, got.Points[0], 0, 20, "start")
 	approxPoint(t, got.Points[len(got.Points)-1], 100, 20, "end")
 }
-
 func TestEdgeCenter(t *testing.T) {
 	p := Path{LabelPos: Point{X: 3, Y: 4}}
 	if got := EdgeCenter(p); got != p.LabelPos {
 		t.Errorf("EdgeCenter = %v, want %v", got, p.LabelPos)
 	}
 }
-
 func TestIsBetween(t *testing.T) {
 	a := Point{X: 0, Y: 0}
 	b := Point{X: 5, Y: 0}
@@ -330,10 +320,46 @@ func TestIsBetween(t *testing.T) {
 		t.Error("an off-axis point should not be between a and c")
 	}
 }
-
 func TestDefaultPathParams(t *testing.T) {
 	p := DefaultPathParams(Point{X: 1, Y: 2}, Point{X: 3, Y: 4})
 	if p.SourcePosition != PositionRight || p.TargetPosition != PositionLeft {
 		t.Errorf("unexpected positions: %v %v", p.SourcePosition, p.TargetPosition)
 	}
+}
+
+// FuzzEdgePath feeds arbitrary endpoints to the path maths.
+//
+// The geometry code is where infinities and NaNs appear (REQ-QUAL-024).
+func FuzzEdgePath(f *testing.F) {
+	f.Add(0.0, 0.0, 10.0, 10.0)
+	f.Add(-5.0, 3.5, 100.0, -20.0)
+	f.Add(1e9, -1e9, -1e9, 1e9)
+
+	f.Fuzz(func(t *testing.T, sx, sy, tx, ty float64) {
+		for _, edgeType := range []string{
+			EdgeTypeDefault,
+			EdgeTypeBezier,
+			EdgeTypeStraight,
+			EdgeTypeStep,
+			EdgeTypeSmoothStep,
+		} {
+			params := PathParams{
+				SourceX:        sx,
+				SourceY:        sy,
+				TargetX:        tx,
+				TargetY:        ty,
+				SourcePosition: PositionRight,
+				TargetPosition: PositionLeft,
+			}
+
+			path := EdgePath(edgeType, params)
+
+			for _, point := range path.Points {
+				if math.IsNaN(point.X) || math.IsNaN(point.Y) ||
+					math.IsInf(point.X, 0) || math.IsInf(point.Y, 0) {
+					t.Fatalf("the %s path has a bad point: %v", edgeType, point)
+				}
+			}
+		}
+	})
 }

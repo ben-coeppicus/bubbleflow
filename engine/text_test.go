@@ -2,10 +2,9 @@ package engine
 
 import (
 	"bytes"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"strings"
 	"testing"
-
-	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 func TestWriteText(t *testing.T) {
@@ -38,7 +37,6 @@ func TestWriteText(t *testing.T) {
 		}
 	}
 }
-
 func TestWriteTextIsDeterministic(t *testing.T) {
 	store, err := NewStore(DefaultOptions())
 	if err != nil {
@@ -64,7 +62,6 @@ func TestWriteTextIsDeterministic(t *testing.T) {
 		t.Errorf("the export is not sorted:\n%s", first.String())
 	}
 }
-
 func TestWriteTextNestsChildren(t *testing.T) {
 	store, err := NewStore(DefaultOptions())
 	if err != nil {
@@ -93,7 +90,6 @@ func TestWriteTextNestsChildren(t *testing.T) {
 		t.Errorf("the child is not indented: %q", lines[1])
 	}
 }
-
 func TestWriteTextOfAnEmptyGraph(t *testing.T) {
 	store, err := NewStore(DefaultOptions())
 	if err != nil {

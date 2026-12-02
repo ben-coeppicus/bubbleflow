@@ -1,10 +1,9 @@
 package engine
 
 import (
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
 	"time"
-
-	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // TestAFitViewAnimates checks REQ-VIEW-060.

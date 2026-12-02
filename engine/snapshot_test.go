@@ -1,10 +1,54 @@
 package engine
 
 import (
-	"testing"
-
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"testing"
 )
+
+func TestTheSnapshotCarriesTheState(t *testing.T) {
+	store := eventStore(t)
+	store.SetFocused("a")
+	store.SetSelection([]string{"a"}, nil)
+
+	snapshot := store.Snapshot()
+
+	if _, ok := snapshot.Node("a"); !ok {
+		t.Error("the snapshot should have the node")
+	}
+	if _, ok := snapshot.Edge("a-b"); !ok {
+		t.Error("the snapshot should have the edge")
+	}
+	if !snapshot.Selection().HasNode("a") {
+		t.Error("the snapshot should have the selection")
+	}
+	if snapshot.FocusedID() != "a" {
+		t.Error("the snapshot should have the focus")
+	}
+	store.SetChromeFocus(ControlZoomIn.ID())
+	snapshot = store.Snapshot()
+	if snapshot.ChromeFocus() != ControlZoomIn.ID() {
+		t.Error("the snapshot should have the chrome focus")
+	}
+	if !snapshot.Interactive() {
+		t.Error("the snapshot should be interactive")
+	}
+	if w, h := snapshot.Size(); w != 120 || h != 40 {
+		t.Errorf("the snapshot's size is %dx%d", w, h)
+	}
+}
+func TestStoreSnapshotIsACopy(t *testing.T) {
+	store := newTestStore(t)
+	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
+
+	snapshot := store.Snapshot()
+	nodes := snapshot.Nodes()
+	nodes[0].Label = "Mutated"
+
+	fresh := store.Snapshot()
+	if fresh.Nodes()[0].Label != "A" {
+		t.Error("mutating the snapshot must not affect the store")
+	}
+}
 
 // TestTheSnapshotDoesNotShareTheStoresNodes checks that a snapshot cannot be
 // changed by a later change to the store.

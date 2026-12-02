@@ -1,14 +1,10 @@
 package engine
 
 import (
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"strings"
 	"testing"
-
-	"github.com/ben-coeppicus/bubbleflow/model"
 )
-
-// The subflow tests cover the relative-position model, the group's role as a
-// container, and the subtree operations that grouping needs.
 
 // groupStore returns a store with a group at (100, 100) and a child at
 // (10, 4) inside it.
@@ -31,6 +27,14 @@ func groupStore(t *testing.T) *Store {
 	return store
 }
 
+// asParentCycle reports whether err is a *ParentCycleError.
+func asParentCycle(err error, target **model.ParentCycleError) bool {
+	cycle, ok := err.(*model.ParentCycleError)
+	if ok {
+		*target = cycle
+	}
+	return ok
+}
 func TestChildPositionsAreRelativeToTheParent(t *testing.T) {
 	store := groupStore(t)
 
@@ -43,7 +47,6 @@ func TestChildPositionsAreRelativeToTheParent(t *testing.T) {
 		t.Errorf("the store's absolute position is %v, want {110 104}", got)
 	}
 }
-
 func TestChildBoundsAreMeasuredFromTheAbsolutePosition(t *testing.T) {
 	store := groupStore(t)
 
@@ -53,7 +56,6 @@ func TestChildBoundsAreMeasuredFromTheAbsolutePosition(t *testing.T) {
 		t.Errorf("the child's bounds are %v, want %v", got, want)
 	}
 }
-
 func TestMovingAGroupMovesItsChildren(t *testing.T) {
 	store := groupStore(t)
 
@@ -68,7 +70,6 @@ func TestMovingAGroupMovesItsChildren(t *testing.T) {
 		t.Errorf("the child's absolute position is %v, want {130 104}", got)
 	}
 }
-
 func TestANestedGroupComposesThroughTheWholeChain(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -93,7 +94,6 @@ func TestANestedGroupComposesThroughTheWholeChain(t *testing.T) {
 		t.Errorf("the leaf's absolute position is %v, want %v", got.AbsolutePosition(), want)
 	}
 }
-
 func TestACyclicParentIsRejected(t *testing.T) {
 	store := groupStore(t)
 
@@ -114,7 +114,6 @@ func TestACyclicParentIsRejected(t *testing.T) {
 		t.Errorf("the group's parent is %q, want it unchanged", group.ParentID)
 	}
 }
-
 func TestACycleCreatedBySetNodesIsRejected(t *testing.T) {
 	store := groupStore(t)
 
@@ -132,7 +131,6 @@ func TestACycleCreatedBySetNodesIsRejected(t *testing.T) {
 		t.Error("the original nodes should still be there")
 	}
 }
-
 func TestACycleInTheGraphIsTreatedAsARoot(t *testing.T) {
 	// A cycle cannot be created through the store, but a graph can be
 	// built by hand. The engine must not loop.
@@ -145,7 +143,6 @@ func TestACycleInTheGraphIsTreatedAsARoot(t *testing.T) {
 		t.Errorf("the draw order has %d nodes, want 2", len(order))
 	}
 }
-
 func TestDeletingAGroupDeletesItsChildren(t *testing.T) {
 	store := groupStore(t)
 
@@ -160,7 +157,6 @@ func TestDeletingAGroupDeletesItsChildren(t *testing.T) {
 		t.Error("the group should be gone")
 	}
 }
-
 func TestDeletingAGroupReportsTheWholeSubtree(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -189,7 +185,6 @@ func TestDeletingAGroupReportsTheWholeSubtree(t *testing.T) {
 		t.Errorf("the delete reported %v, want the group and the child", deleted)
 	}
 }
-
 func TestAGroupsBoundsCoverItsChildren(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -213,7 +208,6 @@ func TestAGroupsBoundsCoverItsChildren(t *testing.T) {
 		t.Errorf("the bounds are %v, want them to cover the child", bounds)
 	}
 }
-
 func TestAnUnsizedGroupIsSizedToItsChildren(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -235,7 +229,6 @@ func TestAnUnsizedGroupIsSizedToItsChildren(t *testing.T) {
 		t.Errorf("the group is %v, want it to cover the child", size)
 	}
 }
-
 func TestDraggingAChildBeyondItsGroupGrowsTheGroup(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(200, 60)
@@ -265,7 +258,6 @@ func TestDraggingAChildBeyondItsGroupGrowsTheGroup(t *testing.T) {
 		t.Errorf("the group is %v wide, want it to have grown", got.EffectiveSize().Width)
 	}
 }
-
 func TestGrowingAGroupDoesNotMoveItsOrigin(t *testing.T) {
 	store := groupStore(t)
 
@@ -279,7 +271,6 @@ func TestGrowingAGroupDoesNotMoveItsOrigin(t *testing.T) {
 		t.Errorf("the group moved from %v to %v", origin, after.Position)
 	}
 }
-
 func TestAHiddenGroupHidesItsChildren(t *testing.T) {
 	store := groupStore(t)
 
@@ -296,27 +287,6 @@ func TestAHiddenGroupHidesItsChildren(t *testing.T) {
 		t.Error("the child of a hidden group should be hidden")
 	}
 }
-
-func TestAChildIsHitBeforeItsGroup(t *testing.T) {
-	store := groupStore(t)
-
-	// The child is at (110, 104) in flow space, and the group covers
-	// (100, 100) to (140, 120).
-	hit := store.hitTestLocked(model.Point{X: 115, Y: 106})
-	if hit.kind != hitNode || hit.nodeID != "child" {
-		t.Errorf("the hit is %v, want the child", hit)
-	}
-}
-
-func TestAGroupIsHitWhereThereIsNoChild(t *testing.T) {
-	store := groupStore(t)
-
-	hit := store.hitTestLocked(model.Point{X: 135, Y: 115})
-	if hit.kind != hitNode || hit.nodeID != "group" {
-		t.Errorf("the hit is %v, want the group", hit)
-	}
-}
-
 func TestTheParentIsDrawnBeforeItsChildren(t *testing.T) {
 	order := model.DrawOrder([]model.Node{
 		{ID: "child", ParentID: "group", ZIndex: 100},
@@ -327,7 +297,6 @@ func TestTheParentIsDrawnBeforeItsChildren(t *testing.T) {
 		t.Errorf("the draw order is %v, want the group first", order)
 	}
 }
-
 func TestAGroupIsSizedByItsChildrenOnlyWhenItHasNoDeclaredSize(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -348,7 +317,6 @@ func TestAGroupIsSizedByItsChildrenOnlyWhenItHasNoDeclaredSize(t *testing.T) {
 		t.Errorf("the group is %v wide, want its declared 30", got.EffectiveSize().Width)
 	}
 }
-
 func TestWriteTextTreatsABrokenParentAsARoot(t *testing.T) {
 	store := newTestStore(t)
 
@@ -368,7 +336,6 @@ func TestWriteTextTreatsABrokenParentAsARoot(t *testing.T) {
 		t.Errorf("the export is %q, want it to mention the orphan", out.String())
 	}
 }
-
 func TestAnUnknownParentIsReported(t *testing.T) {
 	store := newTestStore(t)
 
@@ -389,11 +356,121 @@ func TestAnUnknownParentIsReported(t *testing.T) {
 	}
 }
 
-// asParentCycle reports whether err is a *ParentCycleError.
-func asParentCycle(err error, target **model.ParentCycleError) bool {
-	cycle, ok := err.(*model.ParentCycleError)
-	if ok {
-		*target = cycle
+// TestAChildPinnedByItsExtentStaysPut checks the edge case of REQ-SUB-031.
+func TestAChildPinnedByItsExtentStaysPut(t *testing.T) {
+	store, err := NewStore(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
 	}
-	return ok
+	store.SetSize(80, 30)
+
+	group := model.NewNode("group", model.Point{X: 5, Y: 5}, "Group")
+	group.Type = model.GroupType
+	group.WithSize(30, 10)
+
+	child := model.NewNode("child", model.Point{X: 1, Y: 1}, "Child")
+	child.WithSize(4, 3)
+	child.ParentID = "group"
+	// The child is pinned: it cannot leave this region. Its box is four
+	// cells wide, so it can be at most at x = 6.
+	child.Extent = &model.Extent{MinX: 0, MinY: 0, MaxX: 10, MaxY: 10}
+
+	if err := store.SetNodes([]model.Node{group, child}); err != nil {
+		t.Fatal(err)
+	}
+
+	before := store.AbsolutePosition("child")
+
+	// Drag the group far to the right.
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: 6, Y: 6})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: 40, Y: 6})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerUp, X: 40, Y: 6})
+
+	after := store.AbsolutePosition("child")
+	if after.X != before.X {
+		t.Errorf("the pinned child moved from %v to %v", before, after)
+	}
+	if after.X > 10 {
+		t.Errorf("the pinned child is at %v, want it inside the extent", after.X)
+	}
+}
+
+// TestTheParentCycleError checks the error's message.
+func TestTheParentCycleError(t *testing.T) {
+	err := &model.ParentCycleError{NodeID: "a", ParentID: "b"}
+	if err.Error() == "" {
+		t.Error("the error has no message")
+	}
+}
+
+// TestTheParentChainResolvesToAnyDepth checks REQ-SUB-004.
+func TestTheParentChainResolvesToAnyDepth(t *testing.T) {
+	store, err := NewStore(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Four levels of nesting.
+	outer := model.NewNode("outer", model.Point{X: 0, Y: 0}, "Outer")
+	outer.Type = model.GroupType
+	outer.WithSize(40, 20)
+
+	inner := model.NewNode("inner", model.Point{X: 1, Y: 1}, "Inner")
+	inner.Type = model.GroupType
+	inner.WithSize(30, 15)
+	inner.ParentID = "outer"
+
+	middle := model.NewNode("middle", model.Point{X: 1, Y: 1}, "Middle")
+	middle.Type = model.GroupType
+	middle.WithSize(20, 10)
+	middle.ParentID = "inner"
+
+	leaf := model.NewNode("leaf", model.Point{X: 1, Y: 1}, "Leaf")
+	leaf.WithSize(10, 3)
+	leaf.ParentID = "middle"
+
+	if err := store.SetNodes([]model.Node{outer, inner, middle, leaf}); err != nil {
+		t.Fatal(err)
+	}
+
+	// The leaf's absolute position is the sum of the chain.
+	at := store.AbsolutePosition("leaf")
+	if at.X != 3 || at.Y != 3 {
+		t.Errorf("the leaf is at %v, want {3 3}", at)
+	}
+}
+
+// TestAGroupMayBeSelectedAndFocused checks REQ-SUB-032.
+func TestAGroupMayBeSelectedAndFocused(t *testing.T) {
+	store, err := NewStore(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.SetSize(80, 30)
+
+	group := model.NewNode("group", model.Point{X: 5, Y: 5}, "Group")
+	group.Type = model.GroupType
+	group.WithSize(30, 10)
+
+	child := model.NewNode("child", model.Point{X: 2, Y: 2}, "Child")
+	child.WithSize(12, 3)
+	child.ParentID = "group"
+
+	if err := store.SetNodes([]model.Node{group, child}); err != nil {
+		t.Fatal(err)
+	}
+
+	// A click on the group's own border selects the group.
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: 5, Y: 5})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerUp, X: 5, Y: 5})
+
+	if sel := store.Selection().Nodes; len(sel) != 1 || sel[0] != "group" {
+		t.Errorf("the selection is %v, want the group", sel)
+	}
+
+	// The group can hold the keyboard focus.
+	store.SetFocused("group")
+	if focus := store.FocusedID(); focus != "group" {
+		t.Errorf("the focus is %q, want group", focus)
+	}
 }

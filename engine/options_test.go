@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
 )
 
@@ -127,4 +128,44 @@ func optionsEqual(a, b Options) bool {
 		return false
 	}
 	return true
+}
+
+// TestTheZeroOptionsMakeAUsableStore checks REQ-STORE-001.
+func TestTheZeroOptionsMakeAUsableStore(t *testing.T) {
+	store, err := NewStore(Options{})
+	if err != nil {
+		t.Fatalf("NewStore(Options{}): %v", err)
+	}
+	if store == nil {
+		t.Fatal("the store is nil")
+	}
+
+	// The defaults are in place.
+	if got := store.Options().Viewport.MinZoom; got != 0.2 {
+		t.Errorf("MinZoom = %v, want 0.2", got)
+	}
+	if got := store.Options().Interaction.NodeDragThreshold; got != 1 {
+		t.Errorf("NodeDragThreshold = %v, want 1", got)
+	}
+
+	// And the store works.
+	n := model.NewNode("a", model.Point{X: 1, Y: 1}, "A")
+	if err := store.AddNode(n); err != nil {
+		t.Fatalf("AddNode: %v", err)
+	}
+}
+
+// TestAPartiallySpecifiedOptionsIsAccepted checks that an Options with only
+// some fields set is still usable.
+func TestAPartiallySpecifiedOptionsIsAccepted(t *testing.T) {
+	store, err := NewStore(Options{Viewport: ViewportOptions{MinZoom: 0.5}})
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	if got := store.Options().Viewport.ZoomStep; got != 1.2 {
+		t.Errorf("ZoomStep = %v, want the default 1.2", got)
+	}
+	if got := store.Options().Viewport.MaxZoom; got != 5 {
+		t.Errorf("MaxZoom = %v, want the default 5", got)
+	}
 }
