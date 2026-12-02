@@ -15,13 +15,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 func main() {
-	store, err := core.NewStore(options())
+	store, err := engine.NewStore(options())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -47,11 +48,11 @@ func main() {
 //
 // Everything here is a documented default; it is spelled out so that the
 // example doubles as a reference for the options a host is likely to change.
-func options() core.Options {
-	opts := core.DefaultOptions()
+func options() engine.Options {
+	opts := engine.DefaultOptions()
 
 	// A dotted background makes the canvas read as a canvas.
-	opts.Chrome.Background.Variant = core.BackgroundDots
+	opts.Chrome.Background.Variant = engine.BackgroundDots
 	opts.Chrome.Background.Gap = 4
 
 	// The standard panels: a help bar, an inspector for the focused node and
@@ -61,17 +62,17 @@ func options() core.Options {
 	opts.Chrome.Panels.EnablePalette = true
 
 	// Snap dragged nodes to a 2-cell grid.
-	snap := core.Point{X: 2, Y: 2}
+	snap := model.Point{X: 2, Y: 2}
 	opts.Viewport.SnapGrid = &snap
 
-	opts.Events = core.EventHandlers{
+	opts.Events = model.EventHandlers{
 		// A connection is only valid between two different nodes.
-		IsValidConnection: func(conn core.Connection) bool {
+		IsValidConnection: func(conn model.Connection) bool {
 			return conn.Source != conn.Target
 		},
 
 		// Refuse to delete the entry point: it would orphan the graph.
-		OnBeforeDelete: func(nodes []core.Node, edges []core.Edge) (bool, []core.Node, []core.Edge) {
+		OnBeforeDelete: func(nodes []model.Node, edges []model.Edge) (bool, []model.Node, []model.Edge) {
 			for _, n := range nodes {
 				if n.ID == "checkout" {
 					fmt.Println("the entry point cannot be deleted")
@@ -81,7 +82,7 @@ func options() core.Options {
 			return true, nodes, edges
 		},
 
-		OnSelectionChange: func(nodes []core.Node, edges []core.Edge) {
+		OnSelectionChange: func(nodes []model.Node, edges []model.Edge) {
 			if len(nodes) == 0 && len(edges) == 0 {
 				return
 			}
@@ -99,13 +100,13 @@ func options() core.Options {
 }
 
 // seed fills the store with a small CI/CD pipeline.
-func seed(store *core.Store) error {
-	nodes := []core.Node{
-		core.NewNode("checkout", core.Point{X: 0, Y: 6}, "Checkout"),
-		core.NewNode("build", core.Point{X: 26, Y: 0}, "Build"),
-		core.NewNode("test", core.Point{X: 26, Y: 6}, "Test"),
-		core.NewNode("lint", core.Point{X: 26, Y: 12}, "Lint"),
-		core.NewNode("deploy", core.Point{X: 52, Y: 6}, "Deploy"),
+func seed(store *engine.Store) error {
+	nodes := []model.Node{
+		model.NewNode("checkout", model.Point{X: 0, Y: 6}, "Checkout"),
+		model.NewNode("build", model.Point{X: 26, Y: 0}, "Build"),
+		model.NewNode("test", model.Point{X: 26, Y: 6}, "Test"),
+		model.NewNode("lint", model.Point{X: 26, Y: 12}, "Lint"),
+		model.NewNode("deploy", model.Point{X: 52, Y: 6}, "Deploy"),
 	}
 
 	nodes[0].WithType("input").WithSize(20, 3)
@@ -118,16 +119,16 @@ func seed(store *core.Store) error {
 		return fmt.Errorf("set nodes: %w", err)
 	}
 
-	edges := []core.Edge{
-		core.NewEdge("checkout-build", "checkout", "build"),
-		core.NewEdge("checkout-test", "checkout", "test"),
-		core.NewEdge("checkout-lint", "checkout", "lint"),
-		core.NewEdge("build-deploy", "build", "deploy"),
-		core.NewEdge("test-deploy", "test", "deploy"),
-		core.NewEdge("lint-deploy", "lint", "deploy"),
+	edges := []model.Edge{
+		model.NewEdge("checkout-build", "checkout", "build"),
+		model.NewEdge("checkout-test", "checkout", "test"),
+		model.NewEdge("checkout-lint", "checkout", "lint"),
+		model.NewEdge("build-deploy", "build", "deploy"),
+		model.NewEdge("test-deploy", "test", "deploy"),
+		model.NewEdge("lint-deploy", "lint", "deploy"),
 	}
 	for i := range edges {
-		edges[i].WithMarkerEnd(core.Marker{Type: core.MarkerArrowClosed})
+		edges[i].WithMarkerEnd(model.Marker{Type: model.MarkerArrowClosed})
 	}
 
 	if err := store.SetEdges(edges); err != nil {

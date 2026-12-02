@@ -1,6 +1,6 @@
 // Package render draws a bubbleflow graph into a cell canvas.
 //
-// The renderer is a pure function of a [core.Snapshot], a canvas size and a
+// The renderer is a pure function of a [engine.Snapshot], a canvas size and a
 // [Theme]: the same inputs always produce the same output. That is what makes
 // the golden-file tests possible, and it is why the renderer never reads the
 // clock or any global state.
@@ -23,9 +23,9 @@ import (
 	"reflect"
 
 	"charm.land/lipgloss/v2"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	uv "github.com/charmbracelet/ultraviolet"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // Renderer draws graphs.
@@ -40,7 +40,7 @@ type Renderer struct {
 	// viewport is the transform of the render in progress. It is a field
 	// because the drawing helpers need it, and a renderer is used by one
 	// goroutine at a time.
-	viewport core.Viewport
+	viewport model.Viewport
 
 	// dashPhase is the position of the dash pattern along an animated
 	// edge's path. It advances once per frame, which is what makes an
@@ -78,7 +78,7 @@ type Renderer struct {
 
 	// The background of the frame in progress, kept so that a cell erased
 	// by a group's clipping can be given the pattern again.
-	bgVariant core.BackgroundVariant
+	bgVariant engine.BackgroundVariant
 	bgGap     int
 	bgStyle   uv.Style
 }
@@ -89,8 +89,8 @@ type Options struct {
 	Theme Theme
 
 	// GlyphSet is the set of glyphs to draw with. Defaults to
-	// [core.GlyphSetUnicode].
-	GlyphSet core.GlyphSet
+	// [engine.GlyphSetUnicode].
+	GlyphSet engine.GlyphSet
 
 	// Panels are the blocks of content drawn on top of the graph.
 	Panels []PanelContent
@@ -244,7 +244,7 @@ type NodeRenderResult struct {
 
 	// Size is the size the content needs, in cells. It is nil when the
 	// renderer does not care.
-	Size *core.Dimensions
+	Size *model.Dimensions
 
 	// NoFrame says that the node is drawn without a border. It is false
 	// unless the renderer says otherwise, so a renderer that returns only
@@ -255,10 +255,10 @@ type NodeRenderResult struct {
 // NodeRenderContext is what a node renderer is given.
 type NodeRenderContext struct {
 	// Node is the node being drawn.
-	Node core.Node
+	Node model.Node
 
 	// Rect is the node's box, in screen cells.
-	Rect core.Rect
+	Rect model.Rect
 
 	// Theme is the active theme.
 	Theme Theme
@@ -270,11 +270,11 @@ type EdgeRenderer func(ctx EdgeRenderContext) EdgeGeometry
 // EdgeRenderContext is what an edge renderer is given.
 type EdgeRenderContext struct {
 	// Edge is the edge being drawn.
-	Edge core.Edge
+	Edge model.Edge
 
 	// Path is the edge's default geometry, in flow space. A custom renderer
 	// may adapt it rather than replace it.
-	Path core.Path
+	Path model.Path
 
 	// Theme is the active theme.
 	Theme Theme
@@ -283,10 +283,10 @@ type EdgeRenderContext struct {
 // EdgeGeometry is an edge's shape.
 type EdgeGeometry struct {
 	// Points is the polyline, in flow space.
-	Points []core.Point
+	Points []model.Point
 
 	// LabelPos is where the label goes, in flow space.
-	LabelPos core.Point
+	LabelPos model.Point
 }
 
 // Frame is the result of a render pass.
@@ -360,7 +360,7 @@ func (f *Frame) ChromeHit(x, y int) (string, bool) {
 // Render draws a snapshot into a canvas of the given size.
 //
 // The drawing is a pure function of the snapshot, the size and the theme.
-func (r *Renderer) Render(snapshot core.Snapshot, width, height int) *Frame {
+func (r *Renderer) Render(snapshot engine.Snapshot, width, height int) *Frame {
 	return r.RenderFrame(snapshot, width, height, 0)
 }
 
@@ -369,7 +369,7 @@ func (r *Renderer) Render(snapshot core.Snapshot, width, height int) *Frame {
 // The phase shifts the dash pattern of an animated edge along its path, so
 // drawing the same snapshot at successive phases is what makes the animation
 // move. Render is RenderFrame with a phase of zero.
-func (r *Renderer) RenderFrame(snapshot core.Snapshot, width, height int, phase int) *Frame {
+func (r *Renderer) RenderFrame(snapshot engine.Snapshot, width, height int, phase int) *Frame {
 	if width <= 0 || height <= 0 {
 		return &Frame{canvas: lipgloss.NewCanvas(0, 0)}
 	}
@@ -409,9 +409,9 @@ func (r *Renderer) RenderFrame(snapshot core.Snapshot, width, height int, phase 
 // visibleCount returns the number of elements that are on the canvas.
 //
 // It is what the frame budget is measured against (REQ-RENDER-082).
-func (r *Renderer) visibleCount(snapshot core.Snapshot) int {
+func (r *Renderer) visibleCount(snapshot engine.Snapshot) int {
 	nodes := snapshot.Nodes()
-	hidden := core.HiddenNodes(nodes)
+	hidden := model.HiddenNodes(nodes)
 
 	count := 0
 
@@ -436,15 +436,15 @@ func (r *Renderer) visibleCount(snapshot core.Snapshot) int {
 }
 
 // canvasRect returns the canvas's own rectangle, in screen cells.
-func canvasRect(width, height int) core.Rect {
-	return core.Rect{X: 0, Y: 0, Width: float64(width), Height: float64(height)}
+func canvasRect(width, height int) model.Rect {
+	return model.Rect{X: 0, Y: 0, Width: float64(width), Height: float64(height)}
 }
 
 // visible reports whether a rectangle is on the canvas.
 //
 // Culling is what keeps the cost of a frame proportional to what is on screen
 // rather than to the size of the graph (REQ-QUAL-012).
-func (r *Renderer) visible(opts core.Options, rect core.Rect) bool {
+func (r *Renderer) visible(opts engine.Options, rect model.Rect) bool {
 	if !opts.Rendering.OnlyRenderVisibleElements {
 		return true
 	}
@@ -452,7 +452,7 @@ func (r *Renderer) visible(opts core.Options, rect core.Rect) bool {
 }
 
 // drawBackground fills the canvas with the background pattern.
-func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot core.Snapshot, width, height int) {
+func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot engine.Snapshot, width, height int) {
 	opts := snapshot.Options()
 
 	r.canvasWidth = width
@@ -472,11 +472,11 @@ func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot core.Snapsho
 	// The background colour is painted over the whole canvas, so that the
 	// pattern sits on it and the canvas does not show through
 	// (REQ-RENDER-012).
-	if opts.Chrome.Background.Variant != core.BackgroundNone || background.GetBackground() != (lipgloss.NoColor{}) {
+	if opts.Chrome.Background.Variant != engine.BackgroundNone || background.GetBackground() != (lipgloss.NoColor{}) {
 		fillRect(canvas, canvasRect(width, height), r.bgStyle)
 	}
 
-	if opts.Chrome.Background.Variant == core.BackgroundNone {
+	if opts.Chrome.Background.Variant == engine.BackgroundNone {
 		return
 	}
 
@@ -491,11 +491,11 @@ func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot core.Snapsho
 // there is one.
 func (r *Renderer) drawBackgroundCell(canvas *lipgloss.Canvas, x, y int) {
 	switch r.bgVariant {
-	case core.BackgroundDots:
+	case engine.BackgroundDots:
 		if x%r.bgGap == 0 && y%r.bgGap == 0 {
 			setCell(canvas, x, y, r.glyphs.backgroundDot, r.bgStyle)
 		}
-	case core.BackgroundLines:
+	case engine.BackgroundLines:
 		if x%r.bgGap == 0 && y%r.bgGap == 0 {
 			setCell(canvas, x, y, r.glyphs.backgroundCross, r.bgStyle)
 		} else if x%r.bgGap == 0 {
@@ -503,7 +503,7 @@ func (r *Renderer) drawBackgroundCell(canvas *lipgloss.Canvas, x, y int) {
 		} else if y%r.bgGap == 0 {
 			setCell(canvas, x, y, r.glyphs.backgroundLineH, r.bgStyle)
 		}
-	case core.BackgroundCross:
+	case engine.BackgroundCross:
 		if x%r.bgGap == 0 && y%r.bgGap == 0 {
 			setCell(canvas, x, y, r.glyphs.backgroundCross, r.bgStyle)
 		}
@@ -526,13 +526,13 @@ func (r *Renderer) eraseCell(canvas *lipgloss.Canvas, x, y int) {
 // The paths are drawn first and the labels afterwards. A label belongs to one
 // edge, but it may lie across another edge's path — and a label is text, so
 // the edge under it must not be drawn on top.
-func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
+func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	opts := snapshot.Options()
 	textThreshold := opts.Viewport.TextZoomThreshold
 	viewport := snapshot.Viewport()
 
 	type labelledEdge struct {
-		edge     core.Edge
+		edge     model.Edge
 		geometry edgeGeometry
 	}
 
@@ -594,11 +594,11 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
 
 // orderedEdges returns the edges in the order they are drawn: by z-index,
 // then by insertion order (REQ-RENDER-034).
-func (r *Renderer) orderedEdges(snapshot core.Snapshot) []core.Edge {
+func (r *Renderer) orderedEdges(snapshot engine.Snapshot) []model.Edge {
 	edges := snapshot.Edges()
 	opts := snapshot.Options()
 
-	ordered := make([]core.Edge, 0, len(edges))
+	ordered := make([]model.Edge, 0, len(edges))
 	for _, edge := range edges {
 		if opts.Rendering.ElevateEdgesOnSelect && edge.Selected {
 			edge.ZIndex++
@@ -618,7 +618,7 @@ func (r *Renderer) orderedEdges(snapshot core.Snapshot) []core.Edge {
 //
 // The label sits on top of the path, so the path is cleared under it first:
 // the text has to be readable, not sit on a line.
-func (r *Renderer) drawEdgeLabel(canvas *lipgloss.Canvas, edge core.Edge, geometry edgeGeometry) {
+func (r *Renderer) drawEdgeLabel(canvas *lipgloss.Canvas, edge model.Edge, geometry edgeGeometry) {
 	style := inherit(r.theme.EdgeLabel, edge.LabelStyle)
 	width := ansiWidth(edge.Label)
 
@@ -640,15 +640,15 @@ func (r *Renderer) drawEdgeLabel(canvas *lipgloss.Canvas, edge core.Edge, geomet
 }
 
 // drawNodes draws every visible node.
-func (r *Renderer) drawNodes(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
+func (r *Renderer) drawNodes(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	opts := snapshot.Options()
 	focused := snapshot.FocusedID()
 	showText := snapshot.Viewport().Zoom >= opts.Viewport.TextZoomThreshold && !r.reduced
 
 	nodes := snapshot.Nodes()
-	hidden := core.HiddenNodes(nodes)
+	hidden := model.HiddenNodes(nodes)
 
-	visible := make([]core.Node, 0, len(nodes))
+	visible := make([]model.Node, 0, len(nodes))
 	for _, node := range nodes {
 		if hidden[node.ID] {
 			continue
@@ -656,11 +656,11 @@ func (r *Renderer) drawNodes(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
 		visible = append(visible, node)
 	}
 
-	elevate := func(node core.Node) bool {
+	elevate := func(node model.Node) bool {
 		return opts.Rendering.ElevateNodesOnSelect && node.Selected
 	}
 
-	for _, node := range core.DrawOrderFunc(visible, elevate) {
+	for _, node := range model.DrawOrderFunc(visible, elevate) {
 		rect := r.nodeRect(snapshot, node)
 		if rect.IsEmpty() {
 			continue
@@ -681,7 +681,7 @@ func (r *Renderer) drawNodes(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
 // The group is a container: what is inside it stays inside it. The cells that
 // are erased are given the background pattern again, so that the canvas does
 // not end up with a hole in it.
-func (r *Renderer) clipToParent(canvas *lipgloss.Canvas, snapshot core.Snapshot, node core.Node, rect core.Rect) {
+func (r *Renderer) clipToParent(canvas *lipgloss.Canvas, snapshot engine.Snapshot, node model.Node, rect model.Rect) {
 	if node.ParentID == "" || node.ExpandParent {
 		return
 	}
@@ -714,13 +714,13 @@ func (r *Renderer) clipToParent(canvas *lipgloss.Canvas, snapshot core.Snapshot,
 }
 
 // drawHandles draws the handles of the nodes whose handles are relevant.
-func (r *Renderer) drawAllHandles(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
+func (r *Renderer) drawAllHandles(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	opts := snapshot.Options()
 
 	nodes := snapshot.Nodes()
-	hidden := core.HiddenNodes(nodes)
+	hidden := model.HiddenNodes(nodes)
 
-	visible := make([]core.Node, 0, len(nodes))
+	visible := make([]model.Node, 0, len(nodes))
 	for _, node := range nodes {
 		if hidden[node.ID] {
 			continue
@@ -728,7 +728,7 @@ func (r *Renderer) drawAllHandles(canvas *lipgloss.Canvas, snapshot core.Snapsho
 		visible = append(visible, node)
 	}
 
-	for _, node := range core.DrawOrder(visible) {
+	for _, node := range model.DrawOrder(visible) {
 		rect := r.nodeRect(snapshot, node)
 		if rect.IsEmpty() || !r.visible(opts, rect) {
 			continue
@@ -748,14 +748,14 @@ func (r *Renderer) drawAllHandles(canvas *lipgloss.Canvas, snapshot core.Snapsho
 //
 // The corners are the hit targets of the resize gesture, so they have to be
 // visible (REQ-INPUT-100).
-func (r *Renderer) drawResizeCorners(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
+func (r *Renderer) drawResizeCorners(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	focused := snapshot.FocusedID()
 	if focused == "" {
 		return
 	}
 
 	node, ok := snapshot.Node(focused)
-	if !ok || core.EffectiveHidden(snapshot.Nodes(), node) {
+	if !ok || model.EffectiveHidden(snapshot.Nodes(), node) {
 		return
 	}
 
@@ -766,7 +766,7 @@ func (r *Renderer) drawResizeCorners(canvas *lipgloss.Canvas, snapshot core.Snap
 
 	style := styleOf(r.theme.NodeFocused)
 
-	corners := []core.Point{
+	corners := []model.Point{
 		{X: rect.X, Y: rect.Y},
 		{X: rect.X + rect.Width - 1, Y: rect.Y},
 		{X: rect.X, Y: rect.Y + rect.Height - 1},
@@ -779,12 +779,12 @@ func (r *Renderer) drawResizeCorners(canvas *lipgloss.Canvas, snapshot core.Snap
 }
 
 // nodeRect returns a node's box in screen space.
-func (r *Renderer) nodeRect(snapshot core.Snapshot, node core.Node) core.Rect {
+func (r *Renderer) nodeRect(snapshot engine.Snapshot, node model.Node) model.Rect {
 	bounds := node.Bounds()
-	topLeft := snapshot.Viewport().Project(core.Point{X: bounds.X, Y: bounds.Y})
-	bottomRight := snapshot.Viewport().Project(core.Point{X: bounds.X + bounds.Width, Y: bounds.Y + bounds.Height})
+	topLeft := snapshot.Viewport().Project(model.Point{X: bounds.X, Y: bounds.Y})
+	bottomRight := snapshot.Viewport().Project(model.Point{X: bounds.X + bounds.Width, Y: bounds.Y + bounds.Height})
 
-	return core.Rect{
+	return model.Rect{
 		X:      topLeft.X,
 		Y:      topLeft.Y,
 		Width:  bottomRight.X - topLeft.X,
@@ -793,7 +793,7 @@ func (r *Renderer) nodeRect(snapshot core.Snapshot, node core.Node) core.Rect {
 }
 
 // handlesVisible reports whether a node's handles should be drawn.
-func (r *Renderer) handlesVisible(snapshot core.Snapshot, node core.Node) bool {
+func (r *Renderer) handlesVisible(snapshot engine.Snapshot, node model.Node) bool {
 	opts := snapshot.Options()
 	if opts.Rendering.AlwaysShowHandles {
 		return true
@@ -811,44 +811,44 @@ func (r *Renderer) handlesVisible(snapshot core.Snapshot, node core.Node) bool {
 }
 
 // edgePath returns an edge's path, in flow space.
-func (r *Renderer) edgePath(snapshot core.Snapshot, edge core.Edge) (core.Path, bool) {
+func (r *Renderer) edgePath(snapshot engine.Snapshot, edge model.Edge) (model.Path, bool) {
 	source, ok := snapshot.Node(edge.Source)
 	if !ok {
-		return core.Path{}, false
+		return model.Path{}, false
 	}
 	target, ok := snapshot.Node(edge.Target)
 	if !ok {
-		return core.Path{}, false
+		return model.Path{}, false
 	}
 
 	// An edge that names a handle its endpoint does not have is dangling,
 	// and is not drawn (REQ-MODEL-030).
-	if !edgeHandlesExist(source, edge.SourceHandleID, core.HandleSource) {
-		return core.Path{}, false
+	if !edgeHandlesExist(source, edge.SourceHandleID, model.HandleSource) {
+		return model.Path{}, false
 	}
-	if !edgeHandlesExist(target, edge.TargetHandleID, core.HandleTarget) {
-		return core.Path{}, false
+	if !edgeHandlesExist(target, edge.TargetHandleID, model.HandleTarget) {
+		return model.Path{}, false
 	}
 
-	sourcePoint := handlePoint(source, edge.SourceHandleID, core.HandleSource)
-	targetPoint := handlePoint(target, edge.TargetHandleID, core.HandleTarget)
+	sourcePoint := handlePoint(source, edge.SourceHandleID, model.HandleSource)
+	targetPoint := handlePoint(target, edge.TargetHandleID, model.HandleTarget)
 
-	params := core.PathParams{
+	params := model.PathParams{
 		SourceX:        sourcePoint.X,
 		SourceY:        sourcePoint.Y,
 		TargetX:        targetPoint.X,
 		TargetY:        targetPoint.Y,
-		SourcePosition: handleSide(source, edge.SourceHandleID, core.HandleSource),
-		TargetPosition: handleSide(target, edge.TargetHandleID, core.HandleTarget),
+		SourcePosition: handleSide(source, edge.SourceHandleID, model.HandleSource),
+		TargetPosition: handleSide(target, edge.TargetHandleID, model.HandleTarget),
 	}
 
 	// A degenerate edge — one that starts and ends in the same place — has
 	// no path to draw (REQ-RENDER-030).
 	if sourcePoint == targetPoint {
-		return core.Path{}, false
+		return model.Path{}, false
 	}
 
-	defaultPath := core.EdgePath(edge.Type, params)
+	defaultPath := model.EdgePath(edge.Type, params)
 
 	if custom, ok := r.edgeRenderers[edge.Type]; ok {
 		geometry := custom(EdgeRenderContext{
@@ -856,13 +856,13 @@ func (r *Renderer) edgePath(snapshot core.Snapshot, edge core.Edge) (core.Path, 
 			Path:  defaultPath,
 			Theme: r.theme,
 		})
-		return core.Path{
+		return model.Path{
 			Points:   geometry.Points,
 			LabelPos: geometry.LabelPos,
 		}, true
 	}
 
-	if edge.Type != "" && !core.IsBuiltInEdgeType(edge.Type) {
+	if edge.Type != "" && !model.IsBuiltInEdgeType(edge.Type) {
 		r.warnOnce("edge", edge.Type)
 	}
 
@@ -889,7 +889,7 @@ func (r *Renderer) warnOnce(kind, name string) {
 //
 // A nil handle id addresses the node's default handle of that type, which
 // always exists.
-func edgeHandlesExist(node core.Node, handleID *string, handleType core.HandleType) bool {
+func edgeHandlesExist(node model.Node, handleID *string, handleType model.HandleType) bool {
 	if handleID == nil {
 		return true
 	}
@@ -898,24 +898,24 @@ func edgeHandlesExist(node core.Node, handleID *string, handleType core.HandleTy
 }
 
 // handlePoint returns the flow-space position of a node's handle.
-func handlePoint(node core.Node, handleID *string, handleType core.HandleType) core.Point {
+func handlePoint(node model.Node, handleID *string, handleType model.HandleType) model.Point {
 	handle, ok := node.FindHandle(derefString(handleID), handleType)
 	if !ok {
 		side := node.SourcePosition
-		if handleType == core.HandleTarget {
+		if handleType == model.HandleTarget {
 			side = node.TargetPosition
 		}
-		handle = core.Handle{Type: handleType, Side: side, Offset: 0.5}
+		handle = model.Handle{Type: handleType, Side: side, Offset: 0.5}
 	}
 	return node.HandlePosition(handle)
 }
 
 // handleSide returns the side a handle sits on.
-func handleSide(node core.Node, handleID *string, handleType core.HandleType) core.Position {
+func handleSide(node model.Node, handleID *string, handleType model.HandleType) model.Position {
 	handle, ok := node.FindHandle(derefString(handleID), handleType)
 	if !ok {
 		side := node.SourcePosition
-		if handleType == core.HandleTarget {
+		if handleType == model.HandleTarget {
 			side = node.TargetPosition
 		}
 		return side

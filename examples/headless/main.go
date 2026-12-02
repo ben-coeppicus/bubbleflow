@@ -23,7 +23,8 @@ import (
 	"os"
 	"sort"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // canvas is the size of the virtual terminal the viewport is computed for.
@@ -40,7 +41,7 @@ func main() {
 }
 
 func run(w *os.File) error {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		return fmt.Errorf("new store: %w", err)
 	}
@@ -67,16 +68,16 @@ func run(w *os.File) error {
 	bounds := store.NodeBounds()
 	fmt.Fprintf(w, "  bounds      %s\n", formatRect(bounds))
 
-	vp := core.GetViewportForBounds(
+	vp := model.GetViewportForBounds(
 		bounds,
 		canvasCols, canvasRows,
 		store.Options().Viewport.MinZoom, store.Options().Viewport.MaxZoom,
-		core.Padding{Fraction: 0.05},
+		model.Padding{Fraction: 0.05},
 	)
 	fmt.Fprintf(w, "  viewport    x=%.2f y=%.2f zoom=%.3f\n", vp.X, vp.Y, vp.Zoom)
 
 	fmt.Fprintln(w, "\n── the change stream ───────────────────────────────────")
-	unsubscribe := store.OnChange(func(cs core.ChangeSet) {
+	unsubscribe := store.OnChange(func(cs model.ChangeSet) {
 		for _, ch := range cs.NodeChanges {
 			fmt.Fprintf(w, "  node %s: %s", ch.ID, changeKind(ch.Kind))
 			if ch.Position != nil {
@@ -91,8 +92,8 @@ func run(w *os.File) error {
 	defer unsubscribe()
 
 	// Mutating the store publishes a change set.
-	if err := store.UpdateNode("deploy", func(n *core.Node) {
-		n.Position = core.Point{X: n.Position.X, Y: n.Position.Y + 6}
+	if err := store.UpdateNode("deploy", func(n *model.Node) {
+		n.Position = model.Point{X: n.Position.X, Y: n.Position.Y + 6}
 	}); err != nil {
 		return fmt.Errorf("move deploy: %w", err)
 	}
@@ -108,33 +109,33 @@ func run(w *os.File) error {
 //
 // The layout is a diamond: checkout feeds two parallel jobs, which both feed
 // deploy.
-func seed(store *core.Store) error {
-	checkout := core.NewNode("checkout", core.Point{X: 0, Y: 4}, "Checkout")
+func seed(store *engine.Store) error {
+	checkout := model.NewNode("checkout", model.Point{X: 0, Y: 4}, "Checkout")
 	checkout.WithType("input").WithSize(20, 3)
 
-	build := core.NewNode("build", core.Point{X: 26, Y: 0}, "Build")
+	build := model.NewNode("build", model.Point{X: 26, Y: 0}, "Build")
 	build.WithType("service").WithSize(20, 3)
 
-	test := core.NewNode("test", core.Point{X: 26, Y: 4}, "Test")
+	test := model.NewNode("test", model.Point{X: 26, Y: 4}, "Test")
 	test.WithType("service").WithSize(20, 3)
 
-	lint := core.NewNode("lint", core.Point{X: 26, Y: 8}, "Lint")
+	lint := model.NewNode("lint", model.Point{X: 26, Y: 8}, "Lint")
 	lint.WithType("service").WithSize(20, 3)
 
-	deploy := core.NewNode("deploy", core.Point{X: 52, Y: 4}, "Deploy")
+	deploy := model.NewNode("deploy", model.Point{X: 52, Y: 4}, "Deploy")
 	deploy.WithType("output").WithSize(20, 3)
 
-	if err := store.SetNodes([]core.Node{checkout, build, test, lint, deploy}); err != nil {
+	if err := store.SetNodes([]model.Node{checkout, build, test, lint, deploy}); err != nil {
 		return fmt.Errorf("set nodes: %w", err)
 	}
 
-	edges := []core.Edge{
-		core.NewEdge("checkout-build", "checkout", "build"),
-		core.NewEdge("checkout-test", "checkout", "test"),
-		core.NewEdge("checkout-lint", "checkout", "lint"),
-		core.NewEdge("build-deploy", "build", "deploy"),
-		core.NewEdge("test-deploy", "test", "deploy"),
-		core.NewEdge("lint-deploy", "lint", "deploy"),
+	edges := []model.Edge{
+		model.NewEdge("checkout-build", "checkout", "build"),
+		model.NewEdge("checkout-test", "checkout", "test"),
+		model.NewEdge("checkout-lint", "checkout", "lint"),
+		model.NewEdge("build-deploy", "build", "deploy"),
+		model.NewEdge("test-deploy", "test", "deploy"),
+		model.NewEdge("lint-deploy", "lint", "deploy"),
 	}
 	for i := range edges {
 		edges[i].WithLabel(edges[i].Source + " → " + edges[i].Target)
@@ -151,13 +152,13 @@ func seed(store *core.Store) error {
 //
 // The output is sorted, so it is stable between runs and diffs cleanly — the
 // same property REQ-QUAL-032 asks of the library's own text export.
-func printTree(w *os.File, store *core.Store) {
+func printTree(w *os.File, store *engine.Store) {
 	snapshot := store.Snapshot()
 
 	edges := snapshot.Edges()
 	sort.Slice(edges, func(i, j int) bool { return edges[i].ID < edges[j].ID })
 
-	bySource := map[string][]core.Edge{}
+	bySource := map[string][]model.Edge{}
 	for _, e := range edges {
 		bySource[e.Source] = append(bySource[e.Source], e)
 	}
@@ -171,23 +172,23 @@ func printTree(w *os.File, store *core.Store) {
 }
 
 // changeKind names a change kind for the change stream.
-func changeKind(k core.ChangeKind) string {
+func changeKind(k model.ChangeKind) string {
 	switch k {
-	case core.ChangeAdd:
+	case model.ChangeAdd:
 		return "added"
-	case core.ChangeRemove:
+	case model.ChangeRemove:
 		return "removed"
-	case core.ChangePosition:
+	case model.ChangePosition:
 		return "moved"
-	case core.ChangeDimensions:
+	case model.ChangeDimensions:
 		return "resized"
-	case core.ChangeSelect:
+	case model.ChangeSelect:
 		return "selected"
-	case core.ChangeReplace:
+	case model.ChangeReplace:
 		return "replaced"
-	case core.ChangeUpdate:
+	case model.ChangeUpdate:
 		return "updated"
-	case core.ChangeData:
+	case model.ChangeData:
 		return "data changed"
 	default:
 		return "changed"
@@ -195,6 +196,6 @@ func changeKind(k core.ChangeKind) string {
 }
 
 // formatRect formats a rectangle for the report.
-func formatRect(r core.Rect) string {
+func formatRect(r model.Rect) string {
 	return fmt.Sprintf("(%.0f, %.0f) %.0f×%.0f", r.X, r.Y, r.Width, r.Height)
 }

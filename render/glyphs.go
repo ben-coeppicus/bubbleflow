@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"charm.land/lipgloss/v2"
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
 )
 
 // dirMask records the directions in which a line passes through a cell.
@@ -280,11 +280,11 @@ func nerdFontGlyphs() glyphs {
 }
 
 // glyphSetFor returns the glyph set for the given option.
-func glyphSetFor(set core.GlyphSet) glyphs {
+func glyphSetFor(set engine.GlyphSet) glyphs {
 	switch set {
-	case core.GlyphSetASCII:
+	case engine.GlyphSetASCII:
 		return asciiGlyphs()
-	case core.GlyphSetNerdFont:
+	case engine.GlyphSetNerdFont:
 		return nerdFontGlyphs()
 	default:
 		return unicodeGlyphs()

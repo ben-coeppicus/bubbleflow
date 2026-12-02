@@ -15,13 +15,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 func main() {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -45,35 +46,35 @@ func main() {
 
 // seed fills the store with a group that contains two nodes, plus an edge
 // that crosses the group boundary.
-func seed(store *core.Store) error {
+func seed(store *engine.Store) error {
 	// The group. It is an ordinary node whose type is "group"; the renderer
 	// draws it as a labelled frame.
-	group := core.NewNode("group", core.Point{X: 6, Y: 4}, "Build")
+	group := model.NewNode("group", model.Point{X: 6, Y: 4}, "Build")
 	group.WithType("group").WithSize(44, 12)
 
 	// The children. Their positions are relative to the group's origin
 	// (REQ-SUB-001), so they move with the group when it is dragged.
-	compile := core.NewNode("compile", core.Point{X: 2, Y: 3}, "Compile")
+	compile := model.NewNode("compile", model.Point{X: 2, Y: 3}, "Compile")
 	compile.WithType("service").WithSize(16, 3)
 	compile.WithParent("group")
 
-	package_ := core.NewNode("package", core.Point{X: 20, Y: 3}, "Package")
+	package_ := model.NewNode("package", model.Point{X: 20, Y: 3}, "Package")
 	package_.WithType("service").WithSize(16, 3)
 	package_.WithParent("group")
 
 	// A node outside the group, so the edge crossing the boundary is
 	// visible.
-	publish := core.NewNode("publish", core.Point{X: 62, Y: 10}, "Publish")
+	publish := model.NewNode("publish", model.Point{X: 62, Y: 10}, "Publish")
 	publish.WithType("output").WithSize(18, 3)
 
-	nodes := []core.Node{group, compile, package_, publish}
+	nodes := []model.Node{group, compile, package_, publish}
 	if err := store.SetNodes(nodes); err != nil {
 		return fmt.Errorf("set nodes: %w", err)
 	}
 
-	edges := []core.Edge{
-		core.NewEdge("compile-package", "compile", "package"),
-		core.NewEdge("package-publish", "package", "publish"),
+	edges := []model.Edge{
+		model.NewEdge("compile-package", "compile", "package"),
+		model.NewEdge("package-publish", "package", "publish"),
 	}
 	if err := store.SetEdges(edges); err != nil {
 		return fmt.Errorf("set edges: %w", err)

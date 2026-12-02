@@ -5,8 +5,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // doubleClickWindow is how long two clicks may be apart and still count as a
@@ -21,34 +21,34 @@ const doubleClickDistance = 1
 //
 // The engine works with key *names* rather than key codes, so the same key map
 // works with any adapter.
-func keyEvent(key tea.KeyPressMsg) core.KeyEvent {
-	return core.KeyEvent{
+func keyEvent(key tea.KeyPressMsg) model.KeyEvent {
+	return model.KeyEvent{
 		Key:  key.String(),
 		Mods: modifiers(key.Mod),
 	}
 }
 
 // modifiers translates Bubble Tea's modifiers into the engine's.
-func modifiers(mod tea.KeyMod) core.Modifiers {
-	var mods core.Modifiers
+func modifiers(mod tea.KeyMod) model.Modifiers {
+	var mods model.Modifiers
 	if mod&tea.ModShift != 0 {
-		mods |= core.ModShift
+		mods |= model.ModShift
 	}
 	if mod&tea.ModAlt != 0 {
-		mods |= core.ModAlt
+		mods |= model.ModAlt
 	}
 	if mod&tea.ModCtrl != 0 {
-		mods |= core.ModCtrl
+		mods |= model.ModCtrl
 	}
 	if mod&tea.ModSuper != 0 || mod&tea.ModMeta != 0 {
-		mods |= core.ModSuper
+		mods |= model.ModSuper
 	}
 	return mods
 }
 
 // pointerEvent translates a mouse message into the engine's pointer event.
-func pointerEvent(kind core.PointerKind, mouse tea.Mouse) core.PointerEvent {
-	return core.PointerEvent{
+func pointerEvent(kind model.PointerKind, mouse tea.Mouse) model.PointerEvent {
+	return model.PointerEvent{
 		Kind:   kind,
 		Button: button(mouse.Button),
 		X:      float64(mouse.X),
@@ -62,8 +62,8 @@ func pointerEvent(kind core.PointerKind, mouse tea.Mouse) core.PointerEvent {
 //
 // The wheel arrives as a button rather than a direction, so the direction
 // becomes the event's count: one for up, minus one for down.
-func wheelEvent(mouse tea.Mouse) core.PointerEvent {
-	event := pointerEvent(core.PointerWheel, mouse)
+func wheelEvent(mouse tea.Mouse) model.PointerEvent {
+	event := pointerEvent(model.PointerWheel, mouse)
 
 	switch mouse.Button {
 	case tea.MouseWheelUp:
@@ -78,14 +78,14 @@ func wheelEvent(mouse tea.Mouse) core.PointerEvent {
 }
 
 // button translates a mouse button into the engine's.
-func button(b tea.MouseButton) core.MouseButton {
+func button(b tea.MouseButton) model.MouseButton {
 	switch b {
 	case tea.MouseMiddle:
-		return core.MouseMiddle
+		return model.MouseMiddle
 	case tea.MouseRight:
-		return core.MouseRight
+		return model.MouseRight
 	default:
-		return core.MouseLeft
+		return model.MouseLeft
 	}
 }
 
@@ -104,15 +104,15 @@ func (m *Model) handleClick(msg tea.MouseClickMsg) (bool, tea.Cmd) {
 	// on a panel or a toolbar is not the graph's business, and a click on a
 	// control performs the control's action (REQ-CHROME-011).
 	if id, ok := m.chromeHit(mouse); ok {
-		if m.handleChrome(id, pointerEvent(core.PointerDown, mouse)) {
+		if m.handleChrome(id, pointerEvent(model.PointerDown, mouse)) {
 			return true, nil
 		}
 	}
 
 	if m.isDoubleClick(mouse) {
 		m.lastClick = time.Time{}
-		m.store.HandlePointer(core.PointerEvent{
-			Kind:   core.PointerDoubleClick,
+		m.store.HandlePointer(model.PointerEvent{
+			Kind:   model.PointerDoubleClick,
 			Button: button(mouse.Button),
 			X:      float64(mouse.X),
 			Y:      float64(mouse.Y),
@@ -125,7 +125,7 @@ func (m *Model) handleClick(msg tea.MouseClickMsg) (bool, tea.Cmd) {
 	m.lastClick = time.Now()
 	m.lastClickX, m.lastClickY = mouse.X, mouse.Y
 
-	m.store.HandlePointer(pointerEvent(core.PointerDown, mouse))
+	m.store.HandlePointer(pointerEvent(model.PointerDown, mouse))
 	m.panning = m.store.Gesture().Active()
 
 	return true, nil
@@ -143,7 +143,7 @@ func (m *Model) chromeHit(mouse tea.Mouse) (string, bool) {
 //
 // It reports whether the event was consumed: it always is, because a click on
 // a panel must not clear the selection.
-func (m *Model) handleChrome(id string, ev core.PointerEvent) bool {
+func (m *Model) handleChrome(id string, ev model.PointerEvent) bool {
 	if strings.HasPrefix(id, "toolbar:") && m.opts.OnToolbarClick != nil {
 		if m.opts.OnToolbarClick(id, ev) {
 			return true
@@ -156,7 +156,7 @@ func (m *Model) handleChrome(id string, ev core.PointerEvent) bool {
 		}
 	}
 
-	if strings.HasPrefix(id, core.ControlIDPrefix) {
+	if strings.HasPrefix(id, engine.ControlIDPrefix) {
 		m.store.ActivateControl(id)
 		return true
 	}

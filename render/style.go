@@ -2,10 +2,9 @@ package render
 
 import (
 	"charm.land/lipgloss/v2"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // A lipgloss.Style is opaque: it does not expose its colours or attributes. To
@@ -76,7 +75,7 @@ func setCell(canvas *lipgloss.Canvas, x, y int, r rune, style uv.Style) {
 //
 // A cell with a background but no content is a space, so the rectangle shows the
 // background colour.
-func fillRect(canvas *lipgloss.Canvas, rect core.Rect, style uv.Style) {
+func fillRect(canvas *lipgloss.Canvas, rect model.Rect, style uv.Style) {
 	for y := int(rect.Y); y < int(rect.Y+rect.Height); y++ {
 		for x := int(rect.X); x < int(rect.X+rect.Width); x++ {
 			if x < 0 || y < 0 || x >= canvas.Width() || y >= canvas.Height() {

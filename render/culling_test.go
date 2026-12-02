@@ -4,28 +4,29 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // TestTheCullingScalesWithTheVisibleElements checks REQ-QUAL-012: rendering
 // cost scales with the visible elements, not with the total.
 func TestTheCullingScalesWithTheVisibleElements(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(120, 40)
 
 	// A thousand nodes, of which ten are on the canvas.
-	nodes := make([]core.Node, 0, 1000)
+	nodes := make([]model.Node, 0, 1000)
 	for i := range 1000 {
-		node := core.NewNode(nodeID(i), core.Point{X: float64(i%25) * 12, Y: float64(i/25) * 6}, "N")
+		node := model.NewNode(nodeID(i), model.Point{X: float64(i%25) * 12, Y: float64(i/25) * 6}, "N")
 		node.WithSize(10, 3)
 		if i < 10 {
-			node.Position = core.Point{X: float64(i%5) * 12, Y: float64(i/5) * 6}
+			node.Position = model.Point{X: float64(i%5) * 12, Y: float64(i/5) * 6}
 		} else {
 			// The rest are far away, off the canvas.
-			node.Position = core.Point{X: 10000 + float64(i%25)*12, Y: 10000 + float64(i/25)*6}
+			node.Position = model.Point{X: 10000 + float64(i%25)*12, Y: 10000 + float64(i/25)*6}
 		}
 		nodes = append(nodes, node)
 	}
@@ -57,18 +58,18 @@ func TestTheCullingScalesWithTheVisibleElements(t *testing.T) {
 // TestTheRenderIsBoundedByTheCanvas checks REQ-RENDER-080: a node outside
 // the canvas is not drawn.
 func TestTheRenderIsBoundedByTheCanvas(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(40, 10)
 
-	inside := core.NewNode("inside", core.Point{X: 1, Y: 1}, "In")
+	inside := model.NewNode("inside", model.Point{X: 1, Y: 1}, "In")
 	inside.WithSize(10, 3)
-	outside := core.NewNode("outside", core.Point{X: 500, Y: 500}, "Out")
+	outside := model.NewNode("outside", model.Point{X: 500, Y: 500}, "Out")
 	outside.WithSize(10, 3)
 
-	if err := store.SetNodes([]core.Node{inside, outside}); err != nil {
+	if err := store.SetNodes([]model.Node{inside, outside}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -86,18 +87,18 @@ func TestTheRenderIsBoundedByTheCanvas(t *testing.T) {
 // BenchmarkRenderWithCulling measures the cost of rendering a graph whose
 // elements are mostly off the canvas (REQ-QUAL-012).
 func BenchmarkRenderWithCulling(b *testing.B) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		b.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(120, 40)
 
-	nodes := make([]core.Node, 0, 1000)
+	nodes := make([]model.Node, 0, 1000)
 	for i := range 1000 {
-		node := core.NewNode(nodeID(i), core.Point{X: float64(i%25) * 12, Y: float64(i/25) * 6}, "N")
+		node := model.NewNode(nodeID(i), model.Point{X: float64(i%25) * 12, Y: float64(i/25) * 6}, "N")
 		node.WithSize(10, 3)
 		if i >= 10 {
-			node.Position = core.Point{X: 10000 + float64(i%25)*12, Y: 10000 + float64(i/25)*6}
+			node.Position = model.Point{X: 10000 + float64(i%25)*12, Y: 10000 + float64(i/25)*6}
 		}
 		nodes = append(nodes, node)
 	}

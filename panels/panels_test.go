@@ -4,13 +4,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
-func snapshotWith(t *testing.T, nodes []core.Node, focused string) core.Snapshot {
+func snapshotWith(t *testing.T, nodes []model.Node, focused string) engine.Snapshot {
 	t.Helper()
 
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -24,7 +25,7 @@ func snapshotWith(t *testing.T, nodes []core.Node, focused string) core.Snapshot
 }
 
 func TestHelpBarDescribesTheBindings(t *testing.T) {
-	bar := NewHelpBar(HelpOptions{KeyMap: core.DefaultKeyMap()})
+	bar := NewHelpBar(HelpOptions{KeyMap: model.DefaultKeyMap()})
 
 	lines := bar.Lines(snapshotWith(t, nil, ""))
 	if len(lines) != 1 {
@@ -39,7 +40,7 @@ func TestHelpBarDescribesTheBindings(t *testing.T) {
 }
 
 func TestHelpBarFollowsTheKeyMap(t *testing.T) {
-	keymap := core.DefaultKeyMap()
+	keymap := model.DefaultKeyMap()
 	keymap.Delete = []string{"x"}
 
 	bar := NewHelpBar(HelpOptions{KeyMap: keymap})
@@ -52,16 +53,16 @@ func TestHelpBarFollowsTheKeyMap(t *testing.T) {
 
 func TestHelpBarIsBottomCentre(t *testing.T) {
 	bar := NewHelpBar(HelpOptions{})
-	if got := bar.Position(); got != core.PanelBottomCenter {
+	if got := bar.Position(); got != engine.PanelBottomCenter {
 		t.Errorf("position = %v, want bottom centre", got)
 	}
 }
 
 func TestInspectorShowsTheFocusedNode(t *testing.T) {
-	node := core.NewNode("a", core.Point{X: 1, Y: 2}, "Build")
+	node := model.NewNode("a", model.Point{X: 1, Y: 2}, "Build")
 
 	inspector := NewInspector(InspectorOptions{})
-	lines := inspector.Lines(snapshotWith(t, []core.Node{node}, "a"))
+	lines := inspector.Lines(snapshotWith(t, []model.Node{node}, "a"))
 
 	joined := strings.Join(lines, "\n")
 	for _, want := range []string{"Build", "ID", "Type", "Label", "Position"} {
@@ -72,14 +73,14 @@ func TestInspectorShowsTheFocusedNode(t *testing.T) {
 }
 
 func TestInspectorUsesTheHostsFields(t *testing.T) {
-	node := core.NewNode("a", core.Point{X: 1, Y: 2}, "Build")
+	node := model.NewNode("a", model.Point{X: 1, Y: 2}, "Build")
 
 	inspector := NewInspector(InspectorOptions{
 		Fields: []Field{
-			{Label: "Kind", Value: func(n core.Node) string { return "service" }},
+			{Label: "Kind", Value: func(n model.Node) string { return "service" }},
 		},
 	})
-	lines := inspector.Lines(snapshotWith(t, []core.Node{node}, "a"))
+	lines := inspector.Lines(snapshotWith(t, []model.Node{node}, "a"))
 
 	if !strings.Contains(strings.Join(lines, "\n"), "Kind: service") {
 		t.Errorf("the inspector does not use the host's field:\n%v", lines)

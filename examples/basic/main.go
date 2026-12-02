@@ -13,26 +13,27 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 func main() {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	if err := store.SetNodes([]core.Node{
-		core.NewNode("hello", core.Point{X: 4, Y: 4}, "Hello"),
-		core.NewNode("world", core.Point{X: 30, Y: 8}, "World"),
+	if err := store.SetNodes([]model.Node{
+		model.NewNode("hello", model.Point{X: 4, Y: 4}, "Hello"),
+		model.NewNode("world", model.Point{X: 30, Y: 8}, "World"),
 	}); err != nil {
 		log.Fatal(err)
 	}
 
-	if err := store.SetEdges([]core.Edge{
-		core.NewEdge("hello-world", "hello", "world"),
+	if err := store.SetEdges([]model.Edge{
+		model.NewEdge("hello-world", "hello", "world"),
 	}); err != nil {
 		log.Fatal(err)
 	}

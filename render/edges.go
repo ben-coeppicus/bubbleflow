@@ -4,9 +4,8 @@ import (
 	"math"
 
 	"charm.land/lipgloss/v2"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	uv "github.com/charmbracelet/ultraviolet"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // edges.go — rasterising an edge's path into cells.
@@ -102,7 +101,7 @@ func (m *edgeMask) glyphFor(x, y int, g glyphs) (rune, bool) {
 // walkPath records the cells a polyline passes through.
 //
 // The polyline is in screen space.
-func (m *edgeMask) walkPath(points []core.Point) {
+func (m *edgeMask) walkPath(points []model.Point) {
 	if len(points) < 2 {
 		return
 	}
@@ -114,7 +113,7 @@ func (m *edgeMask) walkPath(points []core.Point) {
 
 // walkSegment records the cells of one segment, using Bresenham so that the
 // cells are evenly spaced.
-func (m *edgeMask) walkSegment(a, b core.Point) {
+func (m *edgeMask) walkSegment(a, b model.Point) {
 	x0 := int(math.Round(a.X))
 	y0 := int(math.Round(a.Y))
 	x1 := int(math.Round(b.X))
@@ -158,16 +157,16 @@ func (m *edgeMask) walkSegment(a, b core.Point) {
 // edgeGeometry is an edge's path in screen space.
 type edgeGeometry struct {
 	// Points is the polyline in screen space.
-	Points []core.Point
+	Points []model.Point
 
 	// LabelPos is where the label goes, in screen space.
-	LabelPos core.Point
+	LabelPos model.Point
 }
 
 // bounds returns the rectangle that contains the geometry, in screen cells.
-func (e edgeGeometry) bounds() core.Rect {
+func (e edgeGeometry) bounds() model.Rect {
 	if len(e.Points) == 0 {
-		return core.Rect{}
+		return model.Rect{}
 	}
 
 	minX, minY := e.Points[0].X, e.Points[0].Y
@@ -180,7 +179,7 @@ func (e edgeGeometry) bounds() core.Rect {
 		maxY = math.Max(maxY, p.Y)
 	}
 
-	return core.Rect{
+	return model.Rect{
 		X:      minX,
 		Y:      minY,
 		Width:  maxX - minX + 1,
@@ -190,13 +189,13 @@ func (e edgeGeometry) bounds() core.Rect {
 
 // visible reports whether the geometry touches a canvas of the given size.
 func (e edgeGeometry) visible(width, height int) bool {
-	canvas := core.Rect{X: 0, Y: 0, Width: float64(width), Height: float64(height)}
+	canvas := model.Rect{X: 0, Y: 0, Width: float64(width), Height: float64(height)}
 	return e.bounds().Intersects(canvas)
 }
 
 // screenPath transforms a path from flow space into screen space.
-func screenPath(path core.Path, viewport core.Viewport) edgeGeometry {
-	points := make([]core.Point, 0, len(path.Points))
+func screenPath(path model.Path, viewport model.Viewport) edgeGeometry {
+	points := make([]model.Point, 0, len(path.Points))
 	for _, p := range path.Points {
 		points = append(points, viewport.Project(p))
 	}
@@ -263,8 +262,8 @@ func (r *Renderer) drawEdge(canvas *lipgloss.Canvas, geom edgeGeometry, style uv
 //
 // The marker sits one cell *outside* the node it points at, so that the node's
 // border does not cover it.
-func (r *Renderer) drawMarker(canvas *lipgloss.Canvas, geom edgeGeometry, marker *core.Marker, atEnd bool, style uv.Style, g glyphs) {
-	if marker == nil || marker.Type == core.MarkerNone {
+func (r *Renderer) drawMarker(canvas *lipgloss.Canvas, geom edgeGeometry, marker *model.Marker, atEnd bool, style uv.Style, g glyphs) {
+	if marker == nil || marker.Type == model.MarkerNone {
 		return
 	}
 
@@ -275,15 +274,15 @@ func (r *Renderer) drawMarker(canvas *lipgloss.Canvas, geom edgeGeometry, marker
 
 	var glyph rune
 	switch marker.Type {
-	case core.MarkerArrow:
+	case model.MarkerArrow:
 		glyph = g.markerArrow[direction]
-	case core.MarkerArrowClosed:
+	case model.MarkerArrowClosed:
 		glyph = g.markerArrowClosed[direction]
-	case core.MarkerCircle:
+	case model.MarkerCircle:
 		glyph = g.markerCircle
-	case core.MarkerSquare:
+	case model.MarkerSquare:
 		glyph = g.markerSquare
-	case core.MarkerDiamond:
+	case model.MarkerDiamond:
 		glyph = g.markerDiamond
 	default:
 		return
@@ -308,12 +307,12 @@ func (r *Renderer) drawMarker(canvas *lipgloss.Canvas, geom edgeGeometry, marker
 // The start marker is measured from the path's *first* point, not its
 // second: a straight edge has only two points, and its second point is the
 // far end of the edge.
-func markerPlacement(points []core.Point, atEnd bool) (core.Point, int, bool) {
+func markerPlacement(points []model.Point, atEnd bool) (model.Point, int, bool) {
 	if len(points) < 2 {
-		return core.Point{}, 0, false
+		return model.Point{}, 0, false
 	}
 
-	var from, to core.Point
+	var from, to model.Point
 	if atEnd {
 		from, to = points[len(points)-2], points[len(points)-1]
 	} else {
@@ -326,17 +325,17 @@ func markerPlacement(points []core.Point, atEnd bool) (core.Point, int, bool) {
 	dx := to.X - from.X
 	dy := to.Y - from.Y
 	if dx == 0 && dy == 0 {
-		return core.Point{}, 0, false
+		return model.Point{}, 0, false
 	}
 
 	sx := signFloat(dx)
 	sy := signFloat(dy)
 
-	var position core.Point
+	var position model.Point
 	if atEnd {
-		position = core.Point{X: to.X - sx, Y: to.Y - sy}
+		position = model.Point{X: to.X - sx, Y: to.Y - sy}
 	} else {
-		position = core.Point{X: from.X + sx, Y: from.Y + sy}
+		position = model.Point{X: from.X + sx, Y: from.Y + sy}
 	}
 
 	return position, arrowDirection(dx, dy), true

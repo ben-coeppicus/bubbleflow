@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // The tests in this file cover the parts of the renderer's surface that the
@@ -55,21 +56,21 @@ func TestTheNodeTypesAreDescribed(t *testing.T) {
 }
 
 func TestTheStaticPanelIsAPanel(t *testing.T) {
-	panel := NewStaticPanel("mine", core.PanelTopLeft, []string{"hello"})
+	panel := NewStaticPanel("mine", engine.PanelTopLeft, []string{"hello"})
 
 	if panel.ID() != "mine" {
 		t.Errorf("the panel's id is %q", panel.ID())
 	}
-	if panel.Position() != core.PanelTopLeft {
+	if panel.Position() != engine.PanelTopLeft {
 		t.Errorf("the panel's position is %v", panel.Position())
 	}
-	if lines := panel.Lines(core.Snapshot{}); len(lines) != 1 || lines[0] != "hello" {
+	if lines := panel.Lines(engine.Snapshot{}); len(lines) != 1 || lines[0] != "hello" {
 		t.Errorf("the panel's lines are %v", lines)
 	}
 }
 
 func TestThePanelsAreDrawn(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -77,7 +78,7 @@ func TestThePanelsAreDrawn(t *testing.T) {
 
 	r := New(Options{})
 	r.SetPanels([]PanelContent{
-		NewStaticPanel("mine", core.PanelTopLeft, []string{"HELLO"}),
+		NewStaticPanel("mine", engine.PanelTopLeft, []string{"HELLO"}),
 	})
 
 	frame := r.Render(store.Snapshot(), 60, 20)
@@ -96,7 +97,7 @@ func TestTheToolbarsAreDrawn(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
 	r := New(Options{})
-	r.SetToolbars(func(snapshot core.Snapshot) []Toolbar {
+	r.SetToolbars(func(snapshot engine.Snapshot) []Toolbar {
 		return []Toolbar{
 			{ID: "toolbar:build", NodeID: "build", Lines: []string{"TOOL"}},
 		}
@@ -112,9 +113,9 @@ func TestTheToolbarsAreDrawn(t *testing.T) {
 func TestTheEdgeLabelIsDrawn(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	edge := core.NewEdge("e", "build", "deploy")
+	edge := model.NewEdge("e", "build", "deploy")
 	edge.Label = "yes"
-	if err := store.SetEdges([]core.Edge{edge}); err != nil {
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
 		t.Fatalf("SetEdges: %v", err)
 	}
 
@@ -140,7 +141,7 @@ func TestTheLightThemeIsUsable(t *testing.T) {
 func TestTheAsciiGlyphSetIsUsed(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	r := New(Options{GlyphSet: core.GlyphSetASCII})
+	r := New(Options{GlyphSet: engine.GlyphSetASCII})
 	frame := r.Render(store.Snapshot(), 60, 12)
 
 	text := screenText(frame)
@@ -155,7 +156,7 @@ func TestTheAsciiGlyphSetIsUsed(t *testing.T) {
 func TestTheNerdFontGlyphSetIsUsed(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	r := New(Options{GlyphSet: core.GlyphSetNerdFont})
+	r := New(Options{GlyphSet: engine.GlyphSetNerdFont})
 	frame := r.Render(store.Snapshot(), 60, 12)
 
 	if frame == nil {
@@ -164,16 +165,16 @@ func TestTheNerdFontGlyphSetIsUsed(t *testing.T) {
 }
 
 func TestANodeRendererMayDrawWithoutAFrame(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 20)
 
-	node := core.NewNode("a", core.Point{X: 2, Y: 2}, "A")
+	node := model.NewNode("a", model.Point{X: 2, Y: 2}, "A")
 	node.WithType("free")
 	node.WithSize(20, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 

@@ -4,35 +4,36 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // storeWith builds a store with a single edge between two nodes.
-func storeWith(t *testing.T, edge core.Edge) *core.Store {
+func storeWith(t *testing.T, edge model.Edge) *engine.Store {
 	t.Helper()
 
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 20)
 
-	from := core.NewNode("from", core.Point{X: 2, Y: 4}, "From")
+	from := model.NewNode("from", model.Point{X: 2, Y: 4}, "From")
 	from.WithSize(10, 3)
-	to := core.NewNode("to", core.Point{X: 40, Y: 4}, "To")
+	to := model.NewNode("to", model.Point{X: 40, Y: 4}, "To")
 	to.WithSize(10, 3)
 
-	if err := store.SetNodes([]core.Node{from, to}); err != nil {
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
-	if err := store.SetEdges([]core.Edge{edge}); err != nil {
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
 		t.Fatalf("SetEdges: %v", err)
 	}
 
 	return store
 }
 
-func render(t *testing.T, store *core.Store) string {
+func render(t *testing.T, store *engine.Store) string {
 	t.Helper()
 
 	r := New(Options{})
@@ -40,8 +41,8 @@ func render(t *testing.T, store *core.Store) string {
 }
 
 func TestMarkerEndIsDrawn(t *testing.T) {
-	edge := core.NewEdge("e", "from", "to")
-	edge.MarkerEnd = &core.Marker{Type: core.MarkerArrowClosed}
+	edge := model.NewEdge("e", "from", "to")
+	edge.MarkerEnd = &model.Marker{Type: model.MarkerArrowClosed}
 
 	text := render(t, storeWith(t, edge))
 
@@ -51,8 +52,8 @@ func TestMarkerEndIsDrawn(t *testing.T) {
 }
 
 func TestMarkerStartIsDrawn(t *testing.T) {
-	edge := core.NewEdge("e", "from", "to")
-	edge.MarkerStart = &core.Marker{Type: core.MarkerArrow}
+	edge := model.NewEdge("e", "from", "to")
+	edge.MarkerStart = &model.Marker{Type: model.MarkerArrow}
 
 	text := render(t, storeWith(t, edge))
 
@@ -62,8 +63,8 @@ func TestMarkerStartIsDrawn(t *testing.T) {
 }
 
 func TestMarkerSitsOutsideTheNode(t *testing.T) {
-	edge := core.NewEdge("e", "from", "to")
-	edge.MarkerEnd = &core.Marker{Type: core.MarkerArrowClosed}
+	edge := model.NewEdge("e", "from", "to")
+	edge.MarkerEnd = &model.Marker{Type: model.MarkerArrowClosed}
 
 	store := storeWith(t, edge)
 	r := New(Options{})
@@ -88,7 +89,7 @@ func TestMarkerSitsOutsideTheNode(t *testing.T) {
 
 func TestMarkerPointsAlongTheEdge(t *testing.T) {
 	// An edge that goes downwards should have a marker that points down.
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,21 +97,21 @@ func TestMarkerPointsAlongTheEdge(t *testing.T) {
 
 	// The edge leaves the source at its bottom and arrives at the target at
 	// its top, so it runs straight down the screen.
-	from := core.NewNode("from", core.Point{X: 2, Y: 2}, "From")
+	from := model.NewNode("from", model.Point{X: 2, Y: 2}, "From")
 	from.WithSize(10, 3)
-	from.SourcePosition = core.PositionBottom
+	from.SourcePosition = model.PositionBottom
 
-	to := core.NewNode("to", core.Point{X: 2, Y: 12}, "To")
+	to := model.NewNode("to", model.Point{X: 2, Y: 12}, "To")
 	to.WithSize(10, 3)
-	to.TargetPosition = core.PositionTop
+	to.TargetPosition = model.PositionTop
 
-	if err := store.SetNodes([]core.Node{from, to}); err != nil {
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
 		t.Fatal(err)
 	}
 
-	edge := core.NewEdge("e", "from", "to")
-	edge.MarkerEnd = &core.Marker{Type: core.MarkerArrowClosed}
-	if err := store.SetEdges([]core.Edge{edge}); err != nil {
+	edge := model.NewEdge("e", "from", "to")
+	edge.MarkerEnd = &model.Marker{Type: model.MarkerArrowClosed}
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -131,7 +132,7 @@ func TestMarkerPointsAlongTheEdge(t *testing.T) {
 }
 
 func TestNoMarkerIsDrawnByDefault(t *testing.T) {
-	text := render(t, storeWith(t, core.NewEdge("e", "from", "to")))
+	text := render(t, storeWith(t, model.NewEdge("e", "from", "to")))
 
 	if strings.Contains(text, "▶") || strings.Contains(text, "◆") {
 		t.Errorf("a marker was drawn without one being asked for:\n%s", text)
@@ -139,7 +140,7 @@ func TestNoMarkerIsDrawnByDefault(t *testing.T) {
 }
 
 func TestAnimatedEdgeIsDashed(t *testing.T) {
-	edge := core.NewEdge("e", "from", "to")
+	edge := model.NewEdge("e", "from", "to")
 	edge.Animated = true
 
 	store := storeWith(t, edge)
@@ -160,7 +161,7 @@ func TestAnimatedEdgeIsDashed(t *testing.T) {
 }
 
 func TestDashPhaseShiftsThePattern(t *testing.T) {
-	edge := core.NewEdge("e", "from", "to")
+	edge := model.NewEdge("e", "from", "to")
 	edge.Animated = true
 
 	store := storeWith(t, edge)
@@ -175,7 +176,7 @@ func TestDashPhaseShiftsThePattern(t *testing.T) {
 }
 
 func TestStaticEdgeIsNotDashed(t *testing.T) {
-	store := storeWith(t, core.NewEdge("e", "from", "to"))
+	store := storeWith(t, model.NewEdge("e", "from", "to"))
 	r := New(Options{})
 
 	frame := r.RenderFrame(store.Snapshot(), 60, 20, 0)
@@ -192,20 +193,20 @@ func TestStaticEdgeIsNotDashed(t *testing.T) {
 }
 
 func TestToolbarIsDrawnAboveItsNode(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(60, 20)
 
-	node := core.NewNode("a", core.Point{X: 10, Y: 8}, "Node")
+	node := model.NewNode("a", model.Point{X: 10, Y: 8}, "Node")
 	node.WithSize(12, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
 	r := New(Options{
-		Toolbars: func(core.Snapshot) []Toolbar {
+		Toolbars: func(engine.Snapshot) []Toolbar {
 			return []Toolbar{{NodeID: "a", Lines: []string{"Action"}}}
 		},
 	})
@@ -219,20 +220,20 @@ func TestToolbarIsDrawnAboveItsNode(t *testing.T) {
 }
 
 func TestToolbarFlipsBelowWhenThereIsNoRoomAbove(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(60, 20)
 
-	node := core.NewNode("a", core.Point{X: 10, Y: 0}, "Node")
+	node := model.NewNode("a", model.Point{X: 10, Y: 0}, "Node")
 	node.WithSize(12, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
 	r := New(Options{
-		Toolbars: func(core.Snapshot) []Toolbar {
+		Toolbars: func(engine.Snapshot) []Toolbar {
 			return []Toolbar{{NodeID: "a", Lines: []string{"Action"}}}
 		},
 	})
@@ -258,20 +259,20 @@ func TestToolbarFlipsBelowWhenThereIsNoRoomAbove(t *testing.T) {
 }
 
 func TestToolbarStaysWithinTheCanvas(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(40, 20)
 
-	node := core.NewNode("a", core.Point{X: 30, Y: 8}, "Node")
+	node := model.NewNode("a", model.Point{X: 30, Y: 8}, "Node")
 	node.WithSize(8, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
 	r := New(Options{
-		Toolbars: func(core.Snapshot) []Toolbar {
+		Toolbars: func(engine.Snapshot) []Toolbar {
 			return []Toolbar{{NodeID: "a", Lines: []string{"A very long toolbar"}}}
 		},
 	})
@@ -290,7 +291,7 @@ func TestToolbarStaysWithinTheCanvas(t *testing.T) {
 }
 
 func TestToolbarIsFlippedToTheLeftOfItsNode(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,14 +299,14 @@ func TestToolbarIsFlippedToTheLeftOfItsNode(t *testing.T) {
 
 	// The node is against the right-hand edge, so a toolbar centred on it
 	// would hang off the canvas.
-	node := core.NewNode("a", core.Point{X: 30, Y: 8}, "Node")
+	node := model.NewNode("a", model.Point{X: 30, Y: 8}, "Node")
 	node.WithSize(8, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
 	r := New(Options{
-		Toolbars: func(core.Snapshot) []Toolbar {
+		Toolbars: func(engine.Snapshot) []Toolbar {
 			return []Toolbar{{NodeID: "a", Lines: []string{"Act"}}}
 		},
 	})
@@ -330,12 +331,12 @@ func TestToolbarIsFlippedToTheLeftOfItsNode(t *testing.T) {
 }
 
 func TestEdgeToolbarIsDrawn(t *testing.T) {
-	edge := core.NewEdge("e", "from", "to")
+	edge := model.NewEdge("e", "from", "to")
 
 	store := storeWith(t, edge)
 
 	r := New(Options{
-		Toolbars: func(core.Snapshot) []Toolbar {
+		Toolbars: func(engine.Snapshot) []Toolbar {
 			return []Toolbar{{EdgeID: "e", Lines: []string{"Path"}}}
 		},
 	})

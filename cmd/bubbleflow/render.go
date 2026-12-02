@@ -5,8 +5,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/internal/flowfile"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 )
 
@@ -33,7 +34,7 @@ flow whatever its coordinates.`,
 				return err
 			}
 
-			store, err := core.NewStore(core.DefaultOptions())
+			store, err := engine.NewStore(engine.DefaultOptions())
 			if err != nil {
 				return fmt.Errorf("new store: %w", err)
 			}
@@ -42,8 +43,8 @@ flow whatever its coordinates.`,
 			}
 
 			store.SetSize(cols, rows)
-			if err := store.FitView(core.FitViewOptions{
-				Padding: core.Padding{Fraction: 0.05},
+			if err := store.FitView(engine.FitViewOptions{
+				Padding: model.Padding{Fraction: 0.05},
 			}); err != nil {
 				return fmt.Errorf("fit view: %w", err)
 			}

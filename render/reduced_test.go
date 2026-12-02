@@ -4,28 +4,29 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // The tests in this file cover the reduced-detail mode and the resize
 // corners.
 
 func TestTheReducedModeLeavesOutTheText(t *testing.T) {
-	opts := core.DefaultOptions()
+	opts := engine.DefaultOptions()
 	opts.Rendering.BudgetedModeThreshold = 1
 
-	store, err := core.NewStore(opts)
+	store, err := engine.NewStore(opts)
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 12)
 
-	build := core.NewNode("build", core.Point{X: 2, Y: 2}, "Build")
+	build := model.NewNode("build", model.Point{X: 2, Y: 2}, "Build")
 	build.WithSize(16, 3)
-	deploy := core.NewNode("deploy", core.Point{X: 38, Y: 2}, "Deploy")
+	deploy := model.NewNode("deploy", model.Point{X: 38, Y: 2}, "Deploy")
 	deploy.WithSize(16, 3)
 
-	if err := store.SetNodes([]core.Node{build, deploy}); err != nil {
+	if err := store.SetNodes([]model.Node{build, deploy}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 

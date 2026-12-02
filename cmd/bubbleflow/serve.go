@@ -11,8 +11,9 @@ import (
 	wishbubbletea "charm.land/wish/v2/bubbletea"
 	"github.com/spf13/cobra"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/internal/hostkey"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
@@ -81,22 +82,22 @@ so on a network you trust.`,
 // Each connection gets its own store, so two people editing at the same time
 // do not share a graph (Q-62: one *Store per flow).
 func newFlow(_ ssh.Session) (tea.Model, []tea.ProgramOption) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		return nil, nil
 	}
 
-	nodes := []core.Node{
-		core.NewNode("in", core.Point{X: 2, Y: 4}, "Source"),
-		core.NewNode("work", core.Point{X: 26, Y: 4}, "Transform"),
-		core.NewNode("out", core.Point{X: 50, Y: 4}, "Sink"),
+	nodes := []model.Node{
+		model.NewNode("in", model.Point{X: 2, Y: 4}, "Source"),
+		model.NewNode("work", model.Point{X: 26, Y: 4}, "Transform"),
+		model.NewNode("out", model.Point{X: 50, Y: 4}, "Sink"),
 	}
 	if err := store.SetNodes(nodes); err != nil {
 		return nil, nil
 	}
-	if err := store.SetEdges([]core.Edge{
-		core.NewEdge("in-work", "in", "work"),
-		core.NewEdge("work-out", "work", "out"),
+	if err := store.SetEdges([]model.Edge{
+		model.NewEdge("in-work", "in", "work"),
+		model.NewEdge("work-out", "work", "out"),
 	}); err != nil {
 		return nil, nil
 	}

@@ -4,9 +4,8 @@ import (
 	"math"
 
 	"charm.land/lipgloss/v2"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	uv "github.com/charmbracelet/ultraviolet"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // braille.go — the optional Braille edge renderer.
@@ -45,7 +44,7 @@ func NewBrailleEdgeRendererOfType(edgeType string) EdgeRenderer {
 			edgeType = ctx.Edge.Type
 		}
 
-		params := core.PathParams{
+		params := model.PathParams{
 			SourceX:        ctx.Path.Source.X,
 			SourceY:        ctx.Path.Source.Y,
 			TargetX:        ctx.Path.Target.X,
@@ -54,7 +53,7 @@ func NewBrailleEdgeRendererOfType(edgeType string) EdgeRenderer {
 			TargetPosition: ctx.Path.TargetPosition,
 		}
 
-		path := core.EdgePath(edgeType, params)
+		path := model.EdgePath(edgeType, params)
 
 		return EdgeGeometry{Points: path.Points, LabelPos: path.LabelPos}
 	}
@@ -104,7 +103,7 @@ func (m *brailleMask) addDot(dotX, dotY int) {
 //
 // The polyline is in screen space; the walk is in dot space, which is twice as
 // wide and four times as tall.
-func (m *brailleMask) walkPath(points []core.Point) {
+func (m *brailleMask) walkPath(points []model.Point) {
 	if len(points) < 2 {
 		return
 	}
@@ -115,7 +114,7 @@ func (m *brailleMask) walkPath(points []core.Point) {
 }
 
 // walkSegment records the dots of one segment.
-func (m *brailleMask) walkSegment(a, b core.Point) {
+func (m *brailleMask) walkSegment(a, b model.Point) {
 	x0 := int(math.Round(a.X * brailleColumns))
 	y0 := int(math.Round(a.Y * brailleRows))
 	x1 := int(math.Round(b.X * brailleColumns))

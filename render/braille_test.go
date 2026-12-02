@@ -3,7 +3,7 @@ package render
 import (
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // The Braille edge renderer draws its edges with dots rather than with
@@ -12,9 +12,9 @@ import (
 func TestTheBrailleEdgeIsDrawnWithDots(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	edge := core.NewEdge("e", "build", "deploy")
+	edge := model.NewEdge("e", "build", "deploy")
 	edge.Type = "braille"
-	if err := store.SetEdges([]core.Edge{edge}); err != nil {
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
 		t.Fatalf("SetEdges: %v", err)
 	}
 
@@ -41,9 +41,9 @@ func TestTheBrailleEdgeIsDrawnWithDots(t *testing.T) {
 func TestTheBrailleRendererUsesTheDefaultGeometry(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	edge := core.NewEdge("e", "build", "deploy")
+	edge := model.NewEdge("e", "build", "deploy")
 	edge.Type = "braille"
-	if err := store.SetEdges([]core.Edge{edge}); err != nil {
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
 		t.Fatalf("SetEdges: %v", err)
 	}
 
@@ -71,14 +71,14 @@ func TestTheBrailleRendererUsesTheDefaultGeometry(t *testing.T) {
 func TestTheBrailleRendererCanUseAnotherGeometry(t *testing.T) {
 	store := buildStore(t, 60, 12)
 
-	edge := core.NewEdge("e", "build", "deploy")
+	edge := model.NewEdge("e", "build", "deploy")
 	edge.Type = "smooth"
-	if err := store.SetEdges([]core.Edge{edge}); err != nil {
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
 		t.Fatalf("SetEdges: %v", err)
 	}
 
 	r := New(Options{})
-	r.RegisterBrailleEdgeType("smooth", NewBrailleEdgeRendererOfType(core.EdgeTypeSmoothStep))
+	r.RegisterBrailleEdgeType("smooth", NewBrailleEdgeRendererOfType(model.EdgeTypeSmoothStep))
 
 	frame := r.Render(store.Snapshot(), 60, 12)
 

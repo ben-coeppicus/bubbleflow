@@ -2,15 +2,15 @@ package render
 
 import (
 	"charm.land/lipgloss/v2"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/charmbracelet/x/ansi"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // overlays.go — the things drawn on top of the graph.
 
 // drawOverlays draws the selection rectangle and the live connection line.
-func (r *Renderer) drawOverlays(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
+func (r *Renderer) drawOverlays(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	r.drawSelectionRect(canvas, snapshot)
 	r.drawConnectionLine(canvas, snapshot)
 }
@@ -18,7 +18,7 @@ func (r *Renderer) drawOverlays(canvas *lipgloss.Canvas, snapshot core.Snapshot)
 // drawSelectionRect draws the rubber-band rectangle.
 //
 // The rectangle is in flow space, so it is projected before it is drawn.
-func (r *Renderer) drawSelectionRect(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
+func (r *Renderer) drawSelectionRect(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	rect, ok := snapshot.SelectionRect()
 	if !ok || rect.IsEmpty() {
 		return
@@ -26,8 +26,8 @@ func (r *Renderer) drawSelectionRect(canvas *lipgloss.Canvas, snapshot core.Snap
 
 	style := styleOf(r.theme.SelectionRect)
 
-	topLeft := snapshot.Viewport().Project(core.Point{X: rect.X, Y: rect.Y})
-	bottomRight := snapshot.Viewport().Project(core.Point{X: rect.X + rect.Width, Y: rect.Y + rect.Height})
+	topLeft := snapshot.Viewport().Project(model.Point{X: rect.X, Y: rect.Y})
+	bottomRight := snapshot.Viewport().Project(model.Point{X: rect.X + rect.Width, Y: rect.Y + rect.Height})
 
 	top := int(topLeft.Y)
 	bottom := int(bottomRight.Y)
@@ -45,7 +45,7 @@ func (r *Renderer) drawSelectionRect(canvas *lipgloss.Canvas, snapshot core.Snap
 }
 
 // drawConnectionLine draws the live connection preview.
-func (r *Renderer) drawConnectionLine(canvas *lipgloss.Canvas, snapshot core.Snapshot) {
+func (r *Renderer) drawConnectionLine(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	state := snapshot.ConnectionState()
 	if !state.InProgress {
 		return

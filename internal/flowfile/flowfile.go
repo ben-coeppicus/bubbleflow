@@ -32,7 +32,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // File is the on-disk representation of a graph.
@@ -195,11 +196,11 @@ func (f File) Validate() error {
 }
 
 // EngineNodes converts the file's nodes into engine nodes.
-func (f File) EngineNodes() []core.Node {
-	nodes := make([]core.Node, 0, len(f.Nodes))
+func (f File) EngineNodes() []model.Node {
+	nodes := make([]model.Node, 0, len(f.Nodes))
 
 	for _, fn := range f.Nodes {
-		n := core.NewNode(fn.ID, core.Point{X: fn.Position.X, Y: fn.Position.Y}, fn.Label)
+		n := model.NewNode(fn.ID, model.Point{X: fn.Position.X, Y: fn.Position.Y}, fn.Label)
 		n.WithType(fn.Type)
 
 		if fn.Width > 0 || fn.Height > 0 {
@@ -219,11 +220,11 @@ func (f File) EngineNodes() []core.Node {
 }
 
 // EngineEdges converts the file's edges into engine edges.
-func (f File) EngineEdges() []core.Edge {
-	edges := make([]core.Edge, 0, len(f.Edges))
+func (f File) EngineEdges() []model.Edge {
+	edges := make([]model.Edge, 0, len(f.Edges))
 
 	for _, fe := range f.Edges {
-		e := core.NewEdge(fe.ID, fe.Source, fe.Target)
+		e := model.NewEdge(fe.ID, fe.Source, fe.Target)
 		e.WithType(fe.Type)
 		e.WithLabel(fe.Label)
 
@@ -243,7 +244,7 @@ func (f File) EngineEdges() []core.Edge {
 }
 
 // Apply loads the file into a store.
-func (f File) Apply(store *core.Store) error {
+func (f File) Apply(store *engine.Store) error {
 	if err := store.SetNodes(f.EngineNodes()); err != nil {
 		return fmt.Errorf("set nodes: %w", err)
 	}
@@ -257,7 +258,7 @@ func (f File) Apply(store *core.Store) error {
 // FromSnapshot builds a flow file from a snapshot.
 //
 // The result is sorted, so it is stable between runs and diffs cleanly.
-func FromSnapshot(snapshot core.Snapshot) File {
+func FromSnapshot(snapshot engine.Snapshot) File {
 	f := File{
 		Nodes: make([]Node, 0, len(snapshot.Nodes())),
 		Edges: make([]Edge, 0, len(snapshot.Edges())),

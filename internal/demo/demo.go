@@ -12,7 +12,8 @@ package demo
 import (
 	"fmt"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // Graph returns the demo pipeline.
@@ -22,13 +23,13 @@ import (
 //	checkout ─┬─▶ build ─┐
 //	          ├─▶ test  ─┼─▶ deploy
 //	          └─▶ lint  ─┘
-func Graph() ([]core.Node, []core.Edge, error) {
-	nodes := []core.Node{
-		core.NewNode("checkout", core.Point{X: 0, Y: 6}, "Checkout"),
-		core.NewNode("build", core.Point{X: 26, Y: 0}, "Build"),
-		core.NewNode("test", core.Point{X: 26, Y: 6}, "Test"),
-		core.NewNode("lint", core.Point{X: 26, Y: 12}, "Lint"),
-		core.NewNode("deploy", core.Point{X: 52, Y: 6}, "Deploy"),
+func Graph() ([]model.Node, []model.Edge, error) {
+	nodes := []model.Node{
+		model.NewNode("checkout", model.Point{X: 0, Y: 6}, "Checkout"),
+		model.NewNode("build", model.Point{X: 26, Y: 0}, "Build"),
+		model.NewNode("test", model.Point{X: 26, Y: 6}, "Test"),
+		model.NewNode("lint", model.Point{X: 26, Y: 12}, "Lint"),
+		model.NewNode("deploy", model.Point{X: 52, Y: 6}, "Deploy"),
 	}
 
 	nodes[0].WithType("input").WithSize(20, 3)
@@ -37,16 +38,16 @@ func Graph() ([]core.Node, []core.Edge, error) {
 	}
 	nodes[4].WithType("output").WithSize(20, 3)
 
-	edges := []core.Edge{
-		core.NewEdge("checkout-build", "checkout", "build"),
-		core.NewEdge("checkout-test", "checkout", "test"),
-		core.NewEdge("checkout-lint", "checkout", "lint"),
-		core.NewEdge("build-deploy", "build", "deploy"),
-		core.NewEdge("test-deploy", "test", "deploy"),
-		core.NewEdge("lint-deploy", "lint", "deploy"),
+	edges := []model.Edge{
+		model.NewEdge("checkout-build", "checkout", "build"),
+		model.NewEdge("checkout-test", "checkout", "test"),
+		model.NewEdge("checkout-lint", "checkout", "lint"),
+		model.NewEdge("build-deploy", "build", "deploy"),
+		model.NewEdge("test-deploy", "test", "deploy"),
+		model.NewEdge("lint-deploy", "lint", "deploy"),
 	}
 	for i := range edges {
-		edges[i].WithMarkerEnd(core.Marker{Type: core.MarkerArrowClosed})
+		edges[i].WithMarkerEnd(model.Marker{Type: model.MarkerArrowClosed})
 	}
 
 	return nodes, edges, nil
@@ -56,13 +57,13 @@ func Graph() ([]core.Node, []core.Edge, error) {
 //
 // The options are the library's defaults, plus a dotted background — the
 // background is off by default (Q-57) but the demo looks better with it.
-func NewStore() (*core.Store, error) {
-	opts := core.DefaultOptions()
-	opts.Chrome.Background.Variant = core.BackgroundDots
+func NewStore() (*engine.Store, error) {
+	opts := engine.DefaultOptions()
+	opts.Chrome.Background.Variant = engine.BackgroundDots
 	opts.Chrome.Background.Gap = 4
 	opts.Chrome.Panels.EnableHelp = true
 
-	store, err := core.NewStore(opts)
+	store, err := engine.NewStore(opts)
 	if err != nil {
 		return nil, fmt.Errorf("new store: %w", err)
 	}

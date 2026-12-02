@@ -17,13 +17,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 func main() {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -75,22 +76,22 @@ func register(r *render.Renderer) {
 }
 
 // seed fills the store with the nodes the custom renderers are for.
-func seed(store *core.Store) error {
-	db := core.NewNode("db", core.Point{X: 4, Y: 4}, "postgres")
+func seed(store *engine.Store) error {
+	db := model.NewNode("db", model.Point{X: 4, Y: 4}, "postgres")
 	db.WithType("database").WithSize(24, 5).WithData("1.2M")
 
-	api := core.NewNode("api", core.Point{X: 36, Y: 4}, "api")
+	api := model.NewNode("api", model.Point{X: 36, Y: 4}, "api")
 	api.WithType("service").WithSize(20, 3)
 
-	note := core.NewNode("note", core.Point{X: 36, Y: 12}, "← the only write path")
+	note := model.NewNode("note", model.Point{X: 36, Y: 12}, "← the only write path")
 	note.WithType("note").WithSize(26, 1)
 
-	if err := store.SetNodes([]core.Node{db, api, note}); err != nil {
+	if err := store.SetNodes([]model.Node{db, api, note}); err != nil {
 		return fmt.Errorf("set nodes: %w", err)
 	}
 
-	if err := store.SetEdges([]core.Edge{
-		core.NewEdge("db-api", "db", "api"),
+	if err := store.SetEdges([]model.Edge{
+		model.NewEdge("db-api", "db", "api"),
 	}); err != nil {
 		return fmt.Errorf("set edges: %w", err)
 	}

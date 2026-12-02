@@ -3,7 +3,8 @@ package tea
 import (
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 )
 
@@ -11,35 +12,35 @@ import (
 func newModelWithEdge(t *testing.T, animated bool) *Model {
 	t.Helper()
 
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 20)
 
-	from := core.NewNode("from", core.Point{X: 2, Y: 4}, "From")
+	from := model.NewNode("from", model.Point{X: 2, Y: 4}, "From")
 	from.WithSize(10, 3)
-	to := core.NewNode("to", core.Point{X: 40, Y: 4}, "To")
+	to := model.NewNode("to", model.Point{X: 40, Y: 4}, "To")
 	to.WithSize(10, 3)
 
-	if err := store.SetNodes([]core.Node{from, to}); err != nil {
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
-	edge := core.NewEdge("e", "from", "to")
+	edge := model.NewEdge("e", "from", "to")
 	edge.Animated = animated
-	if err := store.SetEdges([]core.Edge{edge}); err != nil {
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
 		t.Fatalf("SetEdges: %v", err)
 	}
 
-	model, err := New(Options{
+	flow, err := New(Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
-	return model
+	return flow
 }
 
 func TestAnimatedEdgeSchedulesATick(t *testing.T) {

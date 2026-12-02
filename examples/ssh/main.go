@@ -28,8 +28,9 @@ import (
 	"charm.land/wish/v2"
 	wishbubbletea "charm.land/wish/v2/bubbletea"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/internal/hostkey"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
@@ -92,7 +93,7 @@ func serve(addr string) error {
 // Each connection gets its own store, so two people editing at the same time
 // do not share a graph (Q-62: one *Store per flow).
 func newFlow(sess ssh.Session) (tea.Model, []tea.ProgramOption) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		log.Printf("bubbleflow: new store: %v", err)
 		return nil, nil
@@ -115,11 +116,11 @@ func newFlow(sess ssh.Session) (tea.Model, []tea.ProgramOption) {
 }
 
 // seed fills the store with a small pipeline.
-func seed(store *core.Store) error {
-	nodes := []core.Node{
-		core.NewNode("in", core.Point{X: 2, Y: 4}, "Source"),
-		core.NewNode("work", core.Point{X: 26, Y: 4}, "Transform"),
-		core.NewNode("out", core.Point{X: 50, Y: 4}, "Sink"),
+func seed(store *engine.Store) error {
+	nodes := []model.Node{
+		model.NewNode("in", model.Point{X: 2, Y: 4}, "Source"),
+		model.NewNode("work", model.Point{X: 26, Y: 4}, "Transform"),
+		model.NewNode("out", model.Point{X: 50, Y: 4}, "Sink"),
 	}
 	nodes[0].WithType("input").WithSize(18, 3)
 	nodes[1].WithType("service").WithSize(18, 3)
@@ -129,8 +130,8 @@ func seed(store *core.Store) error {
 		return fmt.Errorf("set nodes: %w", err)
 	}
 
-	return store.SetEdges([]core.Edge{
-		core.NewEdge("in-work", "in", "work"),
-		core.NewEdge("work-out", "work", "out"),
+	return store.SetEdges([]model.Edge{
+		model.NewEdge("in-work", "in", "work"),
+		model.NewEdge("work-out", "work", "out"),
 	})
 }

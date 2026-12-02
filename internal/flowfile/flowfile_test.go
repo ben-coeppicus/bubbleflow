@@ -5,8 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/internal/flowfile"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 func TestParseReadsANodeAndAnEdge(t *testing.T) {
@@ -117,7 +118,7 @@ func TestApplyLoadsTheFileIntoAStore(t *testing.T) {
 		Edges: []flowfile.Edge{{ID: "a-b", Source: "a", Target: "b"}},
 	}
 
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -173,17 +174,17 @@ func TestRoundTrip(t *testing.T) {
 }
 
 func TestFromSnapshot(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 
-	a := core.NewNode("a", core.Point{X: 1, Y: 2}, "A")
-	b := core.NewNode("b", core.Point{X: 3, Y: 4}, "B")
-	if err := store.SetNodes([]core.Node{a, b}); err != nil {
+	a := model.NewNode("a", model.Point{X: 1, Y: 2}, "A")
+	b := model.NewNode("b", model.Point{X: 3, Y: 4}, "B")
+	if err := store.SetNodes([]model.Node{a, b}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
-	if err := store.SetEdges([]core.Edge{core.NewEdge("a-b", "a", "b")}); err != nil {
+	if err := store.SetEdges([]model.Edge{model.NewEdge("a-b", "a", "b")}); err != nil {
 		t.Fatalf("SetEdges: %v", err)
 	}
 

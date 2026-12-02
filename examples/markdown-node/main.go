@@ -17,7 +17,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/glamour/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
@@ -30,7 +31,7 @@ const readme = "# Release\n\n" +
 	"- publish *skipped*\n"
 
 func main() {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -41,10 +42,10 @@ func main() {
 		log.Fatal(err)
 	}
 
-	note := core.NewNode("release", core.Point{X: 4, Y: 4}, "Release notes")
+	note := model.NewNode("release", model.Point{X: 4, Y: 4}, "Release notes")
 	note.WithType("markdown").WithSize(32, float64(len(lines))+2).WithLines(lines...)
 
-	if err := store.SetNodes([]core.Node{note}); err != nil {
+	if err := store.SetNodes([]model.Node{note}); err != nil {
 		log.Fatal(err)
 	}
 

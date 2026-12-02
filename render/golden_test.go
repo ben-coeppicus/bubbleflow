@@ -3,9 +3,9 @@ package render
 import (
 	"testing"
 
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/charmbracelet/x/exp/golden"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // The golden tests in this file cover every built-in node type, every
@@ -16,10 +16,10 @@ import (
 // actually looks like, and a diff says exactly what changed.
 
 // goldenStore builds a store with the given nodes and edges.
-func goldenStore(t *testing.T, width, height int, nodes []core.Node, edges []core.Edge) *core.Store {
+func goldenStore(t *testing.T, width, height int, nodes []model.Node, edges []model.Edge) *engine.Store {
 	t.Helper()
 
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -38,8 +38,8 @@ func goldenStore(t *testing.T, width, height int, nodes []core.Node, edges []cor
 }
 
 // goldenNode builds a node with a declared size.
-func goldenNode(id, nodeType string, x, y float64, label string) core.Node {
-	n := core.NewNode(id, core.Point{X: x, Y: y}, label)
+func goldenNode(id, nodeType string, x, y float64, label string) model.Node {
+	n := model.NewNode(id, model.Point{X: x, Y: y}, label)
 	n.Type = nodeType
 	n.WithSize(16, 3)
 	return n
@@ -48,13 +48,13 @@ func goldenNode(id, nodeType string, x, y float64, label string) core.Node {
 // TestGoldenNodeTypes has a golden for every built-in node type.
 func TestGoldenNodeTypes(t *testing.T) {
 	for _, nodeType := range []string{
-		core.NodeTypeDefault,
-		core.NodeTypeInput,
-		core.NodeTypeOutput,
-		core.GroupType,
+		model.NodeTypeDefault,
+		model.NodeTypeInput,
+		model.NodeTypeOutput,
+		model.GroupType,
 	} {
 		t.Run(nodeType, func(t *testing.T) {
-			store := goldenStore(t, 40, 10, []core.Node{
+			store := goldenStore(t, 40, 10, []model.Node{
 				goldenNode("a", nodeType, 2, 2, "Node"),
 			}, nil)
 
@@ -69,17 +69,17 @@ func TestGoldenNodeTypes(t *testing.T) {
 // TestGoldenEdgeTypes has a golden for every built-in edge type.
 func TestGoldenEdgeTypes(t *testing.T) {
 	for _, edgeType := range []string{
-		core.EdgeTypeDefault,
-		core.EdgeTypeStraight,
-		core.EdgeTypeStep,
-		core.EdgeTypeSmoothStep,
-		core.EdgeTypeBezier,
+		model.EdgeTypeDefault,
+		model.EdgeTypeStraight,
+		model.EdgeTypeStep,
+		model.EdgeTypeSmoothStep,
+		model.EdgeTypeBezier,
 	} {
 		t.Run(edgeType, func(t *testing.T) {
-			store := goldenStore(t, 60, 12, []core.Node{
-				goldenNode("from", core.NodeTypeDefault, 2, 4, "From"),
-				goldenNode("to", core.NodeTypeDefault, 40, 4, "To"),
-			}, []core.Edge{
+			store := goldenStore(t, 60, 12, []model.Node{
+				goldenNode("from", model.NodeTypeDefault, 2, 4, "From"),
+				goldenNode("to", model.NodeTypeDefault, 40, 4, "To"),
+			}, []model.Edge{
 				{ID: "e", Source: "from", Target: "to", Type: edgeType},
 			})
 
@@ -98,8 +98,8 @@ func TestGoldenThemes(t *testing.T) {
 		"light": DefaultLightTheme(),
 	} {
 		t.Run(name, func(t *testing.T) {
-			store := goldenStore(t, 40, 10, []core.Node{
-				goldenNode("a", core.NodeTypeDefault, 2, 2, "Node"),
+			store := goldenStore(t, 40, 10, []model.Node{
+				goldenNode("a", model.NodeTypeDefault, 2, 2, "Node"),
 			}, nil)
 
 			r := New(Options{Theme: theme})
@@ -112,17 +112,17 @@ func TestGoldenThemes(t *testing.T) {
 
 // TestGoldenBackgrounds has a golden for every background pattern.
 func TestGoldenBackgrounds(t *testing.T) {
-	for name, variant := range map[string]core.BackgroundVariant{
-		"dots":  core.BackgroundDots,
-		"lines": core.BackgroundLines,
-		"cross": core.BackgroundCross,
+	for name, variant := range map[string]engine.BackgroundVariant{
+		"dots":  engine.BackgroundDots,
+		"lines": engine.BackgroundLines,
+		"cross": engine.BackgroundCross,
 	} {
 		t.Run(name, func(t *testing.T) {
-			opts := core.DefaultOptions()
+			opts := engine.DefaultOptions()
 			opts.Chrome.Background.Variant = variant
 			opts.Chrome.Background.Gap = 3
 
-			store, err := core.NewStore(opts)
+			store, err := engine.NewStore(opts)
 			if err != nil {
 				t.Fatalf("NewStore: %v", err)
 			}
@@ -140,14 +140,14 @@ func TestGoldenBackgrounds(t *testing.T) {
 // the connection line and the chrome.
 func TestGoldenOverlays(t *testing.T) {
 	t.Run("selection", func(t *testing.T) {
-		store := goldenStore(t, 40, 10, []core.Node{
-			goldenNode("a", core.NodeTypeDefault, 2, 2, "Node"),
-			goldenNode("b", core.NodeTypeDefault, 25, 5, "Other"),
+		store := goldenStore(t, 40, 10, []model.Node{
+			goldenNode("a", model.NodeTypeDefault, 2, 2, "Node"),
+			goldenNode("b", model.NodeTypeDefault, 25, 5, "Other"),
 		}, nil)
 
 		// Start a rubber-band selection over the second node.
-		store.HandlePointer(core.PointerEvent{Kind: core.PointerDown, X: 22, Y: 4})
-		store.HandlePointer(core.PointerEvent{Kind: core.PointerMove, X: 44, Y: 9})
+		store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: 22, Y: 4})
+		store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: 44, Y: 9})
 
 		r := New(Options{})
 		frame := r.Render(store.Snapshot(), 40, 10)
@@ -156,18 +156,18 @@ func TestGoldenOverlays(t *testing.T) {
 	})
 
 	t.Run("connection", func(t *testing.T) {
-		store := goldenStore(t, 40, 10, []core.Node{
-			goldenNode("a", core.NodeTypeDefault, 2, 2, "Node"),
-			goldenNode("b", core.NodeTypeDefault, 25, 5, "Other"),
+		store := goldenStore(t, 40, 10, []model.Node{
+			goldenNode("a", model.NodeTypeDefault, 2, 2, "Node"),
+			goldenNode("b", model.NodeTypeDefault, 25, 5, "Other"),
 		}, nil)
 
 		// Start a connection from the source handle of the first node.
 		node, _ := store.Node("a")
-		handle, _ := node.FindHandle("", core.HandleSource)
+		handle, _ := node.FindHandle("", model.HandleSource)
 		from := store.Viewport().Project(node.HandlePosition(handle))
 
-		store.HandlePointer(core.PointerEvent{Kind: core.PointerDown, X: from.X, Y: from.Y})
-		store.HandlePointer(core.PointerEvent{Kind: core.PointerMove, X: 20, Y: 6})
+		store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: from.X, Y: from.Y})
+		store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: 20, Y: 6})
 
 		r := New(Options{})
 		frame := r.Render(store.Snapshot(), 40, 10)
@@ -176,10 +176,10 @@ func TestGoldenOverlays(t *testing.T) {
 	})
 
 	t.Run("chrome", func(t *testing.T) {
-		opts := core.DefaultOptions()
+		opts := engine.DefaultOptions()
 		opts.Chrome.Controls.Enabled = true
 
-		store, err := core.NewStore(opts)
+		store, err := engine.NewStore(opts)
 		if err != nil {
 			t.Fatalf("NewStore: %v", err)
 		}
@@ -194,22 +194,22 @@ func TestGoldenOverlays(t *testing.T) {
 
 // TestGoldenMarkers has a golden for every marker type.
 func TestGoldenMarkers(t *testing.T) {
-	for name, marker := range map[string]core.MarkerType{
-		"none":        core.MarkerNone,
-		"arrow":       core.MarkerArrow,
-		"arrowClosed": core.MarkerArrowClosed,
-		"circle":      core.MarkerCircle,
-		"square":      core.MarkerSquare,
-		"diamond":     core.MarkerDiamond,
+	for name, marker := range map[string]model.MarkerType{
+		"none":        model.MarkerNone,
+		"arrow":       model.MarkerArrow,
+		"arrowClosed": model.MarkerArrowClosed,
+		"circle":      model.MarkerCircle,
+		"square":      model.MarkerSquare,
+		"diamond":     model.MarkerDiamond,
 	} {
 		t.Run(name, func(t *testing.T) {
-			store := goldenStore(t, 60, 12, []core.Node{
-				goldenNode("from", core.NodeTypeDefault, 2, 4, "From"),
-				goldenNode("to", core.NodeTypeDefault, 40, 4, "To"),
-			}, []core.Edge{
+			store := goldenStore(t, 60, 12, []model.Node{
+				goldenNode("from", model.NodeTypeDefault, 2, 4, "From"),
+				goldenNode("to", model.NodeTypeDefault, 40, 4, "To"),
+			}, []model.Edge{
 				{
 					ID: "e", Source: "from", Target: "to",
-					MarkerEnd: &core.Marker{Type: marker},
+					MarkerEnd: &model.Marker{Type: marker},
 				},
 			})
 
@@ -223,14 +223,14 @@ func TestGoldenMarkers(t *testing.T) {
 
 // TestGoldenGlyphSets has a golden for every glyph set.
 func TestGoldenGlyphSets(t *testing.T) {
-	for name, set := range map[string]core.GlyphSet{
-		"unicode":  core.GlyphSetUnicode,
-		"ascii":    core.GlyphSetASCII,
-		"nerdFont": core.GlyphSetNerdFont,
+	for name, set := range map[string]engine.GlyphSet{
+		"unicode":  engine.GlyphSetUnicode,
+		"ascii":    engine.GlyphSetASCII,
+		"nerdFont": engine.GlyphSetNerdFont,
 	} {
 		t.Run(name, func(t *testing.T) {
-			store := goldenStore(t, 40, 10, []core.Node{
-				goldenNode("a", core.NodeTypeDefault, 2, 2, "Node"),
+			store := goldenStore(t, 40, 10, []model.Node{
+				goldenNode("a", model.NodeTypeDefault, 2, 2, "Node"),
 			}, nil)
 
 			r := New(Options{GlyphSet: set})
@@ -244,11 +244,11 @@ func TestGoldenGlyphSets(t *testing.T) {
 // TestGoldenDegradedMode has a golden for the zoomed-out view, where the
 // text is not drawn (REQ-RENDER-070, REQ-RENDER-071).
 func TestGoldenDegradedMode(t *testing.T) {
-	store := goldenStore(t, 40, 10, []core.Node{
-		goldenNode("a", core.NodeTypeDefault, 2, 2, "Node"),
+	store := goldenStore(t, 40, 10, []model.Node{
+		goldenNode("a", model.NodeTypeDefault, 2, 2, "Node"),
 	}, nil)
 
-	store.SetViewport(core.Viewport{Zoom: 0.4})
+	store.SetViewport(model.Viewport{Zoom: 0.4})
 
 	r := New(Options{})
 	frame := r.Render(store.Snapshot(), 40, 10)

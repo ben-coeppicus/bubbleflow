@@ -4,26 +4,27 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 )
 
 // TestTheAdapterDrivesTheViewportAnimation checks that the adapter advances
 // the engine's viewport animation (REQ-VIEW-060).
 func TestTheAdapterDrivesTheViewportAnimation(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(120, 40)
 
-	node := core.NewNode("a", core.Point{X: 0, Y: 0}, "A")
+	node := model.NewNode("a", model.Point{X: 0, Y: 0}, "A")
 	node.WithSize(20, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
-	model, err := New(Options{
+	flow, err := New(Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
@@ -31,7 +32,7 @@ func TestTheAdapterDrivesTheViewportAnimation(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := store.FitView(core.FitViewOptions{Duration: 200}); err != nil {
+	if err := store.FitView(engine.FitViewOptions{Duration: 200}); err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := store.Animation(); !ok {
@@ -39,7 +40,7 @@ func TestTheAdapterDrivesTheViewportAnimation(t *testing.T) {
 	}
 
 	// The adapter advances the animation when the tick arrives.
-	if handled, _ := model.Handle(viewportAnimationMsg{}); !handled {
+	if handled, _ := flow.Handle(viewportAnimationMsg{}); !handled {
 		t.Error("the adapter did not handle the animation tick")
 	}
 
@@ -55,19 +56,19 @@ func TestTheAdapterDrivesTheViewportAnimation(t *testing.T) {
 // TestTheAdapterSchedulesTheAnimationTick checks that the adapter asks for
 // another tick while the animation runs.
 func TestTheAdapterSchedulesTheAnimationTick(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(120, 40)
 
-	node := core.NewNode("a", core.Point{X: 0, Y: 0}, "A")
+	node := model.NewNode("a", model.Point{X: 0, Y: 0}, "A")
 	node.WithSize(20, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
-	model, err := New(Options{
+	flow, err := New(Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
@@ -75,11 +76,11 @@ func TestTheAdapterSchedulesTheAnimationTick(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := store.FitView(core.FitViewOptions{Duration: 200}); err != nil {
+	if err := store.FitView(engine.FitViewOptions{Duration: 200}); err != nil {
 		t.Fatal(err)
 	}
 
-	_, cmd := model.Handle(nil)
+	_, cmd := flow.Handle(nil)
 	if cmd == nil {
 		t.Error("the adapter did not schedule an animation tick")
 	}

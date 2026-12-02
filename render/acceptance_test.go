@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // The tests in this file cover the rendering requirements of batches 04 and
@@ -15,15 +15,15 @@ import (
 // TestTheNodeTextIsTruncatedWithAnEllipsis checks REQ-MODEL-020: the content
 // is truncated with "…" and never wrapped.
 func TestTheNodeTextIsTruncatedWithAnEllipsis(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(40, 10)
 
-	node := core.NewNode("a", core.Point{X: 2, Y: 2}, "A very long label that will not fit")
+	node := model.NewNode("a", model.Point{X: 2, Y: 2}, "A very long label that will not fit")
 	node.WithSize(10, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -38,20 +38,20 @@ func TestTheNodeTextIsTruncatedWithAnEllipsis(t *testing.T) {
 // TestTheEdgeLabelIsHiddenBelowTheThreshold checks REQ-MODEL-033 and
 // REQ-VIEW-016.
 func TestTheEdgeLabelIsHiddenBelowTheThreshold(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(60, 12)
 
-	from := core.NewNode("from", core.Point{X: 2, Y: 4}, "From")
+	from := model.NewNode("from", model.Point{X: 2, Y: 4}, "From")
 	from.WithSize(10, 3)
-	to := core.NewNode("to", core.Point{X: 40, Y: 4}, "To")
+	to := model.NewNode("to", model.Point{X: 40, Y: 4}, "To")
 	to.WithSize(10, 3)
-	if err := store.SetNodes([]core.Node{from, to}); err != nil {
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SetEdges([]core.Edge{
+	if err := store.SetEdges([]model.Edge{
 		{ID: "e", Source: "from", Target: "to", Label: "label"},
 	}); err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestTheEdgeLabelIsHiddenBelowTheThreshold(t *testing.T) {
 	}
 
 	// Below it, it is not.
-	store.SetViewport(core.Viewport{Zoom: 0.5})
+	store.SetViewport(model.Viewport{Zoom: 0.5})
 	below := r.Render(store.Snapshot(), 60, 12).String()
 	if strings.Contains(below, "label") {
 		t.Errorf("the edge label was drawn below the threshold:\n%s", below)
@@ -76,16 +76,16 @@ func TestTheEdgeLabelIsHiddenBelowTheThreshold(t *testing.T) {
 // TestTheNodeStyleIsApplied checks REQ-MODEL-017: the node's own style is
 // applied to its content.
 func TestTheNodeStyleIsApplied(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(40, 10)
 
-	node := core.NewNode("a", core.Point{X: 2, Y: 2}, "A")
+	node := model.NewNode("a", model.Point{X: 2, Y: 2}, "A")
 	node.WithSize(12, 3)
 	node.Style = lipglossStyle()
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -101,7 +101,7 @@ func TestTheNodeStyleIsApplied(t *testing.T) {
 // TestTheControlsAreReachableAndOpaque checks REQ-CHROME-041: the chrome has
 // an opaque background, so it never occludes the graph.
 func TestTheControlsAreReachableAndOpaque(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,20 +130,20 @@ func TestTheRegisteredEdgeTypeIsReported(t *testing.T) {
 		warnings = append(warnings, format)
 	}})
 
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(60, 12)
 
-	from := core.NewNode("from", core.Point{X: 2, Y: 4}, "From")
+	from := model.NewNode("from", model.Point{X: 2, Y: 4}, "From")
 	from.WithSize(10, 3)
-	to := core.NewNode("to", core.Point{X: 40, Y: 4}, "To")
+	to := model.NewNode("to", model.Point{X: 40, Y: 4}, "To")
 	to.WithSize(10, 3)
-	if err := store.SetNodes([]core.Node{from, to}); err != nil {
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.SetEdges([]core.Edge{
+	if err := store.SetEdges([]model.Edge{
 		{ID: "e", Source: "from", Target: "to", Type: "no-such-type"},
 	}); err != nil {
 		t.Fatal(err)
@@ -160,16 +160,16 @@ func TestTheRegisteredEdgeTypeIsReported(t *testing.T) {
 // TestTheWarningHookIsOptIn checks REQ-RENDER-023: a renderer with no hook
 // says nothing.
 func TestTheWarningHookIsOptIn(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(60, 12)
 
-	node := core.NewNode("a", core.Point{X: 2, Y: 2}, "A")
+	node := model.NewNode("a", model.Point{X: 2, Y: 2}, "A")
 	node.Type = "no-such-type"
 	node.WithSize(12, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 

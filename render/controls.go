@@ -2,8 +2,7 @@ package render
 
 import (
 	"charm.land/lipgloss/v2"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
 )
 
 // controls.go — the zoom, fit-view and lock buttons.
@@ -25,19 +24,19 @@ type controlButton struct {
 //
 // The lock button's glyph shows whether the graph is locked, so that the state
 // is visible without activating it (REQ-CHROME-013).
-func controlButtons(snapshot core.Snapshot, g glyphs) []controlButton {
+func controlButtons(snapshot engine.Snapshot, g glyphs) []controlButton {
 	controls := snapshot.Options().Chrome.Controls
 
 	var buttons []controlButton
 	if controls.ShowZoom {
 		buttons = append(buttons,
-			controlButton{ID: core.ControlZoomIn.ID(), Glyph: g.controlZoomIn},
-			controlButton{ID: core.ControlZoomOut.ID(), Glyph: g.controlZoomOut},
+			controlButton{ID: engine.ControlZoomIn.ID(), Glyph: g.controlZoomIn},
+			controlButton{ID: engine.ControlZoomOut.ID(), Glyph: g.controlZoomOut},
 		)
 	}
 	if controls.ShowFitView {
 		buttons = append(buttons,
-			controlButton{ID: core.ControlFitView.ID(), Glyph: g.controlFit},
+			controlButton{ID: engine.ControlFitView.ID(), Glyph: g.controlFit},
 		)
 	}
 	if controls.ShowLock {
@@ -46,14 +45,14 @@ func controlButtons(snapshot core.Snapshot, g glyphs) []controlButton {
 			glyph = g.controlUnlock
 		}
 		buttons = append(buttons,
-			controlButton{ID: core.ControlLock.ID(), Glyph: glyph},
+			controlButton{ID: engine.ControlLock.ID(), Glyph: glyph},
 		)
 	}
 	return buttons
 }
 
 // controlLayers returns the control stack as layers.
-func (r *Renderer) controlLayers(snapshot core.Snapshot) []*lipgloss.Layer {
+func (r *Renderer) controlLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 	opts := snapshot.Options()
 	if !opts.Chrome.Controls.Enabled {
 		return nil

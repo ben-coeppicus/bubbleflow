@@ -5,9 +5,8 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	uv "github.com/charmbracelet/ultraviolet"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
 )
 
 // nodes.go — drawing a node.
@@ -22,7 +21,7 @@ import (
 // to the interior width, because a terminal layout cannot afford to grow.
 //
 // A group is a container: it carries a title and nothing else (REQ-SUB-010).
-func nodeContent(node core.Node, interiorWidth, maxRows int, theme Theme) []string {
+func nodeContent(node model.Node, interiorWidth, maxRows int, theme Theme) []string {
 	entry := theme.nodeTheme(node.Type)
 
 	lines := make([]string, 0, len(node.Lines)+1)
@@ -55,8 +54,8 @@ func nodeContent(node core.Node, interiorWidth, maxRows int, theme Theme) []stri
 }
 
 // isGroupNode reports whether a node is a group: a container for other nodes.
-func isGroupNode(node core.Node) bool {
-	return node.Type == core.GroupType
+func isGroupNode(node model.Node) bool {
+	return node.Type == model.GroupType
 }
 
 // drawNode draws a node into the canvas.
@@ -66,7 +65,7 @@ func isGroupNode(node core.Node) bool {
 //
 // showText says whether the node's content is drawn: below the text zoom
 // threshold only the frame is drawn (REQ-RENDER-070).
-func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.Rect, theme Theme, focused, showText bool) {
+func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node model.Node, rect model.Rect, theme Theme, focused, showText bool) {
 	width := int(math.Round(rect.Width))
 	height := int(math.Round(rect.Height))
 	if width < 1 || height < 1 {
@@ -77,7 +76,7 @@ func (r *Renderer) drawNode(canvas *lipgloss.Canvas, node core.Node, rect core.R
 
 	// A type the renderer does not know falls back to the default, and is
 	// reported once (REQ-RENDER-023).
-	if node.Type != "" && !core.IsBuiltInNodeType(node.Type) {
+	if node.Type != "" && !model.IsBuiltInNodeType(node.Type) {
 		if _, ok := r.nodeRenderers[node.Type]; !ok {
 			r.warnOnce("node", node.Type)
 		}
@@ -193,7 +192,7 @@ func (r *Renderer) borderFor(entry NodeTheme) lipgloss.Border {
 }
 
 // drawBox draws a rendered box into the canvas at a rect.
-func drawBox(canvas *lipgloss.Canvas, box string, rect core.Rect, width, height int) {
+func drawBox(canvas *lipgloss.Canvas, box string, rect model.Rect, width, height int) {
 	area := uv.Rectangle{
 		Min: uv.Position{X: int(rect.X), Y: int(rect.Y)},
 		Max: uv.Position{X: int(rect.X) + width, Y: int(rect.Y) + height},
@@ -202,7 +201,7 @@ func drawBox(canvas *lipgloss.Canvas, box string, rect core.Rect, width, height 
 }
 
 // styleLines applies the title and body styles to a set of content lines.
-func styleLines(lines []string, node core.Node, interiorWidth, maxRows int, theme Theme, focused bool) []string {
+func styleLines(lines []string, node model.Node, interiorWidth, maxRows int, theme Theme, focused bool) []string {
 	entry := theme.nodeTheme(node.Type)
 
 	styled := make([]string, 0, len(lines))
@@ -233,7 +232,7 @@ func styleLines(lines []string, node core.Node, interiorWidth, maxRows int, them
 //
 // Handles are only drawn when they are relevant: the node is hovered, selected
 // or focused, or a connection is in progress.
-func (r *Renderer) drawHandlesFor(canvas *lipgloss.Canvas, node core.Node, rect core.Rect, theme Theme, g glyphs, visible bool) {
+func (r *Renderer) drawHandlesFor(canvas *lipgloss.Canvas, node model.Node, rect model.Rect, theme Theme, g glyphs, visible bool) {
 	if !visible {
 		return
 	}
@@ -247,7 +246,7 @@ func (r *Renderer) drawHandlesFor(canvas *lipgloss.Canvas, node core.Node, rect 
 
 		glyph := g.handleTarget
 		style := targetStyle
-		if handle.Type == core.HandleSource {
+		if handle.Type == model.HandleSource {
 			glyph = g.handleSource
 			style = sourceStyle
 		}

@@ -13,7 +13,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // Panel is a block of content placed on the canvas.
@@ -22,10 +23,10 @@ type Panel interface {
 	ID() string
 
 	// Position is where the panel sits on the canvas.
-	Position() core.PanelPosition
+	Position() engine.PanelPosition
 
 	// Lines returns the panel's content for a given snapshot.
-	Lines(snapshot core.Snapshot) []string
+	Lines(snapshot engine.Snapshot) []string
 }
 
 // ── The help bar ────────────────────────────────────────────────────────────
@@ -36,7 +37,7 @@ type HelpOptions struct {
 	// uses, so the bar can never drift from the real bindings.
 	//
 	// The zero value means the default key map.
-	KeyMap core.KeyMap
+	KeyMap model.KeyMap
 
 	// Width is the maximum width of the bar, in cells. Zero means no
 	// limit.
@@ -52,13 +53,13 @@ type helpBar struct {
 	opts HelpOptions
 }
 
-func (h *helpBar) ID() string                   { return "help" }
-func (h *helpBar) Position() core.PanelPosition { return core.PanelBottomCenter }
+func (h *helpBar) ID() string                     { return "help" }
+func (h *helpBar) Position() engine.PanelPosition { return engine.PanelBottomCenter }
 
-func (h *helpBar) Lines(snapshot core.Snapshot) []string {
+func (h *helpBar) Lines(snapshot engine.Snapshot) []string {
 	keymap := h.opts.KeyMap
 	if isZeroKeyMap(keymap) {
-		keymap = core.DefaultKeyMap()
+		keymap = model.DefaultKeyMap()
 	}
 
 	bindings := []struct {
@@ -109,7 +110,7 @@ func (h *helpBar) Lines(snapshot core.Snapshot) []string {
 //
 // A host that rebinds a single key hands over a map with only that key set,
 // and the bar must show the host's map rather than the default one.
-func isZeroKeyMap(keymap core.KeyMap) bool {
+func isZeroKeyMap(keymap model.KeyMap) bool {
 	return len(keymap.Delete) == 0 &&
 		len(keymap.SelectAll) == 0 &&
 		len(keymap.MultiSelect) == 0 &&
@@ -157,7 +158,7 @@ type Field struct {
 	Label string
 
 	// Value returns the row's value for a node.
-	Value func(n core.Node) string
+	Value func(n model.Node) string
 }
 
 // InspectorOptions configures the inspector.
@@ -176,10 +177,10 @@ type inspector struct {
 	opts InspectorOptions
 }
 
-func (i *inspector) ID() string                   { return "inspector" }
-func (i *inspector) Position() core.PanelPosition { return core.PanelCenterRight }
+func (i *inspector) ID() string                     { return "inspector" }
+func (i *inspector) Position() engine.PanelPosition { return engine.PanelCenterRight }
 
-func (i *inspector) Lines(snapshot core.Snapshot) []string {
+func (i *inspector) Lines(snapshot engine.Snapshot) []string {
 	focused := snapshot.FocusedID()
 	if focused == "" {
 		return []string{"no node focused"}
@@ -216,16 +217,16 @@ func (i *inspector) Lines(snapshot core.Snapshot) []string {
 // describe its own.
 func defaultFields() []Field {
 	return []Field{
-		{Label: "ID", Value: func(n core.Node) string { return n.ID }},
-		{Label: "Type", Value: func(n core.Node) string { return n.Type }},
-		{Label: "Label", Value: func(n core.Node) string { return n.Label }},
-		{Label: "Position", Value: func(n core.Node) string {
+		{Label: "ID", Value: func(n model.Node) string { return n.ID }},
+		{Label: "Type", Value: func(n model.Node) string { return n.Type }},
+		{Label: "Label", Value: func(n model.Node) string { return n.Label }},
+		{Label: "Position", Value: func(n model.Node) string {
 			return fmt.Sprintf("%.0f, %.0f", n.Position.X, n.Position.Y)
 		}},
-		{Label: "At", Value: func(n core.Node) string {
+		{Label: "At", Value: func(n model.Node) string {
 			return fmt.Sprintf("%.0f, %.0f", n.AbsolutePosition().X, n.AbsolutePosition().Y)
 		}},
-		{Label: "Parent", Value: func(n core.Node) string { return n.ParentID }},
+		{Label: "Parent", Value: func(n model.Node) string { return n.ParentID }},
 	}
 }
 
@@ -277,10 +278,10 @@ type palette struct {
 	opts PaletteOptions
 }
 
-func (p *palette) ID() string                   { return "palette" }
-func (p *palette) Position() core.PanelPosition { return core.PanelCenterLeft }
+func (p *palette) ID() string                     { return "palette" }
+func (p *palette) Position() engine.PanelPosition { return engine.PanelCenterLeft }
 
-func (p *palette) Lines(snapshot core.Snapshot) []string {
+func (p *palette) Lines(snapshot engine.Snapshot) []string {
 	entries := p.entries()
 
 	if len(entries) == 0 {

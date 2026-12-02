@@ -4,8 +4,8 @@
 // about terminals; the renderer lives in [render] and knows nothing about
 // Bubble Tea. This package translates between them:
 //
-//   - Bubble Tea's key and mouse messages become [core.KeyEvent] and
-//     [core.PointerEvent];
+//   - Bubble Tea's key and mouse messages become [model.KeyEvent] and
+//     [model.PointerEvent];
 //   - the store's snapshot becomes a frame, and the frame becomes a view.
 //
 // A host that wants to embed the flow in a larger program uses [Model.Handle]
@@ -20,7 +20,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	stdpanels "github.com/ben-coeppicus/bubbleflow/panels"
 	"github.com/ben-coeppicus/bubbleflow/render"
 )
@@ -37,7 +38,7 @@ const (
 // Options configures the adapter.
 type Options struct {
 	// Store is the graph the flow shows. It is required.
-	Store *core.Store
+	Store *engine.Store
 
 	// Renderer draws the graph. When it is nil a renderer with the dark
 	// theme is used.
@@ -63,14 +64,14 @@ type Options struct {
 	//
 	// It reports whether it handled the event. When it did not, the flow
 	// handles it itself — a control button performs its action.
-	OnChromeClick func(id string, ev core.PointerEvent) bool
+	OnChromeClick func(id string, ev model.PointerEvent) bool
 
 	// OnToolbarClick is called when a pointer event lands on a toolbar.
 	//
 	// It is a convenience for the common case: the host is told which
 	// toolbar was clicked, so that it can work out which button was
 	// (REQ-CHROME-033).
-	OnToolbarClick func(id string, ev core.PointerEvent) bool
+	OnToolbarClick func(id string, ev model.PointerEvent) bool
 }
 
 // Model is the Bubble Tea model of a flow.
@@ -79,7 +80,7 @@ type Options struct {
 // [tea.NewProgram]. It also exposes [Model.Handle] for hosts that embed the
 // flow in a larger program.
 type Model struct {
-	store    *core.Store
+	store    *engine.Store
 	renderer *render.Renderer
 	opts     Options
 
@@ -167,7 +168,7 @@ var ErrNoStore = errors.New("bubbleflow/tea: Options.Store is required")
 //
 // A host panel at the same position as a standard one replaces it, and a host
 // panel elsewhere is added (REQ-CHROME-023).
-func mergePanels(store *core.Store, renderer *render.Renderer, host []render.PanelContent) []render.PanelContent {
+func mergePanels(store *engine.Store, renderer *render.Renderer, host []render.PanelContent) []render.PanelContent {
 	opts := store.Options()
 
 	var standard []render.PanelContent
@@ -231,7 +232,7 @@ func (m *Model) useAltScreen() bool {
 const NoAltScreenEnv = "BUBBLEFLOW_NO_ALT_SCREEN"
 
 // Store returns the store the flow shows.
-func (m *Model) Store() *core.Store { return m.store }
+func (m *Model) Store() *engine.Store { return m.store }
 
 // SetEnabled says whether the flow consumes input.
 //
@@ -312,7 +313,7 @@ func (m *Model) handle(msg tea.Msg) (bool, tea.Cmd) {
 		if !m.enabled {
 			return false, nil
 		}
-		m.store.HandleKey(core.KeyEvent{Key: msg.String(), Released: true})
+		m.store.HandleKey(model.KeyEvent{Key: msg.String(), Released: true})
 		return false, nil
 
 	case tea.MouseClickMsg:
@@ -325,14 +326,14 @@ func (m *Model) handle(msg tea.Msg) (bool, tea.Cmd) {
 		if !m.enabled {
 			return false, nil
 		}
-		m.store.HandlePointer(pointerEvent(core.PointerUp, tea.Mouse(msg)))
+		m.store.HandlePointer(pointerEvent(model.PointerUp, tea.Mouse(msg)))
 		return true, nil
 
 	case tea.MouseMotionMsg:
 		if !m.enabled {
 			return false, nil
 		}
-		m.store.HandlePointer(pointerEvent(core.PointerMove, tea.Mouse(msg)))
+		m.store.HandlePointer(pointerEvent(model.PointerMove, tea.Mouse(msg)))
 		return true, nil
 
 	case tea.MouseWheelMsg:

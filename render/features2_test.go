@@ -4,7 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // The rendering tests cover the features that the golden files cannot show
@@ -24,19 +25,19 @@ func screenText(frame *Frame) string {
 }
 
 func TestOffscreenElementsAreCulled(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(40, 10)
 
 	// One node on the canvas and one far away from it.
-	inside := core.NewNode("inside", core.Point{X: 2, Y: 2}, "Inside")
+	inside := model.NewNode("inside", model.Point{X: 2, Y: 2}, "Inside")
 	inside.WithSize(10, 3)
-	outside := core.NewNode("outside", core.Point{X: 500, Y: 500}, "Outside")
+	outside := model.NewNode("outside", model.Point{X: 500, Y: 500}, "Outside")
 	outside.WithSize(10, 3)
 
-	if err := store.SetNodes([]core.Node{inside, outside}); err != nil {
+	if err := store.SetNodes([]model.Node{inside, outside}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
@@ -53,21 +54,21 @@ func TestOffscreenElementsAreCulled(t *testing.T) {
 }
 
 func TestCullingCanBeTurnedOff(t *testing.T) {
-	opts := core.DefaultOptions()
+	opts := engine.DefaultOptions()
 	opts.Rendering.OnlyRenderVisibleElements = false
 
-	store, err := core.NewStore(opts)
+	store, err := engine.NewStore(opts)
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(40, 10)
 
-	inside := core.NewNode("inside", core.Point{X: 2, Y: 2}, "Inside")
+	inside := model.NewNode("inside", model.Point{X: 2, Y: 2}, "Inside")
 	inside.WithSize(10, 3)
-	outside := core.NewNode("outside", core.Point{X: 500, Y: 500}, "Outside")
+	outside := model.NewNode("outside", model.Point{X: 500, Y: 500}, "Outside")
 	outside.WithSize(10, 3)
 
-	if err := store.SetNodes([]core.Node{inside, outside}); err != nil {
+	if err := store.SetNodes([]model.Node{inside, outside}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
@@ -82,18 +83,18 @@ func TestCullingCanBeTurnedOff(t *testing.T) {
 }
 
 func TestTheNodeTextIsHiddenBelowTheTextThreshold(t *testing.T) {
-	opts := core.DefaultOptions()
-	opts.Viewport.InitialViewport = core.Viewport{Zoom: 0.5}
+	opts := engine.DefaultOptions()
+	opts.Viewport.InitialViewport = model.Viewport{Zoom: 0.5}
 
-	store, err := core.NewStore(opts)
+	store, err := engine.NewStore(opts)
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 20)
 
-	node := core.NewNode("a", core.Point{X: 2, Y: 2}, "Build")
+	node := model.NewNode("a", model.Point{X: 2, Y: 2}, "Build")
 	node.WithSize(16, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
@@ -106,20 +107,20 @@ func TestTheNodeTextIsHiddenBelowTheTextThreshold(t *testing.T) {
 }
 
 func TestAGroupIsDrawnBehindItsChildren(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 20)
 
-	group := core.NewNode("group", core.Point{X: 2, Y: 2}, "Group")
-	group.WithType(core.GroupType).WithSize(30, 12)
+	group := model.NewNode("group", model.Point{X: 2, Y: 2}, "Group")
+	group.WithType(model.GroupType).WithSize(30, 12)
 
-	child := core.NewNode("child", core.Point{X: 4, Y: 3}, "Child")
+	child := model.NewNode("child", model.Point{X: 4, Y: 3}, "Child")
 	child.WithSize(12, 3)
 	child.WithParent("group")
 
-	if err := store.SetNodes([]core.Node{group, child}); err != nil {
+	if err := store.SetNodes([]model.Node{group, child}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
@@ -136,21 +137,21 @@ func TestAGroupIsDrawnBehindItsChildren(t *testing.T) {
 }
 
 func TestAChildIsClippedToItsGroup(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 20)
 
-	group := core.NewNode("group", core.Point{X: 2, Y: 2}, "Group")
-	group.WithType(core.GroupType).WithSize(20, 8)
+	group := model.NewNode("group", model.Point{X: 2, Y: 2}, "Group")
+	group.WithType(model.GroupType).WithSize(20, 8)
 
 	// The child hangs out of the group on the right.
-	child := core.NewNode("child", core.Point{X: 25, Y: 3}, "Child")
+	child := model.NewNode("child", model.Point{X: 25, Y: 3}, "Child")
 	child.WithSize(12, 3)
 	child.WithParent("group")
 
-	if err := store.SetNodes([]core.Node{group, child}); err != nil {
+	if err := store.SetNodes([]model.Node{group, child}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
@@ -169,7 +170,7 @@ func TestAChildIsClippedToItsGroup(t *testing.T) {
 }
 
 func TestTheControlsAreDrawn(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -188,10 +189,10 @@ func TestTheControlsAreDrawn(t *testing.T) {
 }
 
 func TestTheControlsCanBeHidden(t *testing.T) {
-	opts := core.DefaultOptions()
+	opts := engine.DefaultOptions()
 	opts.Chrome.Controls.Enabled = false
 
-	store, err := core.NewStore(opts)
+	store, err := engine.NewStore(opts)
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -207,7 +208,7 @@ func TestTheControlsCanBeHidden(t *testing.T) {
 }
 
 func TestTheChromeCanBeHit(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -221,8 +222,8 @@ func TestTheChromeCanBeHit(t *testing.T) {
 	if !ok {
 		t.Fatalf("the control was not hit: %q", id)
 	}
-	if id != core.ControlZoomIn.ID() {
-		t.Errorf("the control hit is %q, want %q", id, core.ControlZoomIn.ID())
+	if id != engine.ControlZoomIn.ID() {
+		t.Errorf("the control hit is %q, want %q", id, engine.ControlZoomIn.ID())
 	}
 
 	if _, ok := frame.ChromeHit(40, 10); ok {
@@ -255,12 +256,12 @@ func TestAnUnregisteredTypeIsReportedOnce(t *testing.T) {
 
 	store := buildStore(t, 60, 12)
 
-	first := core.NewNode("a", core.Point{X: 2, Y: 2}, "A")
+	first := model.NewNode("a", model.Point{X: 2, Y: 2}, "A")
 	first.WithType("service")
-	second := core.NewNode("b", core.Point{X: 30, Y: 2}, "B")
+	second := model.NewNode("b", model.Point{X: 30, Y: 2}, "B")
 	second.WithType("service")
 
-	if err := store.SetNodes([]core.Node{first, second}); err != nil {
+	if err := store.SetNodes([]model.Node{first, second}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
@@ -287,20 +288,20 @@ func TestTheRendererIsDeterministic(t *testing.T) {
 // BenchmarkRender500 measures a full render of a large graph
 // (REQ-QUAL-010).
 func BenchmarkRender500(b *testing.B) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		b.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(120, 40)
 
-	nodes := make([]core.Node, 0, 500)
-	edges := make([]core.Edge, 0, 500)
+	nodes := make([]model.Node, 0, 500)
+	edges := make([]model.Edge, 0, 500)
 	for i := 0; i < 500; i++ {
-		node := core.NewNode(nodeID(i), core.Point{X: float64(i%25) * 12, Y: float64(i/25) * 6}, "N")
+		node := model.NewNode(nodeID(i), model.Point{X: float64(i%25) * 12, Y: float64(i/25) * 6}, "N")
 		node.WithSize(10, 3)
 		nodes = append(nodes, node)
 
-		edges = append(edges, core.NewEdge(edgeID(i), nodeID(i), nodeID((i+1)%500)))
+		edges = append(edges, model.NewEdge(edgeID(i), nodeID(i), nodeID((i+1)%500)))
 	}
 
 	if err := store.SetNodes(nodes); err != nil {

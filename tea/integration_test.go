@@ -6,7 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
@@ -94,19 +95,19 @@ func parseKey(name string) (rune, tea.KeyMod) {
 // TestTheAdapterMovesANode checks that a drag through the adapter moves the
 // node in the store.
 func TestTheAdapterMovesANode(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(80, 30)
 
-	node := core.NewNode("a", core.Point{X: 5, Y: 5}, "A")
+	node := model.NewNode("a", model.Point{X: 5, Y: 5}, "A")
 	node.WithSize(20, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
-	model, err := flowtea.New(flowtea.Options{
+	flow, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
@@ -117,12 +118,12 @@ func TestTheAdapterMovesANode(t *testing.T) {
 	before, _ := store.Node("a")
 
 	// A drag on the node.
-	handled, _ := model.Handle(pointerDown(6, 5))
+	handled, _ := flow.Handle(pointerDown(6, 5))
 	if !handled {
 		t.Fatal("the adapter did not handle the press")
 	}
-	model.Handle(pointerMove(16, 5))
-	model.Handle(pointerUp(16, 5))
+	flow.Handle(pointerMove(16, 5))
+	flow.Handle(pointerUp(16, 5))
 
 	after, _ := store.Node("a")
 	if after.Position.X == before.Position.X {
@@ -137,21 +138,21 @@ func TestTheAdapterMovesANode(t *testing.T) {
 // TestTheAdapterConnectsTwoNodes checks that a connection through the
 // adapter creates an edge in the store.
 func TestTheAdapterConnectsTwoNodes(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(80, 30)
 
-	from := core.NewNode("from", core.Point{X: 5, Y: 5}, "From")
+	from := model.NewNode("from", model.Point{X: 5, Y: 5}, "From")
 	from.WithSize(20, 3)
-	to := core.NewNode("to", core.Point{X: 45, Y: 5}, "To")
+	to := model.NewNode("to", model.Point{X: 45, Y: 5}, "To")
 	to.WithSize(20, 3)
-	if err := store.SetNodes([]core.Node{from, to}); err != nil {
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
 		t.Fatal(err)
 	}
 
-	model, err := flowtea.New(flowtea.Options{
+	flow, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
@@ -161,16 +162,16 @@ func TestTheAdapterConnectsTwoNodes(t *testing.T) {
 
 	// The source handle of the first node and the target of the second.
 	source, _ := store.Node("from")
-	sourceHandle, _ := source.FindHandle("", core.HandleSource)
+	sourceHandle, _ := source.FindHandle("", model.HandleSource)
 	target, _ := store.Node("to")
-	targetHandle, _ := target.FindHandle("", core.HandleTarget)
+	targetHandle, _ := target.FindHandle("", model.HandleTarget)
 
 	fromCell := store.Viewport().Project(source.HandlePosition(sourceHandle))
 	toCell := store.Viewport().Project(target.HandlePosition(targetHandle))
 
-	model.Handle(pointerDown(int(fromCell.X), int(fromCell.Y)))
-	model.Handle(pointerMove(int(toCell.X), int(toCell.Y)))
-	model.Handle(pointerUp(int(toCell.X), int(toCell.Y)))
+	flow.Handle(pointerDown(int(fromCell.X), int(fromCell.Y)))
+	flow.Handle(pointerMove(int(toCell.X), int(toCell.Y)))
+	flow.Handle(pointerUp(int(toCell.X), int(toCell.Y)))
 
 	edges := store.Edges()
 	if len(edges) != 1 {
@@ -184,20 +185,20 @@ func TestTheAdapterConnectsTwoNodes(t *testing.T) {
 // TestTheAdapterDeletesTheSelection checks that the delete key removes the
 // selection from the store.
 func TestTheAdapterDeletesTheSelection(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(80, 30)
 
-	node := core.NewNode("a", core.Point{X: 5, Y: 5}, "A")
+	node := model.NewNode("a", model.Point{X: 5, Y: 5}, "A")
 	node.WithSize(20, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 	store.SetSelection([]string{"a"}, nil)
 
-	model, err := flowtea.New(flowtea.Options{
+	flow, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
@@ -205,7 +206,7 @@ func TestTheAdapterDeletesTheSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	handled, _ := model.Handle(keyPress("delete"))
+	handled, _ := flow.Handle(keyPress("delete"))
 	if !handled {
 		t.Fatal("the adapter did not handle the key")
 	}
@@ -221,20 +222,20 @@ func TestTheAdapterDeletesTheSelection(t *testing.T) {
 // The terminal reports a shifted arrow as "shift+right", and the key map
 // binds "right": the engine has to reconcile the two.
 func TestTheAdapterNudgesFurtherWithShift(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(80, 30)
 
-	node := core.NewNode("a", core.Point{X: 5, Y: 5}, "A")
+	node := model.NewNode("a", model.Point{X: 5, Y: 5}, "A")
 	node.WithSize(20, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 	store.SetSelection([]string{"a"}, nil)
 
-	model, err := flowtea.New(flowtea.Options{
+	flow, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
@@ -243,7 +244,7 @@ func TestTheAdapterNudgesFurtherWithShift(t *testing.T) {
 	}
 
 	// A plain arrow nudges by one.
-	model.Handle(keyPress("right"))
+	flow.Handle(keyPress("right"))
 
 	after, _ := store.Node("a")
 	if after.Position.X != 6 {
@@ -251,7 +252,7 @@ func TestTheAdapterNudgesFurtherWithShift(t *testing.T) {
 	}
 
 	// A shifted arrow nudges by five.
-	model.Handle(tea.KeyPressMsg{Code: tea.KeyRight, Mod: tea.ModShift})
+	flow.Handle(tea.KeyPressMsg{Code: tea.KeyRight, Mod: tea.ModShift})
 
 	after, _ = store.Node("a")
 	if after.Position.X != 11 {
@@ -264,8 +265,8 @@ func TestTheAdapterNudgesFurtherWithShift(t *testing.T) {
 func TestTheAdapterReportsTheSelection(t *testing.T) {
 	changes := make(chan []string, 4)
 
-	opts := core.DefaultOptions()
-	opts.Events.OnSelectionChange = func(nodes []core.Node, edges []core.Edge) {
+	opts := engine.DefaultOptions()
+	opts.Events.OnSelectionChange = func(nodes []model.Node, edges []model.Edge) {
 		ids := make([]string, 0, len(nodes))
 		for _, n := range nodes {
 			ids = append(ids, n.ID)
@@ -273,19 +274,19 @@ func TestTheAdapterReportsTheSelection(t *testing.T) {
 		changes <- ids
 	}
 
-	store, err := core.NewStore(opts)
+	store, err := engine.NewStore(opts)
 	if err != nil {
 		t.Fatal(err)
 	}
 	store.SetSize(80, 30)
 
-	node := core.NewNode("a", core.Point{X: 5, Y: 5}, "A")
+	node := model.NewNode("a", model.Point{X: 5, Y: 5}, "A")
 	node.WithSize(20, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatal(err)
 	}
 
-	model, err := flowtea.New(flowtea.Options{
+	flow, err := flowtea.New(flowtea.Options{
 		Store:    store,
 		Renderer: render.New(render.Options{}),
 	})
@@ -293,7 +294,7 @@ func TestTheAdapterReportsTheSelection(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	model.Handle(keyPress("ctrl+a"))
+	flow.Handle(keyPress("ctrl+a"))
 
 	select {
 	case ids := <-changes:

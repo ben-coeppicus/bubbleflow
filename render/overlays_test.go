@@ -4,28 +4,29 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // The tests in this file cover the overlays — the rubber band and the
 // connection preview — and the panel positions.
 
 func TestTheSelectionRectangleIsDrawn(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 20)
 
-	node := core.NewNode("a", core.Point{X: 30, Y: 10}, "A")
+	node := model.NewNode("a", model.Point{X: 30, Y: 10}, "A")
 	node.WithSize(10, 3)
-	if err := store.SetNodes([]core.Node{node}); err != nil {
+	if err := store.SetNodes([]model.Node{node}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
 	// A rubber band: press on the pane with the additive modifier and drag.
-	store.HandlePointer(core.PointerEvent{Kind: core.PointerDown, X: 5, Y: 5, Mods: core.ModShift})
-	store.HandlePointer(core.PointerEvent{Kind: core.PointerMove, X: 25, Y: 15, Mods: core.ModShift})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: 5, Y: 5, Mods: model.ModShift})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: 25, Y: 15, Mods: model.ModShift})
 
 	r := New(Options{})
 	frame := r.Render(store.Snapshot(), 60, 20)
@@ -37,23 +38,23 @@ func TestTheSelectionRectangleIsDrawn(t *testing.T) {
 }
 
 func TestTheConnectionPreviewIsDrawn(t *testing.T) {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
 	store.SetSize(60, 20)
 
-	from := core.NewNode("from", core.Point{X: 5, Y: 5}, "From")
+	from := model.NewNode("from", model.Point{X: 5, Y: 5}, "From")
 	from.WithSize(10, 3)
-	to := core.NewNode("to", core.Point{X: 40, Y: 5}, "To")
+	to := model.NewNode("to", model.Point{X: 40, Y: 5}, "To")
 	to.WithSize(10, 3)
-	if err := store.SetNodes([]core.Node{from, to}); err != nil {
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
 		t.Fatalf("SetNodes: %v", err)
 	}
 
 	// Press on the source handle and drag towards the target.
-	store.HandlePointer(core.PointerEvent{Kind: core.PointerDown, X: 14, Y: 6})
-	store.HandlePointer(core.PointerEvent{Kind: core.PointerMove, X: 30, Y: 6})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: 14, Y: 6})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: 30, Y: 6})
 
 	r := New(Options{})
 	frame := r.Render(store.Snapshot(), 60, 20)
@@ -67,20 +68,20 @@ func TestTheConnectionPreviewIsDrawn(t *testing.T) {
 }
 
 func TestThePanelPositions(t *testing.T) {
-	positions := []core.PanelPosition{
-		core.PanelTopLeft,
-		core.PanelTopCenter,
-		core.PanelTopRight,
-		core.PanelBottomLeft,
-		core.PanelBottomCenter,
-		core.PanelBottomRight,
-		core.PanelCenterLeft,
-		core.PanelCenter,
-		core.PanelCenterRight,
+	positions := []engine.PanelPosition{
+		engine.PanelTopLeft,
+		engine.PanelTopCenter,
+		engine.PanelTopRight,
+		engine.PanelBottomLeft,
+		engine.PanelBottomCenter,
+		engine.PanelBottomRight,
+		engine.PanelCenterLeft,
+		engine.PanelCenter,
+		engine.PanelCenterRight,
 	}
 
 	for _, position := range positions {
-		store, err := core.NewStore(core.DefaultOptions())
+		store, err := engine.NewStore(engine.DefaultOptions())
 		if err != nil {
 			t.Fatalf("NewStore: %v", err)
 		}
@@ -100,16 +101,16 @@ func TestThePanelPositions(t *testing.T) {
 }
 
 func TestTheBackgroundPatternsAreDrawn(t *testing.T) {
-	for _, variant := range []core.BackgroundVariant{
-		core.BackgroundDots,
-		core.BackgroundLines,
-		core.BackgroundCross,
+	for _, variant := range []engine.BackgroundVariant{
+		engine.BackgroundDots,
+		engine.BackgroundLines,
+		engine.BackgroundCross,
 	} {
-		opts := core.DefaultOptions()
+		opts := engine.DefaultOptions()
 		opts.Chrome.Background.Variant = variant
 		opts.Chrome.Background.Gap = 3
 
-		store, err := core.NewStore(opts)
+		store, err := engine.NewStore(opts)
 		if err != nil {
 			t.Fatalf("NewStore: %v", err)
 		}
@@ -125,11 +126,11 @@ func TestTheBackgroundPatternsAreDrawn(t *testing.T) {
 }
 
 func TestTheCrossPatternUsesACross(t *testing.T) {
-	opts := core.DefaultOptions()
-	opts.Chrome.Background.Variant = core.BackgroundCross
+	opts := engine.DefaultOptions()
+	opts.Chrome.Background.Variant = engine.BackgroundCross
 	opts.Chrome.Background.Gap = 2
 
-	store, err := core.NewStore(opts)
+	store, err := engine.NewStore(opts)
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -184,9 +185,9 @@ func TestACustomEdgeRendererGetsTheDefaultPath(t *testing.T) {
 		return EdgeGeometry{Points: ctx.Path.Points, LabelPos: ctx.Path.LabelPos}
 	})
 
-	edge := core.NewEdge("e", "build", "deploy")
+	edge := model.NewEdge("e", "build", "deploy")
 	edge.Type = "custom"
-	if err := store.SetEdges([]core.Edge{edge}); err != nil {
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
 		t.Fatalf("SetEdges: %v", err)
 	}
 

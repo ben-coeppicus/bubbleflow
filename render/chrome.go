@@ -2,8 +2,8 @@ package render
 
 import (
 	"charm.land/lipgloss/v2"
-
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 )
 
 // chrome.go — the panels, the toolbars and the controls.
@@ -24,10 +24,10 @@ type PanelContent interface {
 	ID() string
 
 	// Position is where the panel sits.
-	Position() core.PanelPosition
+	Position() engine.PanelPosition
 
 	// Lines returns the panel's content for a snapshot.
-	Lines(snapshot core.Snapshot) []string
+	Lines(snapshot engine.Snapshot) []string
 }
 
 // Toolbar is a block of content anchored to an element.
@@ -53,7 +53,7 @@ type Toolbar struct {
 //
 // A host that wants toolbars supplies one; the renderer draws whatever it
 // returns.
-type ToolbarProvider func(snapshot core.Snapshot) []Toolbar
+type ToolbarProvider func(snapshot engine.Snapshot) []Toolbar
 
 // SetToolbars replaces the provider of the toolbars the renderer draws.
 func (r *Renderer) SetToolbars(provider ToolbarProvider) {
@@ -66,12 +66,12 @@ func (r *Renderer) SetToolbars(provider ToolbarProvider) {
 // panel is the same whatever the graph looks like (REQ-CHROME-021).
 type StaticPanel struct {
 	id       string
-	position core.PanelPosition
+	position engine.PanelPosition
 	lines    []string
 }
 
 // NewStaticPanel returns a panel with the given content.
-func NewStaticPanel(id string, position core.PanelPosition, lines []string) *StaticPanel {
+func NewStaticPanel(id string, position engine.PanelPosition, lines []string) *StaticPanel {
 	return &StaticPanel{id: id, position: position, lines: lines}
 }
 
@@ -79,10 +79,10 @@ func NewStaticPanel(id string, position core.PanelPosition, lines []string) *Sta
 func (p *StaticPanel) ID() string { return p.id }
 
 // Position is where the panel sits.
-func (p *StaticPanel) Position() core.PanelPosition { return p.position }
+func (p *StaticPanel) Position() engine.PanelPosition { return p.position }
 
 // Lines returns the panel's content.
-func (p *StaticPanel) Lines(core.Snapshot) []string { return p.lines }
+func (p *StaticPanel) Lines(engine.Snapshot) []string { return p.lines }
 
 // SetPanels replaces the panels the renderer draws.
 func (r *Renderer) SetPanels(panels []PanelContent) {
@@ -104,7 +104,7 @@ const (
 )
 
 // chromeLayers returns the chrome of the frame, as composited layers.
-func (r *Renderer) chromeLayers(snapshot core.Snapshot) []*lipgloss.Layer {
+func (r *Renderer) chromeLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 	layers := make([]*lipgloss.Layer, 0, 8)
 	layers = append(layers, r.controlLayers(snapshot)...)
 	layers = append(layers, r.toolbarLayers(snapshot)...)
@@ -113,7 +113,7 @@ func (r *Renderer) chromeLayers(snapshot core.Snapshot) []*lipgloss.Layer {
 }
 
 // panelLayers returns the panels as layers.
-func (r *Renderer) panelLayers(snapshot core.Snapshot) []*lipgloss.Layer {
+func (r *Renderer) panelLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 	layers := make([]*lipgloss.Layer, 0, len(r.panels))
 
 	for _, panel := range r.panels {
@@ -168,7 +168,7 @@ func (r *Renderer) panelLayers(snapshot core.Snapshot) []*lipgloss.Layer {
 // A toolbar is anchored above its element, and centred on it. When there is
 // no room above, it is drawn below instead; and when it would hang off the
 // right of the canvas, it is flipped to the left of its element.
-func (r *Renderer) toolbarLayers(snapshot core.Snapshot) []*lipgloss.Layer {
+func (r *Renderer) toolbarLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 	if r.toolbars == nil {
 		return nil
 	}
@@ -253,11 +253,11 @@ func (r *Renderer) toolbarLayers(snapshot core.Snapshot) []*lipgloss.Layer {
 }
 
 // toolbarAnchor returns the rectangle a toolbar is anchored to.
-func (r *Renderer) toolbarAnchor(snapshot core.Snapshot, toolbar Toolbar) (core.Rect, bool) {
+func (r *Renderer) toolbarAnchor(snapshot engine.Snapshot, toolbar Toolbar) (model.Rect, bool) {
 	if toolbar.NodeID != "" {
 		node, ok := snapshot.Node(toolbar.NodeID)
 		if !ok {
-			return core.Rect{}, false
+			return model.Rect{}, false
 		}
 		return r.nodeRect(snapshot, node), true
 	}
@@ -265,17 +265,17 @@ func (r *Renderer) toolbarAnchor(snapshot core.Snapshot, toolbar Toolbar) (core.
 	if toolbar.EdgeID != "" {
 		edge, ok := snapshot.Edge(toolbar.EdgeID)
 		if !ok {
-			return core.Rect{}, false
+			return model.Rect{}, false
 		}
 		path, ok := r.edgePath(snapshot, edge)
 		if !ok {
-			return core.Rect{}, false
+			return model.Rect{}, false
 		}
 		point := snapshot.Viewport().Project(path.LabelPos)
-		return core.Rect{X: point.X, Y: point.Y, Width: 1, Height: 1}, true
+		return model.Rect{X: point.X, Y: point.Y, Width: 1, Height: 1}, true
 	}
 
-	return core.Rect{}, false
+	return model.Rect{}, false
 }
 
 // boxContent renders a block of lines in a bordered box of an exact size.
@@ -294,25 +294,25 @@ func boxContent(lines []string, width, height int, base lipgloss.Style) string {
 
 // panelOrigin returns the top-left corner of a panel of the given size at a
 // position on a canvas of the given size.
-func panelOrigin(position core.PanelPosition, width, height, canvasWidth, canvasHeight int) (int, int) {
+func panelOrigin(position engine.PanelPosition, width, height, canvasWidth, canvasHeight int) (int, int) {
 	switch position {
-	case core.PanelTopLeft:
+	case engine.PanelTopLeft:
 		return 0, 0
-	case core.PanelTopCenter:
+	case engine.PanelTopCenter:
 		return (canvasWidth - width) / 2, 0
-	case core.PanelTopRight:
+	case engine.PanelTopRight:
 		return canvasWidth - width, 0
-	case core.PanelBottomLeft:
+	case engine.PanelBottomLeft:
 		return 0, canvasHeight - height
-	case core.PanelBottomCenter:
+	case engine.PanelBottomCenter:
 		return (canvasWidth - width) / 2, canvasHeight - height
-	case core.PanelBottomRight:
+	case engine.PanelBottomRight:
 		return canvasWidth - width, canvasHeight - height
-	case core.PanelCenterLeft:
+	case engine.PanelCenterLeft:
 		return 0, (canvasHeight - height) / 2
-	case core.PanelCenter:
+	case engine.PanelCenter:
 		return (canvasWidth - width) / 2, (canvasHeight - height) / 2
-	case core.PanelCenterRight:
+	case engine.PanelCenterRight:
 		return canvasWidth - width, (canvasHeight - height) / 2
 	}
 	return 0, 0

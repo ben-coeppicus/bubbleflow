@@ -27,14 +27,15 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/panels"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 func main() {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -64,15 +65,15 @@ func main() {
 // cares about rather than the default set.
 func hostPanels() []render.PanelContent {
 	help := panels.NewHelpBar(panels.HelpOptions{
-		KeyMap: core.DefaultKeyMap(),
+		KeyMap: model.DefaultKeyMap(),
 		Width:  72,
 	})
 
 	inspector := panels.NewInspector(panels.InspectorOptions{
 		Fields: []panels.Field{
-			{Label: "Type", Value: func(n core.Node) string { return n.Type }},
-			{Label: "Label", Value: func(n core.Node) string { return n.Label }},
-			{Label: "ID", Value: func(n core.Node) string { return n.ID }},
+			{Label: "Type", Value: func(n model.Node) string { return n.Type }},
+			{Label: "Label", Value: func(n model.Node) string { return n.Label }},
+			{Label: "ID", Value: func(n model.Node) string { return n.ID }},
 		},
 	})
 
@@ -88,11 +89,11 @@ func hostPanels() []render.PanelContent {
 }
 
 // seed fills the store with a small graph.
-func seed(store *core.Store) error {
-	nodes := []core.Node{
-		core.NewNode("start", core.Point{X: 4, Y: 4}, "Start"),
-		core.NewNode("work", core.Point{X: 30, Y: 4}, "Work"),
-		core.NewNode("end", core.Point{X: 56, Y: 4}, "End"),
+func seed(store *engine.Store) error {
+	nodes := []model.Node{
+		model.NewNode("start", model.Point{X: 4, Y: 4}, "Start"),
+		model.NewNode("work", model.Point{X: 30, Y: 4}, "Work"),
+		model.NewNode("end", model.Point{X: 56, Y: 4}, "End"),
 	}
 	nodes[0].WithType("input").WithSize(20, 3)
 	nodes[1].WithType("service").WithSize(20, 3)
@@ -102,9 +103,9 @@ func seed(store *core.Store) error {
 		return fmt.Errorf("set nodes: %w", err)
 	}
 
-	if err := store.SetEdges([]core.Edge{
-		core.NewEdge("start-work", "start", "work"),
-		core.NewEdge("work-end", "work", "end"),
+	if err := store.SetEdges([]model.Edge{
+		model.NewEdge("start-work", "start", "work"),
+		model.NewEdge("work-end", "work", "end"),
 	}); err != nil {
 		return fmt.Errorf("set edges: %w", err)
 	}
