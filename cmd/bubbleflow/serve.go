@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"os"
 
 	tea "charm.land/bubbletea/v2"
@@ -81,10 +80,27 @@ so on a network you trust.`,
 //
 // Each connection gets its own store, so two people editing at the same time
 // do not share a graph (Q-62: one *Store per flow).
-func newFlow(_ ssh.Session) (tea.Model, []tea.ProgramOption) {
+func newFlow(s ssh.Session) (tea.Model, []tea.ProgramOption) {
+	m, opts, err := newFlowModel()
+	if err != nil {
+		// One broken connection must not take the server down with it: the
+		// session is told why it ended, and the server stays up for the
+		// others.
+		wish.Fatalln(s, "bubbleflow: ", err)
+		return nil, nil
+	}
+
+	return m, opts
+}
+
+// newFlowModel builds the model for one connection.
+//
+// It is separate from [newFlow] so that it can be tested: the model needs no
+// terminal, but the session does.
+func newFlowModel() (tea.Model, []tea.ProgramOption, error) {
 	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
-		return nil, nil
+		return nil, nil, fmt.Errorf("new store: %w", err)
 	}
 
 	nodes := []model.Node{
@@ -93,13 +109,13 @@ func newFlow(_ ssh.Session) (tea.Model, []tea.ProgramOption) {
 		model.NewNode("out", model.Point{X: 50, Y: 4}, "Sink"),
 	}
 	if err := store.SetNodes(nodes); err != nil {
-		return nil, nil
+		return nil, nil, fmt.Errorf("set nodes: %w", err)
 	}
 	if err := store.SetEdges([]model.Edge{
 		model.NewEdge("in-work", "in", "work"),
 		model.NewEdge("work-out", "work", "out"),
 	}); err != nil {
-		return nil, nil
+		return nil, nil, fmt.Errorf("set edges: %w", err)
 	}
 
 	m, err := flowtea.New(flowtea.Options{
@@ -107,8 +123,8 @@ func newFlow(_ ssh.Session) (tea.Model, []tea.ProgramOption) {
 		Renderer: render.New(render.Options{Theme: render.DefaultDarkTheme()}),
 	})
 	if err != nil {
-		log.Fatal(err)
+		return nil, nil, fmt.Errorf("new flow: %w", err)
 	}
 
-	return m, nil
+	return m, nil, nil
 }

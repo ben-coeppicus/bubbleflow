@@ -1,6 +1,6 @@
 # Batch 07 — Chrome (background, controls, panels, toolbars)
 
-**Status:** Agreed v1.0
+**Status:** Agreed v1.3
 **Area:** `CHROME`
 **Depends on:** ADR-0007 (Compositor for chrome), batch 04 (rendering)
 
@@ -64,7 +64,7 @@ element.
 | **Level** | Must |
 | **Statement** | The controls shall provide zoom-in, zoom-out, fit-view and lock buttons, each drawn as a glyph. |
 | **Rationale** | Svelte Flow's `<Controls/>`. Discoverable alternatives to the keyboard. |
-| **Acceptance** | The buttons are drawn as `+`, `-`, `⤢` and a lock glyph, in a vertical or horizontal stack. |
+| **Acceptance** | The buttons are drawn as `⊕`, `⊖`, `⤢` and a lock glyph — `▣` when the graph is locked, `▢` when it is not — in a vertical or horizontal stack. Every glyph is one cell wide, so that the buttons are the same size (REQ-CHROME-016). |
 | **Edge cases** | Individual buttons may be hidden via configuration. |
 
 ### REQ-CHROME-011 — Control actions
@@ -115,6 +115,27 @@ element.
 | **Rationale** | The renderer draws nothing when the controls are disabled, so a focus target the user cannot see is a keyboard trap: the focus lands on an invisible button. |
 | **Acceptance** | With `Options.Chrome.Controls.Enabled` false, `Store.ControlIDs()` returns no ids and `Store.SetChromeFocus` refuses a control id. |
 | **Edge cases** | The same holds for a single hidden button: a button that is not drawn is not a focus target. |
+
+### REQ-CHROME-016 — The control buttons are the same size
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | The control buttons shall be drawn at the same size, and a button's glyph shall not overflow it. |
+| **Rationale** | The lock button used a padlock emoji, which is two cells wide. It made that button wider than the rest of the stack and pushed it out of the space the renderer gave it, so the stack was a column of buttons of different sizes. |
+| **Acceptance** | Every control glyph is one cell wide; a button is its glyph plus a cell of padding; the width of a button is derived from the glyphs rather than hardcoded. |
+| **Edge cases** | A glyph set that uses a wider glyph still produces a button that contains it, and the whole stack grows to the widest glyph. |
+| **Notes** | The glyph sets are the place to change: `render/glyphs.go` holds one table per set. |
+
+### REQ-CHROME-017 — The panels do not overlap each other
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | The renderer shall not draw two panels on top of each other. |
+| **Rationale** | A panel is an opaque box. Two of them on the same cells are unreadable: the user sees the top one and cannot tell that the other is there. On a canvas too small for every panel, the chrome has to choose. |
+| **Acceptance** | A panel whose box overlaps a panel that is already drawn is not drawn. The panels are considered in the order they are given, so the first one wins. |
+| **Edge cases** | A panel larger than the canvas is clipped to it, and the clipped box is the one that takes part in the overlap test. The controls are not panels: a panel may still be drawn over them, because a panel is a large box and a control is a small one. |
 
 ---
 
@@ -276,7 +297,7 @@ element.
 | REQ-CHROME-002 | (new — screen space, a deliberate divergence) |
 | REQ-CHROME-003 | `<Background/>` props |
 | REQ-CHROME-004 | (new) |
-| REQ-CHROME-010…015 | `<Controls/>` |
+| REQ-CHROME-010…017 | `<Controls/>` |
 | REQ-CHROME-020…021 | `<Panel/>` |
 | REQ-CHROME-022 | (new — standard panels) |
 | REQ-CHROME-023 | (new — extension point) |
@@ -321,3 +342,6 @@ Q-55, Q-56, Q-57, Q-64).
 | v0.2 | 2026-11-30 | Defaults confirmed. Standard panels moved to their own package. |
 | v0.3 | 2026-11-30 | Q-24 resolved: panels render a Bubbles component's `View()` as a layer; interactive components belong to the host. |
 | v1.0 | 2026-12-01 | The ninth panel position is `center`. The chrome has its own focus, reached with `ctrl+g`; the controls are composited as layers, so a pointer event is resolved against them before it reaches the engine. See ADR-0015. |
+| v1.1 | 2026-12-02 | The control glyphs are one-cell icons: `⊕` and `⊖` for the zoom buttons, and `▣`/`▢` for the lock. The padlock emoji was two cells wide, so the lock button was wider than the rest of the stack. REQ-CHROME-016 makes the rule explicit: the buttons are the same size, and the width of a button is derived from its glyphs. See ADR-0020. |
+| v1.2 | 2026-12-02 | The help bar truncates on a rune boundary rather than a byte boundary (REQ-CHROME-024). The bar's text holds a multi-byte separator, and a byte cut could leave an invalid character in it. |
+| v1.3 | 2026-12-02 | The panels do not overlap each other: a panel that would land on a panel that is already drawn is not drawn (REQ-CHROME-017). On a canvas too small for every panel, the chrome chooses. |

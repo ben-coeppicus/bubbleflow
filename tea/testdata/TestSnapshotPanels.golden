@@ -9,7 +9,7 @@
   "alt_screen": true,
   "cursor": {
     "position": {
-      "x": 96,
+      "x": 98,
       "y": 39
     },
     "visible": false,
@@ -17811,7 +17811,7 @@
         "width": 1
       },
       {
-        "content": "+",
+        "content": "⊕",
         "style": {
           "fg": "245",
           "bg": "236"
@@ -18305,7 +18305,7 @@
         "width": 1
       },
       {
-        "content": "-",
+        "content": "⊖",
         "style": {
           "fg": "245",
           "bg": "236"
@@ -18318,14 +18318,6 @@
           "fg": "245",
           "bg": "236"
         },
-        "width": 1
-      },
-      {
-        "content": " ",
-        "width": 1
-      },
-      {
-        "content": " ",
         "width": 1
       },
       {
@@ -18406,6 +18398,22 @@
       },
       {
         "content": "╭",
+        "width": 1
+      },
+      {
+        "content": "─",
+        "width": 1
+      },
+      {
+        "content": "─",
+        "width": 1
+      },
+      {
+        "content": "─",
+        "width": 1
+      },
+      {
+        "content": "─",
         "width": 1
       },
       {
@@ -18779,14 +18787,6 @@
       {
         "content": " ",
         "width": 1
-      },
-      {
-        "content": " ",
-        "width": 1
-      },
-      {
-        "content": " ",
-        "width": 1
       }
     ],
     [
@@ -18812,14 +18812,6 @@
           "fg": "245",
           "bg": "236"
         },
-        "width": 1
-      },
-      {
-        "content": " ",
-        "width": 1
-      },
-      {
-        "content": " ",
         "width": 1
       },
       {
@@ -19454,6 +19446,38 @@
         "width": 1
       },
       {
+        "content": "e",
+        "style": {
+          "fg": "245",
+          "bg": "236"
+        },
+        "width": 1
+      },
+      {
+        "content": "t",
+        "style": {
+          "fg": "245",
+          "bg": "236"
+        },
+        "width": 1
+      },
+      {
+        "content": "e",
+        "style": {
+          "fg": "245",
+          "bg": "236"
+        },
+        "width": 1
+      },
+      {
+        "content": "…",
+        "style": {
+          "fg": "245",
+          "bg": "236"
+        },
+        "width": 1
+      },
+      {
         "content": " ",
         "style": {
           "bg": "236"
@@ -19462,14 +19486,6 @@
       },
       {
         "content": "│",
-        "width": 1
-      },
-      {
-        "content": " ",
-        "width": 1
-      },
-      {
-        "content": " ",
         "width": 1
       },
       {
@@ -19571,16 +19587,7 @@
         "width": 1
       },
       {
-        "content": "🔓",
-        "style": {
-          "fg": "245",
-          "bg": "236"
-        },
-        "width": 2
-      },
-      {},
-      {
-        "content": " ",
+        "content": "▢",
         "style": {
           "fg": "245",
           "bg": "236"
@@ -19589,6 +19596,10 @@
       },
       {
         "content": " ",
+        "style": {
+          "fg": "245",
+          "bg": "236"
+        },
         "width": 1
       },
       {
@@ -19952,15 +19963,23 @@
         "width": 1
       },
       {
+        "content": "─",
+        "width": 1
+      },
+      {
+        "content": "─",
+        "width": 1
+      },
+      {
+        "content": "─",
+        "width": 1
+      },
+      {
+        "content": "─",
+        "width": 1
+      },
+      {
         "content": "╯",
-        "width": 1
-      },
-      {
-        "content": " ",
-        "width": 1
-      },
-      {
-        "content": " ",
         "width": 1
       },
       {

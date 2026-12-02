@@ -344,12 +344,17 @@ or globally; the default remains box-drawing. See Q-07.
 The controls are a vertical or horizontal stack of buttons in a corner. Each button
 is a glyph:
 
-| Button | Glyph |
-| --- | --- |
-| Zoom in | `+` |
-| Zoom out | `-` |
-| Fit view | `⤢` |
-| Lock (toggle interactivity) | `🔒` / `🔓` (or `◉`/`○` for ASCII terminals) |
+| Button | Unicode | ASCII | Nerd Font |
+| --- | --- | --- | --- |
+| Zoom in | `⊕` | `+` | `fa-plus-circle` |
+| Zoom out | `⊖` | `-` | `fa-minus-circle` |
+| Fit view | `⤢` | `F` | `⤢` |
+| Lock (toggle interactivity) | `▣` / `▢` | `L` / `U` | `fa-lock` / `fa-unlock` |
+
+Every glyph is one cell wide, so that every button of the stack is the same
+size. The width of a button is derived from its glyphs rather than hardcoded,
+so a glyph set that uses a wider glyph still produces a button that contains
+it (REQ-CHROME-016).
 
 Buttons are hoverable (highlighted), clickable, and reachable by keyboard focus
 (REQ-CHROME-012). When the lock is engaged, all graph-mutating gestures are
@@ -365,6 +370,18 @@ The library ships three standard panels — a **help bar** generated from the
 `KeyMap`, a **node inspector** for the focused node, and a **node palette** listing
 the registered node types — and every one of them can be replaced by the host
 (REQ-CHROME-022, REQ-CHROME-023).
+
+A panel's position is part of its content, so a host that wants a standard
+panel somewhere else wraps it and changes the position. The demo shows the
+help bar, whose own position is along the bottom of the canvas: the demo
+frames the whole graph, and a panel in the middle of an edge would be on top
+of the node nearest to it.
+
+Two panels on the same cells are unreadable, so the renderer draws one of
+them: a panel that would land on a panel that is already drawn is not drawn
+(REQ-CHROME-017). The panels are considered in the order the host gave them,
+so the first one wins. On a canvas too small for every panel, the chrome
+chooses — and the ones it drops are the ones the host put last.
 
 ### 6.3 Chrome hit-testing
 

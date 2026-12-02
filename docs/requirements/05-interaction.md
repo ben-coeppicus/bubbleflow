@@ -1,6 +1,6 @@
 # Batch 05 — Pointer & keyboard interaction
 
-**Status:** Agreed v1.0
+**Status:** Agreed v1.1
 **Area:** `INPUT`, `KEYS`
 **Depends on:** batch 02 (gesture state machine), batch 03 (viewport), ADR-0001 (the engine is framework-free)
 
@@ -634,6 +634,17 @@ the usual source of bugs, so precedence is specified explicitly.
 | **Rationale** | Modal overlays are the norm in TUIs (Q-24). |
 | **Acceptance** | While suspended, `Handle` returns `false` for every key and the flow does not update. |
 
+### REQ-KEYS-013 — The pointer moves the focus
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | A pointer press on an element shall move the element focus onto it. |
+| **Rationale** | The focus and the selection are separate concepts, but the pointer and the keyboard must leave the flow in the same state: `Tab` and then `Enter` selects *and* focuses an element, so a click has to do the same. Without it, a panel that shows the focused element — the inspector — is permanently empty for a mouse user. |
+| **Acceptance** | Clicking a node focuses it. Clicking an edge focuses the edge. |
+| **Edge cases** | An element with `Focusable == false` is not focused: the pointer and the keyboard agree on which elements can hold the focus. The chrome focus is cleared when the pointer works on the graph — the graph and the chrome do not hold the focus at the same time (REQ-CHROME-012). |
+| **Notes** | The focus itself is introduced by REQ-KEYS-004. A pointer *click* on the canvas does not clear the focus, for the same reason `Escape` does not: the focus stays where it is until something moves it (REQ-KEYS-009). |
+
 ---
 
 ## 11. Traceability
@@ -655,6 +666,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | REQ-KEYS-008 | (new) |
 | REQ-KEYS-009 | Escape handling in Svelte Flow |
 | REQ-KEYS-010…012 | `disableKeyboardA11y` (partial) |
+| REQ-KEYS-013 | (new — the pointer moves the focus, so that the pointer and the keyboard agree) |
 
 ---
 
@@ -694,4 +706,4 @@ Q-14, Q-16, Q-53).
 | v0.2 | 2026-11-30 | Defaults confirmed. Self-connections permitted, host decides. |
 | v0.3 | 2026-11-30 | Q-14 resolved: node-level `DragHandle` tokens only. |
 | v1.0 | 2026-12-01 | The chrome focus has its own key, `ctrl+g`; `Space` selects the focused element, and the pan-activation key is a *held* key that the adapter reports; `Ctrl/Cmd+A` and `Ctrl/Cmd+0` are bound alongside their plain counterparts. |
-| v1.0 | 2026-12-01 | The chrome focus has its own key, `ctrl+g`; `Space` selects the focused element, and the pan-activation key is a *held* key that the adapter reports; `Ctrl/Cmd+A` and `Ctrl/Cmd+0` are bound alongside their plain counterparts. |
+| v1.1 | 2026-12-02 | A pointer press moves the element focus onto the element that was pressed (REQ-KEYS-013). The pointer and the keyboard now leave the flow in the same state: `Tab` then `Enter` selects *and* focuses an element, and a click does the same. |

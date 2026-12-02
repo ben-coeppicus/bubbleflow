@@ -44,18 +44,20 @@ What becomes easier, what becomes harder, what we must now do.
 | [ADR-0017](ADR-0017-dangling-edges.md) | Dangling edges are kept and reported | Accepted |
 | [ADR-0018](ADR-0018-viewport-animation.md) | Viewport animation: duration and easing, driven by the adapter | Accepted |
 | [ADR-0019](ADR-0019-the-model-and-the-engine.md) | The engine is split into `model` and `engine` | Accepted |
+| [ADR-0020](ADR-0020-chrome-button-sizing.md) | The chrome's buttons are sized from their glyphs | Accepted |
 
 ## Themes
 
-The nineteen ADRs cluster into four themes:
+The twenty ADRs cluster into four themes:
 
 1. **Separation** (0001, 0002, 0009, 0019) — the engine is framework-free and
    owns its state; the host owns everything else. The model is separated from
    the engine, so that describing a graph does not mean importing the state
    machine that mutates it.
-2. **Terminal honesty** (0004, 0005, 0016) — we do not pretend the terminal is a
-   browser. Sizes are declared, text does not scale, a group is a container and
-   clips its children, and the differences are documented.
+2. **Terminal honesty** (0004, 0005, 0016, 0020) — we do not pretend the
+   terminal is a browser. Sizes are declared, text does not scale, a group is a
+   container and clips its children, a button is as wide as its glyph, and the
+   differences are documented.
 3. **Borrow, don't rebuild** (0003, 0007, 0008, 0013) — the Charm ecosystem
    already has cells, canvases, layers, hit-testing, golden files and a test
    harness. We use them rather than writing our own.

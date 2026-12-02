@@ -121,8 +121,8 @@ func TestSnapshotChrome(t *testing.T) {
 	screen.RequireSnapshot()
 
 	// The controls are drawn: the zoom buttons and the lock (REQ-CHROME-010).
-	screen.RequireContains("+")
-	screen.RequireContains("-")
+	screen.RequireContains("⊕")
+	screen.RequireContains("⊖")
 }
 
 // TestSnapshotPanels covers the "panels" tape.

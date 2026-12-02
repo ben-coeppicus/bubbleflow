@@ -9,7 +9,7 @@
   "alt_screen": true,
   "cursor": {
     "position": {
-      "x": 4,
+      "x": 3,
       "y": 39
     },
     "visible": false,
@@ -17709,7 +17709,7 @@
         "width": 1
       },
       {
-        "content": "+",
+        "content": "⊕",
         "style": {
           "fg": "245",
           "bg": "236"
@@ -18203,7 +18203,7 @@
         "width": 1
       },
       {
-        "content": "-",
+        "content": "⊖",
         "style": {
           "fg": "245",
           "bg": "236"
@@ -19191,20 +19191,23 @@
         "width": 1
       },
       {
-        "content": "🔓",
+        "content": "▢",
         "style": {
           "fg": "245",
           "bg": "236"
         },
-        "width": 2
+        "width": 1
       },
-      {},
       {
         "content": " ",
         "style": {
           "fg": "245",
           "bg": "236"
         },
+        "width": 1
+      },
+      {
+        "content": " ",
         "width": 1
       },
       {

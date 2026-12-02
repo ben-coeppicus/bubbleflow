@@ -89,7 +89,9 @@ tasks:
   test-update:
     desc: Regenerate the golden files
     cmds:
-      - go test ./... -update
+      # Only the packages that use the golden package know the `-update`
+      # flag; the others fail on it with "flag provided but not defined".
+      - go test ./render/... ./tea/... -update
 
   bench:
     desc: Run the benchmarks
@@ -103,15 +105,14 @@ tasks:
       - go tool cover -func=coverage.out | tail -1
 
   check-coverage:
-    desc: Fail if the coverage of core or render is below the floor
+    desc: Fail if the coverage of the core packages is below the floor
     cmds:
       - |
-        # The floor is 80 % of statements in `core` and `render`
-        # (REQ-QUAL-025). The two packages are measured separately,
-        # because a package that is well covered cannot make up for
-        # one that is not.
+        # The floor is 80 % of statements in the core packages (REQ-QUAL-025).
+        # The packages are measured separately, because a package that is well
+        # covered cannot make up for one that is not.
         status=0
-        for pkg in core render; do
+        for pkg in engine render; do
           go test "./$pkg/..." -coverprofile="coverage-$pkg.out" >/dev/null
           pct=$(go tool cover -func="coverage-$pkg.out" | awk '/^total:/ {gsub("%", "", $3); print $3}')
           echo "$pkg: $pct%"
@@ -120,7 +121,18 @@ tasks:
             status=1
           fi
         done
-        rm -f coverage-core.out coverage-render.out
+
+        # The model is a leaf package: most of it is exercised through the
+        # engine, so its coverage is measured across the whole module.
+        go test ./... -coverpkg=./model/... -coverprofile="coverage-model.out" >/dev/null
+        pct=$(go tool cover -func="coverage-model.out" | awk '/^total:/ {gsub("%", "", $3); print $3}')
+        echo "model: $pct%"
+        if awk -v pct="$pct" 'BEGIN { exit !(pct < 80) }'; then
+          echo "model is below the 80 % coverage floor"
+          status=1
+        fi
+
+        rm -f coverage-engine.out coverage-render.out coverage-model.out
         exit $status
 
   # ── Recording ───────────────────────────────────────────────────────────

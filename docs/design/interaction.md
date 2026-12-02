@@ -169,6 +169,13 @@ takes the focus colour and its title takes the focus style.
 - `Enter`/`Space` → select the focused element (replacing the selection).
 - The multi-select modifier + `Enter` → toggle the focused element's membership.
 
+A pointer press moves the focus onto the element that was pressed, so that
+the pointer and the keyboard leave the flow in the same state: `Tab` and then
+`Enter` selects *and* focuses an element, and a click does the same
+(REQ-KEYS-013). A press on the canvas does not clear the focus, for the same
+reason `Escape` does not — the focus stays where it is until something moves
+it.
+
 The flow **never** takes focus away from the host application: if the host wants
 `Tab` for its own focus traversal, it can disable `FocusNext` in the `KeyMap`.
 

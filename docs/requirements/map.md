@@ -34,7 +34,7 @@ go run ./internal/reqmap --write
 | `engine/doc.go` | `REQ-STORE-001`, `REQ-STORE-002`, `REQ-STORE-003`, `REQ-STORE-004` |
 | `engine/drag.go` | `REQ-EVENT-020`, `REQ-INPUT-004`, `REQ-INPUT-020`, `REQ-INPUT-022`, `REQ-INPUT-023`, `REQ-MODEL-021`, `REQ-MODEL-023`, `REQ-SUB-020`, `REQ-SUB-031` |
 | `engine/hit.go` | `REQ-INPUT-010`, `REQ-INPUT-013`, `REQ-INPUT-014`, `REQ-INPUT-080`, `REQ-INPUT-100`, `REQ-QUAL-014`, `REQ-SUB-012`, `REQ-SUB-030` |
-| `engine/interaction.go` | `REQ-CHROME-013`, `REQ-EVENT-004`, `REQ-EVENT-005`, `REQ-EVENT-021`, `REQ-INPUT-004`, `REQ-INPUT-042`, `REQ-INPUT-067`, `REQ-INPUT-130`, `REQ-INPUT-131`, `REQ-KEYS-009`, `REQ-VIEW-040`, `REQ-VIEW-041`, `REQ-VIEW-043` |
+| `engine/interaction.go` | `REQ-CHROME-012`, `REQ-CHROME-013`, `REQ-EVENT-004`, `REQ-EVENT-005`, `REQ-EVENT-021`, `REQ-INPUT-004`, `REQ-INPUT-042`, `REQ-INPUT-067`, `REQ-INPUT-130`, `REQ-INPUT-131`, `REQ-KEYS-009`, `REQ-KEYS-013`, `REQ-VIEW-040`, `REQ-VIEW-041`, `REQ-VIEW-043` |
 | `engine/keyboard.go` | `REQ-CHROME-012`, `REQ-EVENT-004`, `REQ-EVENT-091`, `REQ-INPUT-067`, `REQ-KEYS-006` |
 | `engine/keyboard_modes.go` | `REQ-EVENT-004`, `REQ-QUAL-030`, `REQ-QUAL-042` |
 | `engine/layout.go` | `REQ-OUT-001` |
@@ -46,8 +46,9 @@ go run ./internal/reqmap --write
 | `engine/subflow.go` | `REQ-SUB-021` |
 | `engine/text.go` | `REQ-SUB-002` |
 | `render/braille.go` | `REQ-RENDER-039` |
-| `render/chrome.go` | `REQ-CHROME-021`, `REQ-CHROME-040` |
-| `render/controls.go` | `REQ-CHROME-011`, `REQ-CHROME-013` |
+| `render/chrome.go` | `REQ-CHROME-017`, `REQ-CHROME-021`, `REQ-CHROME-040` |
+| `render/controls.go` | `REQ-CHROME-010`, `REQ-CHROME-011`, `REQ-CHROME-013`, `REQ-CHROME-016` |
+| `render/glyphs.go` | `REQ-CHROME-016` |
 | `render/nodes.go` | `REQ-QUAL-043`, `REQ-RENDER-023`, `REQ-RENDER-070`, `REQ-SUB-010` |
 | `render/renderer.go` | `REQ-CHROME-025`, `REQ-CHROME-040`, `REQ-INPUT-100`, `REQ-MODEL-030`, `REQ-QUAL-012`, `REQ-RENDER-012`, `REQ-RENDER-023`, `REQ-RENDER-024`, `REQ-RENDER-030`, `REQ-RENDER-034`, `REQ-RENDER-039`, `REQ-RENDER-082`, `REQ-SUB-011` |
 | `render/theme.go` | `REQ-CHROME-041`, `REQ-QUAL-031` |
@@ -73,7 +74,7 @@ go run ./internal/reqmap --write
 | `engine/events_test.go` | `REQ-EVENT-004`, `REQ-EVENT-022`, `REQ-EVENT-023`, `REQ-EVENT-061`, `REQ-EVENT-090`, `REQ-EVENT-091` |
 | `engine/fuzz_test.go` | `REQ-MODEL-040`, `REQ-QUAL-001`, `REQ-QUAL-002`, `REQ-STORE-014` |
 | `engine/hit_test.go` | `REQ-INPUT-010`, `REQ-INPUT-011`, `REQ-INPUT-012`, `REQ-INPUT-013`, `REQ-INPUT-014` |
-| `engine/interaction_test.go` | `REQ-INPUT-130` |
+| `engine/interaction_test.go` | `REQ-INPUT-130`, `REQ-KEYS-013` |
 | `engine/keyboard_test.go` | `REQ-KEYS-003`, `REQ-KEYS-004`, `REQ-KEYS-006`, `REQ-KEYS-007`, `REQ-KEYS-010`, `REQ-KEYS-011`, `REQ-STORE-023` |
 | `engine/options_test.go` | `REQ-KEYS-003`, `REQ-STORE-001` |
 | `engine/pan_test.go` | `REQ-INPUT-041`, `REQ-INPUT-042`, `REQ-VIEW-040`, `REQ-VIEW-041`, `REQ-VIEW-042`, `REQ-VIEW-043` |
@@ -87,12 +88,14 @@ go run ./internal/reqmap --write
 | `engine/validation_test.go` | `REQ-MODEL-003`, `REQ-MODEL-012`, `REQ-MODEL-014`, `REQ-MODEL-015`, `REQ-MODEL-023`, `REQ-MODEL-041` |
 | `engine/viewport_test.go` | `REQ-STORE-030`, `REQ-VIEW-004`, `REQ-VIEW-021`, `REQ-VIEW-022`, `REQ-VIEW-031` |
 | `render/benchmark_test.go` | `REQ-QUAL-010`, `REQ-QUAL-012` |
-| `render/controls_test.go` | `REQ-CHROME-041` |
+| `render/chrome_test.go` | `REQ-CHROME-017` |
+| `render/controls_test.go` | `REQ-CHROME-010`, `REQ-CHROME-013`, `REQ-CHROME-016`, `REQ-CHROME-041` |
 | `render/culling_test.go` | `REQ-QUAL-012`, `REQ-RENDER-080` |
 | `render/edges_test.go` | `REQ-MODEL-033`, `REQ-VIEW-016` |
 | `render/golden_test.go` | `REQ-RENDER-070`, `REQ-RENDER-071` |
 | `render/nodes_test.go` | `REQ-MODEL-017`, `REQ-MODEL-020` |
 | `render/renderer_test.go` | `REQ-MODEL-031`, `REQ-RENDER-023` |
+| `panels/panels_test.go` | `REQ-CHROME-024`, `REQ-KEYS-013` |
 | `tea/integration_test.go` | `REQ-KEYS-006` |
 | `tea/model_test.go` | `REQ-VIEW-060` |
 | `tea/snapshot_test.go` | `REQ-CHROME-010`, `REQ-REC-021a`, `REQ-REC-030` |
@@ -131,6 +134,7 @@ go run ./internal/reqmap --write
 | `REQ-INPUT-021` |
 | `REQ-INPUT-024` |
 | `REQ-INPUT-026` |
+| `REQ-INPUT-027` |
 | `REQ-INPUT-040` |
 | `REQ-INPUT-043` |
 | `REQ-INPUT-045` |

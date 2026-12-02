@@ -52,6 +52,10 @@ type glyphs struct {
 
 	// controlZoomIn, controlZoomOut, controlFit and controlLock are the
 	// buttons of the control stack.
+	//
+	// Every one of them is one cell wide. A glyph that is wider — an emoji,
+	// say — makes its button wider than the others and pushes it out of the
+	// space the renderer gave it (REQ-CHROME-016).
 	controlZoomIn  rune
 	controlZoomOut rune
 	controlFit     rune
@@ -156,11 +160,11 @@ func unicodeGlyphs() glyphs {
 		backgroundLineH:   '─',
 		backgroundLineV:   '│',
 		backgroundCross:   '┼',
-		controlZoomIn:     '+',
-		controlZoomOut:    '-',
+		controlZoomIn:     '⊕',
+		controlZoomOut:    '⊖',
 		controlFit:        '⤢',
-		controlLock:       '🔒',
-		controlUnlock:     '🔓',
+		controlLock:       '▣',
+		controlUnlock:     '▢',
 		selectionH:        '╌',
 		selectionV:        '╎',
 		resizeCorner:      '▪',
@@ -266,8 +270,8 @@ func nerdFontGlyphs() glyphs {
 		backgroundLineH:   '─',
 		backgroundLineV:   '│',
 		backgroundCross:   '┼',
-		controlZoomIn:     '+',
-		controlZoomOut:    '-',
+		controlZoomIn:     '\uf056', // fa-plus-circle
+		controlZoomOut:    '\uf057', // fa-minus-circle
 		controlFit:        '⤢',
 		controlLock:       '\uf023', // fa-lock
 		controlUnlock:     '\uf09c', // fa-unlock

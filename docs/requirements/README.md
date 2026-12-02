@@ -95,8 +95,12 @@ the revision log of the batch it belongs to:
 | 04 | `NodeRenderResult.Frame bool` became `NoFrame bool`, so that the frame is drawn unless the renderer opts out (REQ-RENDER-024). |
 | 05 | The chrome focus has its own key, `ctrl+g`, so that `Tab` still belongs to the host (REQ-KEYS-003). |
 | 05 | `Space` selects the focused element; the pan-activation key is a *held* key, which the adapter reports (REQ-KEYS-003, REQ-INPUT-004). |
+| 05 | A pointer press moves the element focus onto the element that was pressed (REQ-KEYS-013). |
 | 07 | The ninth panel position is `center` (REQ-CHROME-020). |
 | 07 | The chrome has its own focus, and the controls are reachable from it (REQ-CHROME-012). See ADR-0015. |
+| 07 | The control buttons are one-cell icons, and a button's width is derived from its glyphs (REQ-CHROME-010, REQ-CHROME-016). See ADR-0020. |
+| 07 | The help bar truncates on a rune boundary, not a byte boundary (REQ-CHROME-024). |
+| 07 | The panels do not overlap each other: a panel that would land on one already drawn is not drawn (REQ-CHROME-017). |
 | 07 | The renderer reports an unregistered node or edge type through a hook, and the hook is **opt-in** (REQ-RENDER-023). |
 | 08 | A child is clipped by erasing what falls outside its group (REQ-SUB-011). See ADR-0016. |
 | 01 | Invariant 4 allows a dangling edge, which is reported rather than rejected (REQ-MODEL-040). See ADR-0017. |

@@ -17,6 +17,8 @@ import (
 
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"github.com/ben-coeppicus/bubbleflow/panels"
+	"github.com/ben-coeppicus/bubbleflow/render"
 )
 
 // Graph returns the demo pipeline.
@@ -58,11 +60,19 @@ func Graph() ([]model.Node, []model.Edge, error) {
 
 // NewStore returns a store filled with the demo pipeline.
 //
-// The options are the library's defaults, plus a dotted background — the
-// background is off by default (Q-57) but the demo looks better with it.
+// The options are the library's defaults. The demo supplies its own chrome —
+// see [Panels] — so the standard panels stay off.
+//
+// The graph is framed to fit the canvas when the flow is initialised, so that
+// the demo opens with the whole pipeline in view rather than in the corner of
+// the canvas, where the controls would cover it.
+//
+// The controls sit in the top-left corner rather than the bottom one: the
+// help bar lists every binding, which is wider than most terminals, and a
+// full-width bar at the bottom would cover the controls.
 func NewStore() (*engine.Store, error) {
 	opts := engine.DefaultOptions()
-	opts.Chrome.Panels.EnableHelp = true
+	opts.Chrome.Controls.Position = model.PanelTopLeft
 
 	store, err := engine.NewStore(opts)
 	if err != nil {
@@ -81,5 +91,49 @@ func NewStore() (*engine.Store, error) {
 		return nil, fmt.Errorf("set edges: %w", err)
 	}
 
+	// The canvas has no size until the terminal reports one, so the graph can
+	// only be framed once the flow has been drawn for the first time.
+	//
+	// The fit is instant. An animated fit is driven by the adapter's tick,
+	// and the adapter only schedules that tick for a message — the
+	// initialisation is not one, so the animation would sit on its first
+	// frame until the user touched something.
+	store.OnInit(func() {
+		// The fit fails only when the canvas has no size, and it has one by
+		// the time the flow is initialised.
+		//
+		// The padding leaves room for the demo's own chrome: the help bar
+		// sits along the bottom of the canvas, and a graph that filled it
+		// would have its bottom row under the bar.
+		_ = store.FitView(engine.FitViewOptions{
+			Padding: model.Padding{Fraction: fitPadding},
+		})
+	})
+
 	return store, nil
+}
+
+// fitPadding is the margin the demo's fit leaves around the graph, as a
+// fraction of the graph's own size.
+//
+// It is room for the demo's chrome: the help bar sits along the bottom of the
+// canvas, and a graph that filled the canvas would have its bottom row under
+// the bar.
+const fitPadding = 0.1
+
+// Panels returns the demo's chrome panels.
+//
+// The demo shows the help bar, so that the key bindings are on screen
+// without the user having to leave the editor.
+//
+// It does not show the inspector or the palette. The inspector is a *node*
+// inspector: it has nothing to say about an edge, and the demo's edges are
+// just as clickable as its nodes. The palette lists node types that the demo
+// does not let you add. The `examples/inspector` example shows both.
+func Panels(store *engine.Store) []render.PanelContent {
+	return []render.PanelContent{
+		panels.NewHelpBar(panels.HelpOptions{
+			KeyMap: store.Options().Interaction.KeyMap,
+		}),
+	}
 }

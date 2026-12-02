@@ -253,6 +253,11 @@ func (s *Store) onPointerDownLocked(ev model.PointerEvent, d *deferred) bool {
 		return s.panePressLocked(ev, d)
 	}
 
+	// A press on the graph moves the focus onto the element under the
+	// pointer, so that the pointer and the keyboard leave the flow in the
+	// same state (REQ-KEYS-013).
+	s.focusTargetLocked(target)
+
 	// While the graph is locked, no pointer gesture changes it. Panning and
 	// zooming still work, so that the graph can be inspected
 	// (REQ-CHROME-013).
@@ -290,6 +295,54 @@ func (s *Store) onPointerDownLocked(ev model.PointerEvent, d *deferred) bool {
 		s.cancelClickConnectLocked()
 		return s.panePressLocked(ev, d)
 	}
+}
+
+// focusTargetLocked moves the element focus onto the element under the
+// pointer.
+//
+// A press on the graph takes the focus off the chrome — the same way `Tab`
+// does — and puts it on the element that was pressed, so that the pointer and
+// the keyboard leave the flow in the same state (REQ-KEYS-013).
+//
+// An element that cannot be focused is not focused: the pointer and the
+// keyboard agree on which elements can hold the focus.
+//
+// The caller holds the lock.
+func (s *Store) focusTargetLocked(target hit) {
+	switch target.kind {
+	case hitNode, hitHandle, hitResize:
+		s.focusElementLocked(target.nodeID)
+	case hitEdge, hitReconnect:
+		s.focusElementLocked(target.edgeID)
+	}
+}
+
+// focusElementLocked moves the element focus to an element.
+//
+// The chrome focus goes with it: the graph and the chrome do not hold the
+// focus at the same time (REQ-CHROME-012).
+//
+// The caller holds the lock.
+func (s *Store) focusElementLocked(id string) {
+	if id == "" {
+		return
+	}
+
+	if node, ok := s.nodes[id]; ok {
+		if !node.IsFocusable(s.opts.Nodes.Focusable) {
+			return
+		}
+	} else if _, ok := s.edges[id]; !ok {
+		return
+	}
+
+	if s.focusedID == id && s.chromeFocus == "" {
+		return
+	}
+
+	s.focusedID = id
+	s.chromeFocus = ""
+	s.revision++
 }
 
 // clickConnectPressLocked handles a press on a handle in click-to-connect

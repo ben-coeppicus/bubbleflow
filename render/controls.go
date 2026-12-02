@@ -1,8 +1,11 @@
 package render
 
 import (
+	"strings"
+
 	"charm.land/lipgloss/v2"
 	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // controls.go — the zoom, fit-view and lock buttons.
@@ -10,6 +13,10 @@ import (
 // The controls are the discoverable alternative to the keyboard: the same
 // actions, one click away. Each button is its own layer, so that a pointer
 // event can be resolved to the button that was clicked (REQ-CHROME-011).
+//
+// Every button is drawn as a one-cell glyph in a button of the same width, so
+// that the stack is a column of equal-sized buttons (REQ-CHROME-010,
+// REQ-CHROME-016).
 
 // controlButton is one button of the control stack.
 type controlButton struct {
@@ -63,9 +70,10 @@ func (r *Renderer) controlLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 		return nil
 	}
 
-	// Each button is three cells wide, so that the glyph has a cell of
-	// padding on each side.
-	const buttonWidth = 3
+	// The buttons are as wide as their widest glyph, plus a cell of padding
+	// on each side, so that a glyph never overflows the button it is drawn
+	// in (REQ-CHROME-016).
+	buttonWidth := controlButtonWidth(buttons)
 
 	stackWidth := buttonWidth
 	stackHeight := len(buttons)
@@ -96,11 +104,43 @@ func (r *Renderer) controlLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 			buttonX = x + i*buttonWidth
 		}
 
-		content := style.Render(" " + string(button.Glyph) + " ")
+		content := style.Render(controlContent(button.Glyph, buttonWidth))
 		layers = append(layers, lipgloss.NewLayer(content).
 			ID(button.ID).
 			X(buttonX).Y(buttonY).Z(controlLayerZ))
 	}
 
 	return layers
+}
+
+// controlButtonWidth returns the width of the control buttons, in cells.
+//
+// The width is derived from the glyphs rather than hardcoded, so that every
+// button is the same size and no glyph can stick out of its own button
+// (REQ-CHROME-016).
+func controlButtonWidth(buttons []controlButton) int {
+	width := 0
+	for _, button := range buttons {
+		if w := ansi.StringWidth(string(button.Glyph)); w > width {
+			width = w
+		}
+	}
+	return width + 2
+}
+
+// controlContent returns a button's content: the glyph, centred in the
+// button with the rest of the cells filled with spaces.
+func controlContent(glyph rune, width int) string {
+	glyphWidth := ansi.StringWidth(string(glyph))
+
+	left := (width - glyphWidth) / 2
+	if left < 0 {
+		left = 0
+	}
+	right := width - glyphWidth - left
+	if right < 0 {
+		right = 0
+	}
+
+	return strings.Repeat(" ", left) + string(glyph) + strings.Repeat(" ", right)
 }

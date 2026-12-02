@@ -97,6 +97,9 @@ func (r *Renderer) Panels() []PanelContent {
 // The z-indexes of the chrome layers. The panels are above the toolbars,
 // which are above the controls, so that a panel is never hidden by a
 // toolbar.
+//
+// A panel is a large opaque box and a control is a small one, so a panel
+// that lands on a control hides less of the chrome than the other way round.
 const (
 	controlLayerZ = 1
 	toolbarLayerZ = 2
@@ -113,8 +116,13 @@ func (r *Renderer) chromeLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 }
 
 // panelLayers returns the panels as layers.
+//
+// A panel that would land on top of a panel that is already drawn is not
+// drawn at all: two panels on top of each other are unreadable, and the
+// first one is the one the host asked for first (REQ-CHROME-017).
 func (r *Renderer) panelLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 	layers := make([]*lipgloss.Layer, 0, len(r.panels))
+	placed := make([]model.Rect, 0, len(r.panels))
 
 	for _, panel := range r.panels {
 		if panel == nil {
@@ -154,13 +162,31 @@ func (r *Renderer) panelLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 			continue
 		}
 
-		box := boxContent(lines, width, height, r.theme.Panel)
-		layers = append(layers, lipgloss.NewLayer(box).
+		// The panel is skipped when it would land on one that is already
+		// drawn (REQ-CHROME-017).
+		box := model.Rect{X: float64(x), Y: float64(y), Width: float64(width), Height: float64(height)}
+		if overlapsAny(placed, box) {
+			continue
+		}
+		placed = append(placed, box)
+
+		content := boxContent(lines, width, height, r.theme.Panel)
+		layers = append(layers, lipgloss.NewLayer(content).
 			ID("panel:"+panel.ID()).
 			X(x).Y(y).Z(panelLayerZ))
 	}
 
 	return layers
+}
+
+// overlapsAny reports whether the box overlaps any of the boxes.
+func overlapsAny(boxes []model.Rect, box model.Rect) bool {
+	for _, other := range boxes {
+		if box.Intersects(other) {
+			return true
+		}
+	}
+	return false
 }
 
 // toolbarLayers returns the toolbars as layers.

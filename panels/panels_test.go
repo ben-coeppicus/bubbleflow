@@ -3,6 +3,9 @@ package panels
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
+
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
@@ -60,6 +63,32 @@ func TestHelpBarIsBottomCentre(t *testing.T) {
 	}
 }
 
+// TestHelpBarTruncatesOnARuneBoundary checks REQ-CHROME-024: the bar's text
+// stays valid text when it is cut.
+//
+// The text holds a multi-byte separator, and a cut in the middle of it would
+// leave an invalid character in the bar.
+func TestHelpBarTruncatesOnARuneBoundary(t *testing.T) {
+	snapshot := snapshotWith(t, nil, "")
+
+	for width := 1; width <= 120; width++ {
+		lines := NewHelpBar(HelpOptions{
+			KeyMap: model.DefaultKeyMap(),
+			Width:  width,
+		}).Lines(snapshot)
+
+		if len(lines) != 1 {
+			t.Fatalf("width %d: expected 1 line, got %d", width, len(lines))
+		}
+		if !utf8.ValidString(lines[0]) {
+			t.Errorf("width %d: the bar holds an invalid character: %q", width, lines[0])
+		}
+		if got := ansi.StringWidth(lines[0]); got > width {
+			t.Errorf("width %d: the bar is %d cells wide", width, got)
+		}
+	}
+}
+
 func TestInspectorShowsTheFocusedNode(t *testing.T) {
 	node := model.NewNode("a", model.Point{X: 1, Y: 2}, "Build")
 
@@ -95,6 +124,37 @@ func TestInspectorWithNoFocus(t *testing.T) {
 
 	if len(lines) != 1 || !strings.Contains(lines[0], "no node focused") {
 		t.Errorf("expected a 'no node focused' line, got %v", lines)
+	}
+}
+
+// TestTheInspectorShowsTheNodeThatWasClicked checks REQ-KEYS-013: a click
+// focuses the node, so the inspector — which shows the focused node — is not
+// empty for a mouse user.
+func TestTheInspectorShowsTheNodeThatWasClicked(t *testing.T) {
+	store, err := engine.NewStore(engine.DefaultOptions())
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	store.SetSize(60, 20)
+
+	node := model.NewNode("a", model.Point{X: 10, Y: 5}, "Build")
+	if err := store.SetNodes([]model.Node{node}); err != nil {
+		t.Fatalf("SetNodes: %v", err)
+	}
+
+	inspector := NewInspector(InspectorOptions{})
+
+	// The click is at screen (12, 6), which is inside the node's box.
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: 12, Y: 6})
+	store.HandlePointer(model.PointerEvent{Kind: model.PointerUp, X: 12, Y: 6})
+
+	lines := inspector.Lines(store.Snapshot())
+	joined := strings.Join(lines, "\n")
+	if !strings.Contains(joined, "Build") {
+		t.Errorf("the inspector does not show the clicked node:\n%s", joined)
+	}
+	if strings.Contains(joined, "no node focused") {
+		t.Errorf("the inspector still says that no node is focused:\n%s", joined)
 	}
 }
 

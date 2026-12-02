@@ -89,10 +89,10 @@ Two nodes and an edge, drawn on the canvas.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -145,10 +145,10 @@ The focused node is nudged with the arrow keys, and the edge follows it.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -185,10 +185,10 @@ The focused node is nudged with the arrow keys, and the edge follows it.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -241,10 +241,10 @@ The connect key starts a connection on the source node; the same key completes i
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -281,10 +281,10 @@ The connect key starts a connection on the source node; the same key completes i
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -321,10 +321,10 @@ The connect key starts a connection on the source node; the same key completes i
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -361,10 +361,10 @@ The connect key starts a connection on the source node; the same key completes i
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -401,10 +401,10 @@ The connect key starts a connection on the source node; the same key completes i
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -457,10 +457,10 @@ The reconnect key detaches an edge's target end; the same key re-attaches it els
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -497,10 +497,10 @@ The reconnect key detaches an edge's target end; the same key re-attaches it els
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -537,10 +537,10 @@ The reconnect key detaches an edge's target end; the same key re-attaches it els
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -593,10 +593,10 @@ Enter selects the focused element, Ctrl+A selects everything, Escape clears the 
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -633,10 +633,10 @@ Enter selects the focused element, Ctrl+A selects everything, Escape clears the 
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -673,10 +673,10 @@ Enter selects the focused element, Ctrl+A selects everything, Escape clears the 
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -713,10 +713,10 @@ Enter selects the focused element, Ctrl+A selects everything, Escape clears the 
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -769,10 +769,10 @@ Ctrl+Space adds the focused element to the selection, and takes it out again.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -809,10 +809,10 @@ Ctrl+Space adds the focused element to the selection, and takes it out again.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -849,10 +849,10 @@ Ctrl+Space adds the focused element to the selection, and takes it out again.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -905,10 +905,10 @@ The selected node is deleted, and the focus moves on.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -945,10 +945,10 @@ The selected node is deleted, and the focus moves on.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -985,10 +985,10 @@ The selected node is deleted, and the focus moves on.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -1041,10 +1041,10 @@ The zoom keys, which are bound to + and -.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 e             │
               │
 ──────────────╯
@@ -1081,10 +1081,10 @@ e             │
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1121,10 +1121,10 @@ e             │
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 e             │
               │
 ──────────────╯
@@ -1161,10 +1161,10 @@ e             │
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
     ╭────────────────╮
@@ -1201,10 +1201,10 @@ e             │
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -1257,31 +1257,16 @@ A graph that starts too large for the canvas, framed by the fit-view key.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
-
-
-╭──────────────╮
-│ Fit me       │
-╰──────────────╯
+ ▢
 
 
 
 
-
-
-
-
-
-
-
-
-
-                                                  ╭──────────────╮
-                                                  │ Second       │
-                                                  ╰──────────────╯
+     ╭─────────────╮
+     │ Fit me      │
 
 
 
@@ -1294,13 +1279,28 @@ A graph that starts too large for the canvas, framed by the fit-view key.
 
 
 
+                                                   ╭─────────────╮
+                                                   │ Second      │
 
-                                                                                                       ╭──────────────╮
-                                                                                                       │ Third        │
- +                                                                                                     ╰──────────────╯
- -
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                   ╭─────────────╮
+                                                                                                   │ Third       │
+
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -1353,10 +1353,10 @@ Tab cycles the focus, Shift+Tab goes back, and the arrow keys nudge the focused 
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1393,10 +1393,10 @@ Tab cycles the focus, Shift+Tab goes back, and the arrow keys nudge the focused 
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1433,10 +1433,10 @@ Tab cycles the focus, Shift+Tab goes back, and the arrow keys nudge the focused 
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1473,10 +1473,10 @@ Tab cycles the focus, Shift+Tab goes back, and the arrow keys nudge the focused 
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -1529,10 +1529,10 @@ The resize key turns the arrow keys into a resize of the focused node.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1569,10 +1569,10 @@ The resize key turns the arrow keys into a resize of the focused node.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1609,10 +1609,10 @@ The resize key turns the arrow keys into a resize of the focused node.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1649,10 +1649,10 @@ The resize key turns the arrow keys into a resize of the focused node.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -1705,10 +1705,10 @@ A group containing two nodes, and an edge that leaves the group.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1745,10 +1745,10 @@ A group containing two nodes, and an edge that leaves the group.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1785,10 +1785,10 @@ A group containing two nodes, and an edge that leaves the group.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -1825,10 +1825,10 @@ A group containing two nodes, and an edge that leaves the group.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -1881,10 +1881,10 @@ The dotted background pattern and the zoom controls.
 
 
 
- +  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
- -
+ ⊕  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
+ ⊖
  ⤢
- 🔓
+ ▢
 ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
 
 ╭────────────────────╮
@@ -1921,10 +1921,10 @@ The dotted background pattern and the zoom controls.
 
 
 
- +  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
- -
+ ⊕  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
+ ⊖
  ⤢
- 🔓
+ ▢
              │  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
              │
 ─────────────╯
@@ -1961,10 +1961,10 @@ The dotted background pattern and the zoom controls.
 
 
 
- +  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
- -
+ ⊕  ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·   ·
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -2017,10 +2017,10 @@ The help bar, the inspector for the focused node, and the palette of node types.
 
 
 
- +
- -                      ╭──────────────────────────────────────────────────────────────────────╮
- ⤢                      │ tab focus · up move · ctrl multi-select · shift box-select · delete/ │
- 🔓                     ╰──────────────────────────────────────────────────────────────────────╯
+ ⊕
+ ⊖                    ╭──────────────────────────────────────────────────────────────────────────╮
+ ⤢                    │ tab focus · up move · ctrl/cmd multi-select · shift box-select · delete… │
+ ▢                    ╰──────────────────────────────────────────────────────────────────────────╯
 
 
 
@@ -2057,10 +2057,10 @@ The help bar, the inspector for the focused node, and the palette of node types.
 
 
 
- +
- -                      ╭──────────────────────────────────────────────────────────────────────╮
- ⤢                      │ tab focus · up move · ctrl multi-select · shift box-select · delete/ │
- 🔓                     ╰──────────────────────────────────────────────────────────────────────╯
+ ⊕
+ ⊖                    ╭──────────────────────────────────────────────────────────────────────────╮
+ ⤢                    │ tab focus · up move · ctrl/cmd multi-select · shift box-select · delete… │
+ ▢                    ╰──────────────────────────────────────────────────────────────────────────╯
 
 ```
 
@@ -2113,50 +2113,50 @@ The four built-in edge types: orthogonal (the default), straight, smoothstep and
                                  Smoothstep
                                        ╲                ╭────────────────╮
                                         ╲───────────────│ Smoothstep     │
- +                                                      ╰────────────────╯
- -
+ ⊕                                                      ╰────────────────╯
+ ⊖
  ⤢
- 🔓
-                      ╭─────────────────╮
-                      │ From            │───────╲
-                      ╰─────────────────╯        ╲─────╲
-                                                        Bezier
-                                                            ╲────╲            ╭─────────────────╮
-                                                                  ╲───────────│ Bezier          │
-                                                                              ╰─────────────────╯
+ ▢
+
+                         ╭────────────────╮
+                         │ From           │
+                         ╰────────────────╯──────────╲
+                                                      ╲ Bezier
+                                                           ╲──╲             ╭────────────────╮
+                                                               ╲──────╲     │ Bezier         │
+                                                                       ╲────╰────────────────╯
 
 
 
-                      ╭─────────────────╮
-                      │ From            │
-                      ╰─────────────────╯────╲
-                                              ╲───────╲
-                                                       Straight
-                                                                 ╲───────╲    ╭─────────────────╮
-                                                                          ╲───│ Straight        │
-                                                                              ╰─────────────────╯
+                         ╭────────────────╮
+                         │ From           │
+                         ╰────────────────╯───╲
+                                               ╲────── Straight
+                                                        ╲──────╲            ╭────────────────╮
+                                                                ╲───────╲   │ Straight       │
+                                                                         ╲──╰────────────────╯
 
 
 
-                      ╭─────────────────╮
-                      │ From            │
-                      ╰─────────────────╯──────────────────┐
+                         ╭────────────────╮
+                         │ From           │─────────────────┐
+                         ╰────────────────╯                 │
                                                       Orthogonal
-                                                           │                  ╭─────────────────╮
-                                                           │                  │ Orthogonal      │
-                                                           └──────────────────╰─────────────────╯
+                                                            │               ╭────────────────╮
+                                                            └───────────────│ Orthogonal     │
+                                                                            ╰────────────────╯
 
 
 
-
-                      ╭─────────────────╮
-                      │ From            │
-                      ╰─────────────────╯─────────────────╲
+                         ╭────────────────╮
+                         │ From           │────────────────╲
+                         ╰────────────────╯                 ╲
                                                       Smoothstep
- +                                                         │                  ╭─────────────────╮
- -                                                         ╲                  │ Smoothstep      │
- ⤢                                                          ╲─────────────────╰─────────────────╯
- 🔓
+                                                            │               ╭────────────────╮
+ ⊕                                                          └───────────────│ Smoothstep     │
+ ⊖                                                                          ╰────────────────╯
+ ⤢
+ ▢
 
 ```
 
@@ -2209,50 +2209,50 @@ The five marker shapes, one per edge: arrow, closed arrow, circle, square and di
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
-                         ╭─────────────────────╮                       ╭─────────────────────╮
-                         │ From                │──────── Arrow  ───────│ Arrow               │
-                         │                     │                       │                     │
-                         ╰─────────────────────╯                       ╰─────────────────────╯
+ ▢
+
+                            ╭───────────────────╮                     ╭───────────────────╮
+                            │ From              │        Arrow        │ Arrow             │
+                            │                   │─────────────────────│                   │
+                            ╰───────────────────╯                     ╰───────────────────╯
 
 
 
 
 
-                         ╭─────────────────────╮                       ╭─────────────────────╮
-                         │ From                │─────── Closed  ───────│ Closed              │
-                         │                     │                       │                     │
-                         ╰─────────────────────╯                       ╰─────────────────────╯
+                            ╭───────────────────╮                     ╭───────────────────╮
+                            │ From              │────── Closed  ──────│ Closed            │
+                            │                   │                     │                   │
+                            ╰───────────────────╯                     ╰───────────────────╯
 
 
 
 
-
-                         ╭─────────────────────╮                       ╭─────────────────────╮
-                         │ From                │─────── Circle  ───────│ Circle              │
-                         │                     │                       │                     │
-                         ╰─────────────────────╯                       ╰─────────────────────╯
-
+                            ╭───────────────────╮                     ╭───────────────────╮
+                            │ From              │────── Circle  ──────│ Circle            │
+                            │                   │                     │                   │
+                            ╰───────────────────╯                     ╰───────────────────╯
 
 
 
 
-                         ╭─────────────────────╮                       ╭─────────────────────╮
-                         │ From                │─────── Square  ───────│ Square              │
-                         │                     │                       │                     │
-                         ╰─────────────────────╯                       ╰─────────────────────╯
+                            ╭───────────────────╮                     ╭───────────────────╮
+                            │ From              │       Square        │ Square            │
+                            │                   │─────────────────────│                   │
+                            ╰───────────────────╯                     ╰───────────────────╯
 
 
 
 
-
- +                       ╭─────────────────────╮                       ╭─────────────────────╮
- -                       │ From                │─────── Diamond  ──────│ Diamond             │
- ⤢                       │                     │                       │                     │
- 🔓                      ╰─────────────────────╯                       ╰─────────────────────╯
+                            ╭───────────────────╮                     ╭───────────────────╮
+                            │ From              │       Diamond       │ Diamond           │
+ ⊕                          │                   │─────────────────────│                   │
+ ⊖                          ╰───────────────────╯                     ╰───────────────────╯
+ ⤢
+ ▢
 
 ```
 
@@ -2312,10 +2312,10 @@ A toolbar appears for the selected element, the way Svelte Flow's toolbars do.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2352,10 +2352,10 @@ A toolbar appears for the selected element, the way Svelte Flow's toolbars do.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2392,10 +2392,10 @@ A toolbar appears for the selected element, the way Svelte Flow's toolbars do.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2432,10 +2432,10 @@ A toolbar appears for the selected element, the way Svelte Flow's toolbars do.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2472,10 +2472,10 @@ A toolbar appears for the selected element, the way Svelte Flow's toolbars do.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2512,10 +2512,10 @@ A toolbar appears for the selected element, the way Svelte Flow's toolbars do.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 
@@ -2568,10 +2568,10 @@ Zoomed out past the text threshold, where only the frames are drawn.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2608,10 +2608,10 @@ Zoomed out past the text threshold, where only the frames are drawn.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2648,10 +2648,10 @@ Zoomed out past the text threshold, where only the frames are drawn.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2688,10 +2688,10 @@ Zoomed out past the text threshold, where only the frames are drawn.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 
 
@@ -2728,10 +2728,10 @@ Zoomed out past the text threshold, where only the frames are drawn.
 
 
 
- +
- -
+ ⊕
+ ⊖
  ⤢
- 🔓
+ ▢
 
 ```
 

@@ -278,6 +278,58 @@ func TestThePanelPositions(t *testing.T) {
 	}
 }
 
+// TestAPanelThatOverlapsAnotherIsNotDrawn checks REQ-CHROME-017: two panels
+// on top of each other are unreadable, so the second one is not drawn.
+func TestAPanelThatOverlapsAnotherIsNotDrawn(t *testing.T) {
+	store, err := engine.NewStore(engine.DefaultOptions())
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	store.SetSize(60, 20)
+
+	r := New(Options{})
+	r.SetPanels([]PanelContent{
+		NewStaticPanel("first", model.PanelTopLeft, []string{"FIRST"}),
+		NewStaticPanel("second", model.PanelTopLeft, []string{"SECOND"}),
+	})
+
+	frame := r.Render(store.Snapshot(), 60, 20)
+
+	text := screenText(frame)
+	if !strings.Contains(text, "FIRST") {
+		t.Error("the first panel should be drawn")
+	}
+	if strings.Contains(text, "SECOND") {
+		t.Error("the overlapping panel should not be drawn")
+	}
+}
+
+// TestAPanelThatDoesNotOverlapIsDrawn checks REQ-CHROME-017: only the
+// overlapping panel is skipped.
+func TestAPanelThatDoesNotOverlapIsDrawn(t *testing.T) {
+	store, err := engine.NewStore(engine.DefaultOptions())
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	store.SetSize(60, 20)
+
+	r := New(Options{})
+	r.SetPanels([]PanelContent{
+		NewStaticPanel("first", model.PanelTopLeft, []string{"FIRST"}),
+		NewStaticPanel("second", model.PanelBottomRight, []string{"SECOND"}),
+	})
+
+	frame := r.Render(store.Snapshot(), 60, 20)
+
+	text := screenText(frame)
+	if !strings.Contains(text, "FIRST") {
+		t.Error("the first panel should be drawn")
+	}
+	if !strings.Contains(text, "SECOND") {
+		t.Error("the panel that does not overlap should be drawn")
+	}
+}
+
 func TestTheBackgroundPatternsAreDrawn(t *testing.T) {
 	for _, variant := range []BackgroundVariant{
 		BackgroundDots,

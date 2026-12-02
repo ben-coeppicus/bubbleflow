@@ -36,6 +36,76 @@ func TestEdgeClickSelectsTheEdge(t *testing.T) {
 	}
 }
 
+// TestAPressOnANodeFocusesIt checks REQ-KEYS-013: the pointer moves the
+// focus, so that a click and `Tab` then `Enter` leave the flow in the same
+// state.
+func TestAPressOnANodeFocusesIt(t *testing.T) {
+	store := testStore(t)
+
+	down(store, screen(store, model.Point{X: 15, Y: 6}))
+	up(store, screen(store, model.Point{X: 15, Y: 6}))
+
+	if got := store.FocusedID(); got != "a" {
+		t.Errorf("the focused id is %q, want %q", got, "a")
+	}
+}
+
+// TestAPressOnAnEdgeFocusesIt checks REQ-KEYS-013.
+func TestAPressOnAnEdgeFocusesIt(t *testing.T) {
+	store := testStore(t)
+
+	_ = store.AddEdge(model.NewEdge("e", "a", "b"))
+
+	middle := screen(store, model.Point{X: 45, Y: 7.5})
+	down(store, middle)
+	up(store, middle)
+
+	if got := store.FocusedID(); got != "e" {
+		t.Errorf("the focused id is %q, want %q", got, "e")
+	}
+}
+
+// TestANodeThatCannotBeFocusedIsNotFocused checks REQ-KEYS-013: the pointer
+// and the keyboard agree on which elements can hold the focus.
+func TestANodeThatCannotBeFocusedIsNotFocused(t *testing.T) {
+	store := testStore(t)
+
+	no := false
+	node, _ := store.Node("a")
+	node.Focusable = &no
+	if err := store.UpdateNode("a", func(n *model.Node) { n.Focusable = &no }); err != nil {
+		t.Fatalf("UpdateNode: %v", err)
+	}
+
+	down(store, screen(store, model.Point{X: 15, Y: 6}))
+	up(store, screen(store, model.Point{X: 15, Y: 6}))
+
+	if got := store.FocusedID(); got != "" {
+		t.Errorf("the focused id is %q, want none", got)
+	}
+}
+
+// TestAPressOnTheGraphTakesTheFocusOffTheChrome checks REQ-KEYS-013: the
+// graph and the chrome do not hold the focus at the same time.
+func TestAPressOnTheGraphTakesTheFocusOffTheChrome(t *testing.T) {
+	store := testStore(t)
+
+	store.SetChromeFocus(ControlZoomIn.ID())
+	if store.ChromeFocus() == "" {
+		t.Fatal("the chrome focus was not set")
+	}
+
+	down(store, screen(store, model.Point{X: 15, Y: 6}))
+	up(store, screen(store, model.Point{X: 15, Y: 6}))
+
+	if got := store.ChromeFocus(); got != "" {
+		t.Errorf("the chrome focus is %q, want none", got)
+	}
+	if got := store.FocusedID(); got != "a" {
+		t.Errorf("the focused id is %q, want %q", got, "a")
+	}
+}
+
 // TestASecondaryClickFiresWithoutPanningOnDrag checks REQ-INPUT-130.
 func TestASecondaryClickFiresWithoutPanningOnDrag(t *testing.T) {
 	opts := DefaultOptions()

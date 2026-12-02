@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
@@ -94,8 +96,11 @@ func (h *helpBar) Lines(snapshot engine.Snapshot) []string {
 	}
 
 	line := strings.Join(parts, " · ")
-	if h.opts.Width > 0 && len(line) > h.opts.Width {
-		line = line[:h.opts.Width]
+	if h.opts.Width > 0 {
+		// The width is in cells, and the cut is on a rune boundary: the
+		// text holds a multi-byte separator, and cutting it in half would
+		// leave the bar with an invalid character in it (REQ-CHROME-024).
+		line = ansi.Truncate(line, h.opts.Width, "…")
 	}
 
 	return []string{line}
