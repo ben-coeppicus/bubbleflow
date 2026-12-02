@@ -1,24 +1,12 @@
 package tea_test
 
 import (
+	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 )
-
-// The tests in this file are the *states*: what a given interaction produces,
-// asserted on the cell grid (REQ-REC-030, REQ-REC-031).
-//
-// The tapes are the *journeys*: a sequence of interactions, as a user would
-// experience them. Every tape has a snapshot test here, and every snapshot
-// test here maps to a feature area in the manifest (REQ-REC-033).
-//
-// The committed snapshots are JSON documents of the screen's cells. When one
-// does not match, a picture of the screen is written to testdata/failures, so
-// that a human can see what changed (REQ-REC-032).
 
 // buildShowcase compiles the showcase program, which is the program the
 // recordings are made from.

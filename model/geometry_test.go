@@ -15,6 +15,7 @@ func TestViewportProjectUnprojectAreInverses(t *testing.T) {
 		}
 	}
 }
+
 func TestViewportProject(t *testing.T) {
 	v := Viewport{X: 10, Y: 20, Zoom: 1}
 
@@ -23,12 +24,14 @@ func TestViewportProject(t *testing.T) {
 		t.Errorf("Project = %v, want {13 24}", got)
 	}
 }
+
 func TestViewportUnprojectWithZeroZoom(t *testing.T) {
 	v := Viewport{Zoom: 0}
 	if got := v.Unproject(Point{X: 5, Y: 5}); got != (Point{}) {
 		t.Errorf("Unproject = %v, want {0 0}", got)
 	}
 }
+
 func TestRectContains(t *testing.T) {
 	r := Rect{X: 10, Y: 20, Width: 30, Height: 40}
 
@@ -45,6 +48,7 @@ func TestRectContains(t *testing.T) {
 		t.Error("a point to the left should be outside")
 	}
 }
+
 func TestRectUnion(t *testing.T) {
 	a := Rect{X: 0, Y: 0, Width: 10, Height: 10}
 	b := Rect{X: 20, Y: 20, Width: 5, Height: 5}
@@ -55,6 +59,7 @@ func TestRectUnion(t *testing.T) {
 		t.Errorf("Union = %v, want %v", got, want)
 	}
 }
+
 func TestRectUnionWithEmpty(t *testing.T) {
 	a := Rect{X: 3, Y: 4, Width: 5, Height: 6}
 	if got := (Rect{}).Union(a); got != a {
@@ -64,6 +69,7 @@ func TestRectUnionWithEmpty(t *testing.T) {
 		t.Errorf("Union = %v, want %v", got, a)
 	}
 }
+
 func TestRectIntersects(t *testing.T) {
 	a := Rect{X: 0, Y: 0, Width: 10, Height: 10}
 	if !a.Intersects(Rect{X: 5, Y: 5, Width: 10, Height: 10}) {
@@ -73,6 +79,7 @@ func TestRectIntersects(t *testing.T) {
 		t.Error("separate rectangles should not intersect")
 	}
 }
+
 func TestExtentClamp(t *testing.T) {
 	e := Extent{MinX: 0, MinY: 0, MaxX: 10, MaxY: 10}
 
@@ -83,6 +90,7 @@ func TestExtentClamp(t *testing.T) {
 		t.Errorf("Clamp = %v, want {10 10}", got)
 	}
 }
+
 func TestExtentParentIgnoresBounds(t *testing.T) {
 	e := Extent{Parent: true}
 	if got := e.Clamp(Point{X: 100, Y: 100}); got != (Point{X: 100, Y: 100}) {

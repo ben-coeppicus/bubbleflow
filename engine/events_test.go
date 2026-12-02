@@ -45,6 +45,7 @@ func drain(events chan string) []string {
 func timeoutAfter() <-chan time.Time {
 	return time.After(5 * time.Second)
 }
+
 func TestOnNodeClickFiresOnAClick(t *testing.T) {
 	store := eventStore(t)
 
@@ -61,6 +62,7 @@ func TestOnNodeClickFiresOnAClick(t *testing.T) {
 		t.Errorf("the click reported %q, want %q", clicked, "a")
 	}
 }
+
 func TestOnNodeClickDoesNotFireOnADrag(t *testing.T) {
 	store := eventStore(t)
 
@@ -78,6 +80,7 @@ func TestOnNodeClickDoesNotFireOnADrag(t *testing.T) {
 		t.Error("a drag should not report a click")
 	}
 }
+
 func TestOnPaneClickFiresOnAClickOnEmptyCanvas(t *testing.T) {
 	store := eventStore(t)
 
@@ -94,6 +97,7 @@ func TestOnPaneClickFiresOnAClickOnEmptyCanvas(t *testing.T) {
 		t.Error("the pane click was not reported")
 	}
 }
+
 func TestAPaneClickClearsTheSelection(t *testing.T) {
 	store := eventStore(t)
 	store.SetSelection([]string{"a"}, nil)
@@ -106,6 +110,7 @@ func TestAPaneClickClearsTheSelection(t *testing.T) {
 		t.Errorf("the selection is %+v, want it empty", store.Selection())
 	}
 }
+
 func TestOnSecondaryClickFiresOnARightClick(t *testing.T) {
 	store := eventStore(t)
 
@@ -122,6 +127,7 @@ func TestOnSecondaryClickFiresOnARightClick(t *testing.T) {
 		t.Errorf("the secondary target is %+v, want the node a", target)
 	}
 }
+
 func TestTheMoveEventsBracketAPan(t *testing.T) {
 	store := eventStore(t)
 
@@ -146,6 +152,7 @@ func TestTheMoveEventsBracketAPan(t *testing.T) {
 		t.Errorf("the move ended %d times, want 1", ended)
 	}
 }
+
 func TestAProgrammaticViewportChangeFiresTheMoveEvent(t *testing.T) {
 	store := eventStore(t)
 
@@ -161,6 +168,7 @@ func TestAProgrammaticViewportChangeFiresTheMoveEvent(t *testing.T) {
 		t.Errorf("the move was reported %d times, want 1", moved)
 	}
 }
+
 func TestOnSelectionChangeFiresForAnInteractiveSelection(t *testing.T) {
 	store := eventStore(t)
 
@@ -177,6 +185,7 @@ func TestOnSelectionChangeFiresForAnInteractiveSelection(t *testing.T) {
 		t.Error("the selection change was not reported")
 	}
 }
+
 func TestOnSelectionChangeDoesNotFireForTheSameSelection(t *testing.T) {
 	store := eventStore(t)
 	store.SetSelection([]string{"a"}, nil)
@@ -192,6 +201,7 @@ func TestOnSelectionChangeDoesNotFireForTheSameSelection(t *testing.T) {
 		t.Errorf("the selection change was reported %d times, want 0", changes)
 	}
 }
+
 func TestOnInitFiresOnce(t *testing.T) {
 	store := eventStore(t)
 
@@ -207,6 +217,7 @@ func TestOnInitFiresOnce(t *testing.T) {
 		t.Logf("the init handler was called %d times", inits)
 	}
 }
+
 func TestOnErrorFiresForADanglingEdge(t *testing.T) {
 	store := eventStore(t)
 
@@ -223,6 +234,7 @@ func TestOnErrorFiresForADanglingEdge(t *testing.T) {
 		t.Errorf("the error reported %q, want %q", id, "x-y")
 	}
 }
+
 func TestOnReconnectEndFires(t *testing.T) {
 	store := eventStore(t)
 
@@ -243,6 +255,7 @@ func TestOnReconnectEndFires(t *testing.T) {
 		t.Error("the end of the reconnect was not reported")
 	}
 }
+
 func TestAHandlerMayCallBackIntoTheStore(t *testing.T) {
 	store := eventStore(t)
 
@@ -264,6 +277,7 @@ func TestAHandlerMayCallBackIntoTheStore(t *testing.T) {
 		t.Errorf("the store has %d edges, want 2", len(store.Edges()))
 	}
 }
+
 func TestAPanicInAHandlerLeavesTheStoreUsable(t *testing.T) {
 	store := eventStore(t)
 
@@ -788,6 +802,7 @@ func TestTheKeyMapHasNoDuplicateBindings(t *testing.T) {
 		t.Error("a key map with a duplicate binding was accepted")
 	}
 }
+
 func TestDuplicateHandleIdsAreRejected(t *testing.T) {
 	store := newTestStore(t)
 
@@ -799,6 +814,7 @@ func TestDuplicateHandleIdsAreRejected(t *testing.T) {
 		t.Error("two handles with the same id should be rejected")
 	}
 }
+
 func TestTheDefaultHandlesMayShareTheEmptyId(t *testing.T) {
 	store := newTestStore(t)
 
@@ -810,6 +826,7 @@ func TestTheDefaultHandlesMayShareTheEmptyId(t *testing.T) {
 		t.Errorf("the default handles should be accepted: %v", err)
 	}
 }
+
 func TestADuplicateHandleIdIsRejectedOnUpdate(t *testing.T) {
 	store := newTestStore(t)
 
@@ -831,6 +848,7 @@ func TestADuplicateHandleIdIsRejectedOnUpdate(t *testing.T) {
 		t.Errorf("the node has %d handles, want 1", len(after.Handles))
 	}
 }
+
 func TestADuplicateHandleIdIsRejectedInASet(t *testing.T) {
 	store := newTestStore(t)
 

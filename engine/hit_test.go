@@ -172,6 +172,7 @@ func TestTheEdgeHitRadius(t *testing.T) {
 	}
 	store.HandlePointer(model.PointerEvent{Kind: model.PointerUp, X: 25, Y: 7})
 }
+
 func TestAChildIsHitBeforeItsGroup(t *testing.T) {
 	store := groupStore(t)
 
@@ -182,6 +183,7 @@ func TestAChildIsHitBeforeItsGroup(t *testing.T) {
 		t.Errorf("the hit is %v, want the child", hit)
 	}
 }
+
 func TestAGroupIsHitWhereThereIsNoChild(t *testing.T) {
 	store := groupStore(t)
 
@@ -190,6 +192,7 @@ func TestAGroupIsHitWhereThereIsNoChild(t *testing.T) {
 		t.Errorf("the hit is %v, want the group", hit)
 	}
 }
+
 func TestTheDoubleClickSelectsANode(t *testing.T) {
 	store := eventStore(t)
 
@@ -208,6 +211,7 @@ func TestTheDoubleClickSelectsANode(t *testing.T) {
 		t.Error("the node should have been selected")
 	}
 }
+
 func TestTheHoverIsReported(t *testing.T) {
 	store := eventStore(t)
 

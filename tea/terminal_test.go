@@ -1,13 +1,12 @@
 package tea_test
 
 import (
+	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/ben-coeppicus/bubbleflow/internal/testutil"
 )
 
 // buildExample compiles an example into a temporary binary.

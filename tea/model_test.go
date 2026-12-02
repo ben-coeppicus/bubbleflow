@@ -1,15 +1,49 @@
 package tea
 
 import (
-	"strings"
-	"testing"
-
 	tea "charm.land/bubbletea/v2"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
+	"strings"
+	"testing"
+	"time"
 )
+
+// newModelWithEdge returns a model over a graph of two nodes and one edge.
+func newModelWithEdge(t *testing.T, animated bool) *Model {
+	t.Helper()
+
+	store, err := engine.NewStore(engine.DefaultOptions())
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	store.SetSize(60, 20)
+
+	from := model.NewNode("from", model.Point{X: 2, Y: 4}, "From")
+	from.WithSize(10, 3)
+	to := model.NewNode("to", model.Point{X: 40, Y: 4}, "To")
+	to.WithSize(10, 3)
+
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
+		t.Fatalf("SetNodes: %v", err)
+	}
+
+	edge := model.NewEdge("e", "from", "to")
+	edge.Animated = animated
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
+		t.Fatalf("SetEdges: %v", err)
+	}
+
+	flow, err := New(Options{
+		Store:    store,
+		Renderer: render.New(render.Options{}),
+	})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	return flow
+}
 
 // testModel returns a model with a small graph.
 func testModel(t *testing.T) *Model {
@@ -35,6 +69,146 @@ func testModel(t *testing.T) *Model {
 		t.Fatalf("New: %v", err)
 	}
 	return flow
+}
+
+func TestAnimatedEdgeSchedulesATick(t *testing.T) {
+	m := newModelWithEdge(t, true)
+
+	_, cmd := m.Update(nil)
+	if cmd == nil {
+		t.Error("an animated edge did not schedule a tick")
+	}
+}
+
+func TestStaticGraphSchedulesNoTick(t *testing.T) {
+	m := newModelWithEdge(t, false)
+
+	_, cmd := m.Update(nil)
+	if cmd != nil {
+		t.Error("a graph with no animated edge scheduled a tick")
+	}
+}
+
+func TestHandleSchedulesATick(t *testing.T) {
+	m := newModelWithEdge(t, true)
+
+	// A host that drives the flow through Handle rather than Update has
+	// to get the animation too.
+	_, cmd := m.Handle(nil)
+	if cmd == nil {
+		t.Error("Handle did not schedule a tick")
+	}
+}
+
+func TestTheFrameCounterAdvances(t *testing.T) {
+	m := newModelWithEdge(t, true)
+
+	handled, cmd := m.Handle(frameMsg{})
+	if !handled {
+		t.Error("the frame message was not handled")
+	}
+	if cmd == nil {
+		t.Error("the animation stopped after one frame")
+	}
+	if m.frame != 1 {
+		t.Errorf("the frame counter is %d, not 1", m.frame)
+	}
+}
+
+func TestTheDashPhaseFollowsTheFrameCounter(t *testing.T) {
+	m := newModelWithEdge(t, true)
+
+	first := m.renderer.RenderFrame(m.store.Snapshot(), 60, 20, m.frame).String()
+
+	m.Handle(frameMsg{})
+
+	second := m.renderer.RenderFrame(m.store.Snapshot(), 60, 20, m.frame).String()
+
+	if first == second {
+		t.Error("the dash pattern did not move")
+	}
+}
+
+// TestTheAdapterDrivesTheViewportAnimation checks that the adapter advances
+// the engine's viewport animation (REQ-VIEW-060).
+func TestTheAdapterDrivesTheViewportAnimation(t *testing.T) {
+	store, err := engine.NewStore(engine.DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.SetSize(120, 40)
+
+	node := model.NewNode("a", model.Point{X: 0, Y: 0}, "A")
+	node.WithSize(20, 3)
+	if err := store.SetNodes([]model.Node{node}); err != nil {
+		t.Fatal(err)
+	}
+
+	flow, err := New(Options{
+		Store:    store,
+		Renderer: render.New(render.Options{}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.FitView(engine.FitViewOptions{Duration: 200}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := store.Animation(); !ok {
+		t.Fatal("the fit did not start an animation")
+	}
+
+	// The adapter advances the animation when the tick arrives.
+	if handled, _ := flow.Handle(viewportAnimationMsg{}); !handled {
+		t.Error("the adapter did not handle the animation tick")
+	}
+
+	animation, ok := store.Animation()
+	if !ok {
+		t.Fatal("the animation finished after a single tick")
+	}
+	if animation.Elapsed != viewportAnimationInterval {
+		t.Errorf("the animation advanced by %v, want %v", animation.Elapsed, viewportAnimationInterval)
+	}
+}
+
+// TestTheAdapterSchedulesTheAnimationTick checks that the adapter asks for
+// another tick while the animation runs.
+func TestTheAdapterSchedulesTheAnimationTick(t *testing.T) {
+	store, err := engine.NewStore(engine.DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.SetSize(120, 40)
+
+	node := model.NewNode("a", model.Point{X: 0, Y: 0}, "A")
+	node.WithSize(20, 3)
+	if err := store.SetNodes([]model.Node{node}); err != nil {
+		t.Fatal(err)
+	}
+
+	flow, err := New(Options{
+		Store:    store,
+		Renderer: render.New(render.Options{}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := store.FitView(engine.FitViewOptions{Duration: 200}); err != nil {
+		t.Fatal(err)
+	}
+
+	_, cmd := flow.Handle(nil)
+	if cmd == nil {
+		t.Error("the adapter did not schedule an animation tick")
+	}
+
+	// The animation interval is short enough to look smooth.
+	if viewportAnimationInterval > 50*time.Millisecond {
+		t.Errorf("the animation interval is %v, which is too long to look smooth", viewportAnimationInterval)
+	}
 }
 
 func TestNewRejectsAMissingStore(t *testing.T) {

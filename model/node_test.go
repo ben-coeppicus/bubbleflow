@@ -20,6 +20,7 @@ func TestNodeBoundsHonoursOrigin(t *testing.T) {
 		t.Errorf("Bounds = %v, want %v", got, want)
 	}
 }
+
 func TestNodeEffectiveSizePrefersDeclared(t *testing.T) {
 	n := Node{Width: 30, Height: 12}
 	size := n.EffectiveSize()
@@ -27,6 +28,7 @@ func TestNodeEffectiveSizePrefersDeclared(t *testing.T) {
 		t.Errorf("EffectiveSize = %v, want {30 12}", size)
 	}
 }
+
 func TestNodeEffectiveSizeFallsBackToMeasured(t *testing.T) {
 	n := Node{Measured: &Dimensions{Width: 15, Height: 6}}
 	size := n.EffectiveSize()
@@ -34,6 +36,7 @@ func TestNodeEffectiveSizeFallsBackToMeasured(t *testing.T) {
 		t.Errorf("EffectiveSize = %v, want {15 6}", size)
 	}
 }
+
 func TestNodeDefaultSizeIsDerivedFromContent(t *testing.T) {
 	// "Deploy" is six characters: six plus two borders plus two of padding
 	// is ten, but the twenty-cell minimum applies.
@@ -50,6 +53,7 @@ func TestNodeDefaultSizeIsDerivedFromContent(t *testing.T) {
 		t.Errorf("EffectiveSize = %v, want {24 3}", size)
 	}
 }
+
 func TestNodeDefaultSizeHasAMinimum(t *testing.T) {
 	n := Node{Label: "x"}
 	size := n.EffectiveSize()
@@ -57,6 +61,7 @@ func TestNodeDefaultSizeHasAMinimum(t *testing.T) {
 		t.Errorf("EffectiveSize = %v, want {20 3}", size)
 	}
 }
+
 func TestNodeDefaultSizeCountsBodyLines(t *testing.T) {
 	// A title and two body lines is three content lines, plus two borders.
 	n := Node{Label: "Title", Lines: []string{"one", "two"}}
@@ -65,6 +70,7 @@ func TestNodeDefaultSizeCountsBodyLines(t *testing.T) {
 		t.Errorf("EffectiveSize height = %v, want 5", size.Height)
 	}
 }
+
 func TestNodeEffectiveHandlesDerivesThem(t *testing.T) {
 	n := NewNode("a", Point{}, "A")
 	handles := n.EffectiveHandles()
@@ -79,6 +85,7 @@ func TestNodeEffectiveHandlesDerivesThem(t *testing.T) {
 		t.Errorf("target handle = %+v", handles[1])
 	}
 }
+
 func TestNodeHandleModeSourceOnly(t *testing.T) {
 	n := NewNode("a", Point{}, "A")
 	n.HandleMode = HandleModeSource
@@ -88,6 +95,7 @@ func TestNodeHandleModeSourceOnly(t *testing.T) {
 		t.Errorf("expected one source handle, got %+v", handles)
 	}
 }
+
 func TestNodeHandleModeNone(t *testing.T) {
 	n := NewNode("a", Point{}, "A")
 	n.HandleMode = HandleModeNone
@@ -96,6 +104,7 @@ func TestNodeHandleModeNone(t *testing.T) {
 		t.Errorf("expected no handles, got %+v", handles)
 	}
 }
+
 func TestNodeExplicitHandlesWin(t *testing.T) {
 	n := NewNode("a", Point{}, "A")
 	n.Handles = []Handle{NewHandle("in", HandleTarget, PositionLeft)}
@@ -105,6 +114,7 @@ func TestNodeExplicitHandlesWin(t *testing.T) {
 		t.Errorf("expected the explicit handle, got %+v", handles)
 	}
 }
+
 func TestNodeFindHandle(t *testing.T) {
 	n := NewNode("a", Point{}, "A")
 
@@ -115,6 +125,7 @@ func TestNodeFindHandle(t *testing.T) {
 		t.Error("an unknown handle should not be found")
 	}
 }
+
 func TestNodeHandlePosition(t *testing.T) {
 	n := Node{Position: Point{X: 100, Y: 100}, Width: 20, Height: 10}
 
@@ -141,6 +152,7 @@ func TestNodeHandlePosition(t *testing.T) {
 		t.Errorf("bottom handle = %v, want {109.5 109}", bottom)
 	}
 }
+
 func TestNodeHandlePositionOnAnOddHeightNode(t *testing.T) {
 	// A three-row node has a middle row, and the handle must land on it
 	// rather than on the border below it.
@@ -151,6 +163,7 @@ func TestNodeHandlePositionOnAnOddHeightNode(t *testing.T) {
 		t.Errorf("right handle = %v, want {119 101}", right)
 	}
 }
+
 func TestNodeBuilders(t *testing.T) {
 	n := NewNode("a", Point{X: 1, Y: 2}, "Label")
 	n.WithType("service").
@@ -171,6 +184,7 @@ func TestNodeBuilders(t *testing.T) {
 		t.Errorf("unexpected node: %+v", n)
 	}
 }
+
 func TestEdgeBuilders(t *testing.T) {
 	e := NewEdge("e", "a", "b")
 	e.WithType("smoothstep").
@@ -188,6 +202,7 @@ func TestEdgeBuilders(t *testing.T) {
 		t.Errorf("unexpected edge: %+v", e)
 	}
 }
+
 func TestTriStateFlags(t *testing.T) {
 	n := Node{}
 	if !n.IsDraggable(true) {
@@ -268,6 +283,7 @@ func TestTheOriginIsClamped(t *testing.T) {
 		t.Errorf("the origin was not clamped: the box starts at %v", bounds.Y)
 	}
 }
+
 func TestTheBuiltInTypesAreRecognised(t *testing.T) {
 	for _, nodeType := range []string{"", NodeTypeDefault, NodeTypeInput, NodeTypeOutput, GroupType} {
 		if !IsBuiltInNodeType(nodeType) {
@@ -287,6 +303,7 @@ func TestTheBuiltInTypesAreRecognised(t *testing.T) {
 		t.Error("custom is not a built-in edge type")
 	}
 }
+
 func TestTheBuildersSetTheFields(t *testing.T) {
 	node := NewNode("a", Point{}, "A")
 	node.WithHandle(NewHandle("in", HandleTarget, PositionLeft))
@@ -307,6 +324,7 @@ func TestTheBuildersSetTheFields(t *testing.T) {
 		t.Error("the edge should be deletable")
 	}
 }
+
 func TestTheNodeAnchorIsItsPosition(t *testing.T) {
 	node := NewNode("a", Point{X: 10, Y: 20}, "A")
 	if node.Anchor() != (Point{X: 10, Y: 20}) {

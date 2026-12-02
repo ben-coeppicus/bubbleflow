@@ -36,6 +36,7 @@ func TestTheSnapshotCarriesTheState(t *testing.T) {
 		t.Errorf("the snapshot's size is %dx%d", w, h)
 	}
 }
+
 func TestStoreSnapshotIsACopy(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))

@@ -13,6 +13,7 @@ func TestAddEdgeGeneratesAnID(t *testing.T) {
 		t.Error("the edge should have an id")
 	}
 }
+
 func TestAddEdgeRejectsDuplicates(t *testing.T) {
 	edges, _ := AddEdge(Edge{ID: "e1", Source: "a", Target: "b"}, nil)
 
@@ -24,6 +25,7 @@ func TestAddEdgeRejectsDuplicates(t *testing.T) {
 		t.Errorf("expected 1 edge, got %d", len(edges))
 	}
 }
+
 func TestAddEdgeRejectsEmptyEndpoints(t *testing.T) {
 	edges, ok := AddEdge(Edge{Source: "a"}, nil)
 	if ok {
@@ -33,6 +35,7 @@ func TestAddEdgeRejectsEmptyEndpoints(t *testing.T) {
 		t.Errorf("expected no edges, got %d", len(edges))
 	}
 }
+
 func TestGraphQueries(t *testing.T) {
 	edges := []Edge{
 		{ID: "1", Source: "a", Target: "b"},

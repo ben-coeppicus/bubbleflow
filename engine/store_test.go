@@ -79,6 +79,7 @@ func TestAnInvalidPositionIsRejected(t *testing.T) {
 		t.Errorf("the error is %v, want ErrInvalid", err)
 	}
 }
+
 func TestDeletingRemovesTheSelection(t *testing.T) {
 	store := testStore(t)
 
@@ -89,6 +90,7 @@ func TestDeletingRemovesTheSelection(t *testing.T) {
 		t.Error("node a should have been deleted")
 	}
 }
+
 func TestMouseCanBeDisabled(t *testing.T) {
 	store := testStore(t)
 	store.opts.Interaction.EnableMouse = false
@@ -178,6 +180,7 @@ func TestTheTranslateExtentIntersects(t *testing.T) {
 		t.Errorf("the viewport does not intersect the extent: left %.0f right %.0f", left, right)
 	}
 }
+
 func TestThePointerReconnectsAnEdge(t *testing.T) {
 	store := eventStore(t)
 
@@ -225,6 +228,7 @@ func handleCell(t *testing.T, store *Store, id string, kind model.HandleType) mo
 	flow := node.HandlePosition(handle)
 	return store.Viewport().Project(flow)
 }
+
 func newTestStore(t *testing.T) *Store {
 	t.Helper()
 	store, err := NewStore(DefaultOptions())
@@ -233,6 +237,7 @@ func newTestStore(t *testing.T) *Store {
 	}
 	return store
 }
+
 func ids(nodes []model.Node) []string {
 	out := make([]string, 0, len(nodes))
 	for _, n := range nodes {
@@ -240,6 +245,7 @@ func ids(nodes []model.Node) []string {
 	}
 	return out
 }
+
 func TestNewStoreRejectsBadOptions(t *testing.T) {
 	opts := DefaultOptions()
 	opts.Viewport.MinZoom = 3
@@ -254,6 +260,7 @@ func TestNewStoreRejectsBadOptions(t *testing.T) {
 		t.Error("a zoom step of 1 should be rejected")
 	}
 }
+
 func TestStoreAddAndGetNode(t *testing.T) {
 	store := newTestStore(t)
 
@@ -269,6 +276,7 @@ func TestStoreAddAndGetNode(t *testing.T) {
 		t.Errorf("unexpected node: %+v", n)
 	}
 }
+
 func TestStoreRejectsDuplicateNodeIDs(t *testing.T) {
 	store := newTestStore(t)
 
@@ -277,12 +285,14 @@ func TestStoreRejectsDuplicateNodeIDs(t *testing.T) {
 		t.Error("a duplicate id should be rejected")
 	}
 }
+
 func TestStoreRejectsAnEmptyNodeID(t *testing.T) {
 	store := newTestStore(t)
 	if err := store.AddNode(model.Node{}); err == nil {
 		t.Error("a node without an id should be rejected")
 	}
 }
+
 func TestStoreRemovingANodeRemovesItsEdges(t *testing.T) {
 	store := newTestStore(t)
 
@@ -301,12 +311,14 @@ func TestStoreRemovingANodeRemovesItsEdges(t *testing.T) {
 		t.Errorf("expected no edges, got %d", len(store.Edges()))
 	}
 }
+
 func TestStoreRemovingAnUnknownNodeFails(t *testing.T) {
 	store := newTestStore(t)
 	if err := store.RemoveNode("nope"); err == nil {
 		t.Error("removing an unknown node should fail")
 	}
 }
+
 func TestStoreUpdateNode(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -324,12 +336,14 @@ func TestStoreUpdateNode(t *testing.T) {
 		t.Errorf("unexpected node: %+v", n)
 	}
 }
+
 func TestStoreUpdateOfAnUnknownNodeFails(t *testing.T) {
 	store := newTestStore(t)
 	if err := store.UpdateNode("nope", func(*model.Node) {}); err == nil {
 		t.Error("updating an unknown node should fail")
 	}
 }
+
 func TestStoreUpdateThatChangesNothingEmitsNoChange(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -345,6 +359,7 @@ func TestStoreUpdateThatChangesNothingEmitsNoChange(t *testing.T) {
 		t.Errorf("expected no change set, got %d", sets)
 	}
 }
+
 func TestStoreChangeStreamReportsMutations(t *testing.T) {
 	store := newTestStore(t)
 
@@ -364,6 +379,7 @@ func TestStoreChangeStreamReportsMutations(t *testing.T) {
 		t.Errorf("unexpected edge changes: %+v", sets[1].EdgeChanges)
 	}
 }
+
 func TestStoreUnsubscribeStopsTheChangeStream(t *testing.T) {
 	store := newTestStore(t)
 
@@ -381,6 +397,7 @@ func TestStoreUnsubscribeStopsTheChangeStream(t *testing.T) {
 		t.Errorf("expected the listener to be removed, got %d change sets", sets)
 	}
 }
+
 func TestStoreBatchGroupsChangesIntoOneSet(t *testing.T) {
 	store := newTestStore(t)
 
@@ -404,6 +421,7 @@ func TestStoreBatchGroupsChangesIntoOneSet(t *testing.T) {
 		t.Errorf("expected 3 node changes, got %d", len(last.NodeChanges))
 	}
 }
+
 func TestStoreNestedBatchesProduceOneSet(t *testing.T) {
 	store := newTestStore(t)
 
@@ -422,6 +440,7 @@ func TestStoreNestedBatchesProduceOneSet(t *testing.T) {
 		t.Errorf("expected 1 change set, got %d", sets)
 	}
 }
+
 func TestStoreSelectionMirrorsOntoElements(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -436,6 +455,7 @@ func TestStoreSelectionMirrorsOntoElements(t *testing.T) {
 		t.Error("the selection should contain the node")
 	}
 }
+
 func TestStoreSelectionIgnoresUnknownIDs(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -446,6 +466,7 @@ func TestStoreSelectionIgnoresUnknownIDs(t *testing.T) {
 		t.Errorf("unexpected selection: %+v", store.Selection())
 	}
 }
+
 func TestStoreSelectAll(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -459,6 +480,7 @@ func TestStoreSelectAll(t *testing.T) {
 		t.Errorf("unexpected selection: %+v", sel)
 	}
 }
+
 func TestStoreSetSelectionFiresTheCallback(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -478,6 +500,7 @@ func TestStoreSetSelectionFiresTheCallback(t *testing.T) {
 		t.Errorf("expected 1 callback, got %d", calls)
 	}
 }
+
 func TestStoreFocus(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -492,6 +515,7 @@ func TestStoreFocus(t *testing.T) {
 		t.Error("focusing an unknown element should be ignored")
 	}
 }
+
 func TestStoreRemovingTheFocusedNodeClearsTheFocus(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -502,6 +526,7 @@ func TestStoreRemovingTheFocusedNodeClearsTheFocus(t *testing.T) {
 		t.Errorf("focused = %q, want empty", store.FocusedID())
 	}
 }
+
 func TestStoreViewportIsClamped(t *testing.T) {
 	store := newTestStore(t)
 
@@ -515,6 +540,7 @@ func TestStoreViewportIsClamped(t *testing.T) {
 		t.Errorf("zoom = %v, want the minimum 0.2", got)
 	}
 }
+
 func TestStoreSetViewportToTheSameValueEmitsNothing(t *testing.T) {
 	store := newTestStore(t)
 
@@ -526,6 +552,7 @@ func TestStoreSetViewportToTheSameValueEmitsNothing(t *testing.T) {
 		t.Errorf("expected no change set, got %d", sets)
 	}
 }
+
 func TestStoreZoomInMultipliesTheZoom(t *testing.T) {
 	store := newTestStore(t)
 
@@ -539,6 +566,7 @@ func TestStoreZoomInMultipliesTheZoom(t *testing.T) {
 		t.Errorf("zoom = %v, want about 1", got)
 	}
 }
+
 func TestStoreZoomKeepsTheAnchorFixed(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(100, 50)
@@ -554,6 +582,7 @@ func TestStoreZoomKeepsTheAnchorFixed(t *testing.T) {
 		t.Errorf("the anchor moved: %v -> %v", flowAtAnchor, after.Unproject(anchor))
 	}
 }
+
 func TestStorePanBy(t *testing.T) {
 	store := newTestStore(t)
 
@@ -563,6 +592,7 @@ func TestStorePanBy(t *testing.T) {
 		t.Errorf("viewport = %v, want {10 -5}", v)
 	}
 }
+
 func TestStoreFitView(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(100, 50)
@@ -588,12 +618,14 @@ func TestStoreFitView(t *testing.T) {
 		}
 	}
 }
+
 func TestStoreFitViewWithNoCanvasFails(t *testing.T) {
 	store := newTestStore(t)
 	if err := store.FitView(FitViewOptions{}); err == nil {
 		t.Error("fitting without a canvas size should fail")
 	}
 }
+
 func TestStoreFitViewWithAnEmptySubsetDoesNothing(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(100, 50)
@@ -607,6 +639,7 @@ func TestStoreFitViewWithAnEmptySubsetDoesNothing(t *testing.T) {
 		t.Error("the viewport should not have moved")
 	}
 }
+
 func TestStoreSetCenter(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(100, 50)
@@ -620,6 +653,7 @@ func TestStoreSetCenter(t *testing.T) {
 		t.Errorf("the centre projects to %v, want {50 25}", projected)
 	}
 }
+
 func TestStoreReset(t *testing.T) {
 	store := newTestStore(t)
 	_ = store.AddNode(model.NewNode("a", model.Point{}, "A"))
@@ -638,6 +672,7 @@ func TestStoreReset(t *testing.T) {
 		t.Error("the focus should be empty")
 	}
 }
+
 func TestStoreReportsDanglingEdges(t *testing.T) {
 	store := newTestStore(t)
 
@@ -650,6 +685,7 @@ func TestStoreReportsDanglingEdges(t *testing.T) {
 		t.Errorf("expected the dangling edge to be reported, got %v", reported)
 	}
 }
+
 func TestStoreIsSafeForConcurrentUse(t *testing.T) {
 	store := newTestStore(t)
 
@@ -672,6 +708,7 @@ func TestStoreIsSafeForConcurrentUse(t *testing.T) {
 	}
 	wg.Wait()
 }
+
 func TestStoreSetNodesPreservesOrder(t *testing.T) {
 	store := newTestStore(t)
 
@@ -697,6 +734,7 @@ func TestStoreSetNodesPreservesOrder(t *testing.T) {
 		}
 	}
 }
+
 func TestStoreSetNodesRemovesAndAdds(t *testing.T) {
 	store := newTestStore(t)
 

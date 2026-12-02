@@ -2,7 +2,6 @@ package tea_test
 
 import (
 	"fmt"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"

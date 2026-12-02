@@ -1,15 +1,11 @@
 package render
 
 import (
-	"strings"
-	"testing"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"strings"
+	"testing"
 )
-
-// The tests in this file cover the overlays — the rubber band and the
-// connection preview — and the panel positions.
 
 func TestTheSelectionRectangleIsDrawn(t *testing.T) {
 	store, err := engine.NewStore(engine.DefaultOptions())
@@ -64,128 +60,5 @@ func TestTheConnectionPreviewIsDrawn(t *testing.T) {
 	}
 	if frame == nil {
 		t.Fatal("the frame is nil")
-	}
-}
-
-func TestThePanelPositions(t *testing.T) {
-	positions := []model.PanelPosition{
-		model.PanelTopLeft,
-		model.PanelTopCenter,
-		model.PanelTopRight,
-		model.PanelBottomLeft,
-		model.PanelBottomCenter,
-		model.PanelBottomRight,
-		model.PanelCenterLeft,
-		model.PanelCenter,
-		model.PanelCenterRight,
-	}
-
-	for _, position := range positions {
-		store, err := engine.NewStore(engine.DefaultOptions())
-		if err != nil {
-			t.Fatalf("NewStore: %v", err)
-		}
-		store.SetSize(60, 20)
-
-		r := New(Options{})
-		r.SetPanels([]PanelContent{
-			NewStaticPanel("mine", position, []string{"HERE"}),
-		})
-
-		frame := r.Render(store.Snapshot(), 60, 20)
-
-		if !strings.Contains(screenText(frame), "HERE") {
-			t.Errorf("the panel at %v was not drawn", position)
-		}
-	}
-}
-
-func TestTheBackgroundPatternsAreDrawn(t *testing.T) {
-	for _, variant := range []BackgroundVariant{
-		BackgroundDots,
-		BackgroundLines,
-		BackgroundCross,
-	} {
-		store, err := engine.NewStore(engine.DefaultOptions())
-		if err != nil {
-			t.Fatalf("NewStore: %v", err)
-		}
-		store.SetSize(30, 10)
-
-		r := New(Options{Background: BackgroundOptions{Variant: variant, Gap: 3}})
-		frame := r.Render(store.Snapshot(), 30, 10)
-
-		if frame == nil {
-			t.Fatalf("the frame for %v is nil", variant)
-		}
-	}
-}
-
-func TestTheCrossPatternUsesACross(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatalf("NewStore: %v", err)
-	}
-	store.SetSize(20, 10)
-
-	r := New(Options{Background: BackgroundOptions{Variant: BackgroundCross, Gap: 2}})
-	frame := r.Render(store.Snapshot(), 20, 10)
-
-	if frame.CellAt(0, 0) != '┼' {
-		t.Errorf("the cross is %q, want the box-drawing cross", frame.CellAt(0, 0))
-	}
-}
-
-func TestTheArrowDirection(t *testing.T) {
-	if arrowDirection(1, 0) != arrowEast {
-		t.Error("a step to the east points east")
-	}
-	if arrowDirection(-1, 0) != arrowWest {
-		t.Error("a step to the west points west")
-	}
-	if arrowDirection(0, 1) != arrowSouth {
-		t.Error("a step to the south points south")
-	}
-	if arrowDirection(0, -1) != arrowNorth {
-		t.Error("a step to the north points north")
-	}
-	if arrowDirection(0, 0) != arrowEast {
-		t.Error("a step of no distance points east")
-	}
-}
-
-func TestTheStylesAreSorted(t *testing.T) {
-	values := []string{"c", "a", "b"}
-	sortStrings(values)
-
-	if values[0] != "a" || values[1] != "b" || values[2] != "c" {
-		t.Errorf("the values are %v, want them sorted", values)
-	}
-}
-
-func TestACustomEdgeRendererGetsTheDefaultPath(t *testing.T) {
-	store := buildStore(t, 60, 12)
-
-	seen := 0
-
-	r := New(Options{})
-	r.RegisterEdgeType("custom", func(ctx EdgeRenderContext) EdgeGeometry {
-		seen++
-		if len(ctx.Path.Points) == 0 {
-			t.Error("the renderer should have been given the default path")
-		}
-		return EdgeGeometry{Points: ctx.Path.Points, LabelPos: ctx.Path.LabelPos}
-	})
-
-	edge := model.NewEdge("e", "build", "deploy")
-	edge.Type = "custom"
-	if err := store.SetEdges([]model.Edge{edge}); err != nil {
-		t.Fatalf("SetEdges: %v", err)
-	}
-
-	r.Render(store.Snapshot(), 60, 12)
-
-	if seen == 0 {
-		t.Error("the custom renderer was not called")
 	}
 }

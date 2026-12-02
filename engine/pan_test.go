@@ -18,6 +18,7 @@ func TestDraggingThePanePansTheViewport(t *testing.T) {
 		t.Errorf("viewport moved to %v, want {%v %v}", after, before.X+10, before.Y-5)
 	}
 }
+
 func TestWheelZoomsTheViewport(t *testing.T) {
 	store := testStore(t)
 
@@ -28,6 +29,7 @@ func TestWheelZoomsTheViewport(t *testing.T) {
 		t.Errorf("zoom is %v, want more than %v", store.GetZoom(), before)
 	}
 }
+
 func TestDoubleClickZoomsIn(t *testing.T) {
 	store := testStore(t)
 
@@ -126,6 +128,7 @@ func TestAJitterDoesNotPanThePane(t *testing.T) {
 		t.Errorf("a one-cell jitter panned the pane: %v -> %v", before, after)
 	}
 }
+
 func TestTheEscapeCancelsThePan(t *testing.T) {
 	store := eventStore(t)
 

@@ -128,6 +128,7 @@ func TestSelectAllSelectsTheEdgesToo(t *testing.T) {
 		t.Errorf("the selection has %d edges, want 1", len(sel.Edges))
 	}
 }
+
 func TestSelectAllSelectsEverything(t *testing.T) {
 	store := testStore(t)
 
@@ -257,6 +258,7 @@ func TestTheRubberBandNeverSelectsAnEdge(t *testing.T) {
 		t.Errorf("the rubber band selected %v, want both nodes", sel)
 	}
 }
+
 func TestShiftDraggingThePaneSelects(t *testing.T) {
 	store := testStore(t)
 

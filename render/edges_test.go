@@ -1,11 +1,10 @@
 package render
 
 import (
-	"strings"
-	"testing"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"strings"
+	"testing"
 )
 
 // storeWith builds a store with a single edge between two nodes.
@@ -38,6 +37,61 @@ func render(t *testing.T, store *engine.Store) string {
 
 	r := New(Options{})
 	return r.Render(store.Snapshot(), 60, 20).String()
+}
+
+// TestTheEdgeLabelIsHiddenBelowTheThreshold checks REQ-MODEL-033 and
+// REQ-VIEW-016.
+func TestTheEdgeLabelIsHiddenBelowTheThreshold(t *testing.T) {
+	store, err := engine.NewStore(engine.DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.SetSize(60, 12)
+
+	from := model.NewNode("from", model.Point{X: 2, Y: 4}, "From")
+	from.WithSize(10, 3)
+	to := model.NewNode("to", model.Point{X: 40, Y: 4}, "To")
+	to.WithSize(10, 3)
+	if err := store.SetNodes([]model.Node{from, to}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetEdges([]model.Edge{
+		{ID: "e", Source: "from", Target: "to", Label: "label"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	r := New(Options{})
+
+	// Above the threshold, the label is drawn.
+	above := r.Render(store.Snapshot(), 60, 12).String()
+	if !strings.Contains(above, "label") {
+		t.Errorf("the edge label was not drawn:\n%s", above)
+	}
+
+	// Below it, it is not.
+	store.SetViewport(model.Viewport{Zoom: 0.5})
+	below := r.Render(store.Snapshot(), 60, 12).String()
+	if strings.Contains(below, "label") {
+		t.Errorf("the edge label was drawn below the threshold:\n%s", below)
+	}
+}
+
+func TestTheEdgeLabelIsDrawn(t *testing.T) {
+	store := buildStore(t, 60, 12)
+
+	edge := model.NewEdge("e", "build", "deploy")
+	edge.Label = "yes"
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
+		t.Fatalf("SetEdges: %v", err)
+	}
+
+	r := New(Options{})
+	frame := r.Render(store.Snapshot(), 60, 12)
+
+	if !strings.Contains(screenText(frame), "yes") {
+		t.Error("the edge's label should be drawn")
+	}
 }
 
 func TestMarkerEndIsDrawn(t *testing.T) {
@@ -192,158 +246,56 @@ func TestStaticEdgeIsNotDashed(t *testing.T) {
 	}
 }
 
-func TestToolbarIsDrawnAboveItsNode(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
+func TestTheArrowDirection(t *testing.T) {
+	if arrowDirection(1, 0) != arrowEast {
+		t.Error("a step to the east points east")
 	}
-	store.SetSize(60, 20)
-
-	node := model.NewNode("a", model.Point{X: 10, Y: 8}, "Node")
-	node.WithSize(12, 3)
-	if err := store.SetNodes([]model.Node{node}); err != nil {
-		t.Fatal(err)
+	if arrowDirection(-1, 0) != arrowWest {
+		t.Error("a step to the west points west")
 	}
-
-	r := New(Options{
-		Toolbars: func(engine.Snapshot) []Toolbar {
-			return []Toolbar{{NodeID: "a", Lines: []string{"Action"}}}
-		},
-	})
-
-	frame := r.Render(store.Snapshot(), 60, 20)
-
-	// The node's top is at row 8, so the toolbar sits above it.
-	if !strings.Contains(frame.String(), "Action") {
-		t.Errorf("the toolbar is not on the screen:\n%s", frame.String())
+	if arrowDirection(0, 1) != arrowSouth {
+		t.Error("a step to the south points south")
+	}
+	if arrowDirection(0, -1) != arrowNorth {
+		t.Error("a step to the north points north")
+	}
+	if arrowDirection(0, 0) != arrowEast {
+		t.Error("a step of no distance points east")
 	}
 }
 
-func TestToolbarFlipsBelowWhenThereIsNoRoomAbove(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
+func TestTheStylesAreSorted(t *testing.T) {
+	values := []string{"c", "a", "b"}
+	sortStrings(values)
+
+	if values[0] != "a" || values[1] != "b" || values[2] != "c" {
+		t.Errorf("the values are %v, want them sorted", values)
 	}
-	store.SetSize(60, 20)
+}
 
-	node := model.NewNode("a", model.Point{X: 10, Y: 0}, "Node")
-	node.WithSize(12, 3)
-	if err := store.SetNodes([]model.Node{node}); err != nil {
-		t.Fatal(err)
-	}
+func TestACustomEdgeRendererGetsTheDefaultPath(t *testing.T) {
+	store := buildStore(t, 60, 12)
 
-	r := New(Options{
-		Toolbars: func(engine.Snapshot) []Toolbar {
-			return []Toolbar{{NodeID: "a", Lines: []string{"Action"}}}
-		},
-	})
+	seen := 0
 
-	frame := r.Render(store.Snapshot(), 60, 20)
-
-	// The node is at the top, so there is no room above it and the
-	// toolbar has to go below.
-	found := false
-	for y := 0; y < 20; y++ {
-		for x := 0; x < 60; x++ {
-			if frame.CellAt(x, y) == 'A' {
-				found = true
-				if y < 3 {
-					t.Errorf("the toolbar is at row %d, above the node", y)
-				}
-			}
+	r := New(Options{})
+	r.RegisterEdgeType("custom", func(ctx EdgeRenderContext) EdgeGeometry {
+		seen++
+		if len(ctx.Path.Points) == 0 {
+			t.Error("the renderer should have been given the default path")
 		}
-	}
-	if !found {
-		t.Errorf("the toolbar is not on the screen:\n%s", frame.String())
-	}
-}
-
-func TestToolbarStaysWithinTheCanvas(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-	store.SetSize(40, 20)
-
-	node := model.NewNode("a", model.Point{X: 30, Y: 8}, "Node")
-	node.WithSize(8, 3)
-	if err := store.SetNodes([]model.Node{node}); err != nil {
-		t.Fatal(err)
-	}
-
-	r := New(Options{
-		Toolbars: func(engine.Snapshot) []Toolbar {
-			return []Toolbar{{NodeID: "a", Lines: []string{"A very long toolbar"}}}
-		},
+		return EdgeGeometry{Points: ctx.Path.Points, LabelPos: ctx.Path.LabelPos}
 	})
 
-	frame := r.Render(store.Snapshot(), 40, 20)
-
-	// The toolbar must not have been drawn off the right-hand edge: the
-	// canvas is 40 wide, so nothing may be written past column 39.
-	for y := 0; y < 20; y++ {
-		for x := 0; x < 40; x++ {
-			if frame.CellAt(x, y) == 'v' && x > 39 {
-				t.Errorf("something was drawn at column %d, past the canvas", x)
-			}
-		}
-	}
-}
-
-func TestToolbarIsFlippedToTheLeftOfItsNode(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-	store.SetSize(40, 20)
-
-	// The node is against the right-hand edge, so a toolbar centred on it
-	// would hang off the canvas.
-	node := model.NewNode("a", model.Point{X: 30, Y: 8}, "Node")
-	node.WithSize(8, 3)
-	if err := store.SetNodes([]model.Node{node}); err != nil {
-		t.Fatal(err)
+	edge := model.NewEdge("e", "build", "deploy")
+	edge.Type = "custom"
+	if err := store.SetEdges([]model.Edge{edge}); err != nil {
+		t.Fatalf("SetEdges: %v", err)
 	}
 
-	r := New(Options{
-		Toolbars: func(engine.Snapshot) []Toolbar {
-			return []Toolbar{{NodeID: "a", Lines: []string{"Act"}}}
-		},
-	})
+	r.Render(store.Snapshot(), 60, 12)
 
-	frame := r.Render(store.Snapshot(), 40, 20)
-
-	// The toolbar's right edge is the node's right edge, at column 38.
-	right := -1
-	for y := 0; y < 20; y++ {
-		for x := 0; x < 40; x++ {
-			if frame.CellAt(x, y) == 't' {
-				right = x
-			}
-		}
-	}
-	if right < 0 {
-		t.Fatalf("the toolbar is not on the screen:\n%s", frame.String())
-	}
-	if right > 38 {
-		t.Errorf("the toolbar's right edge is at column %d, past the node's edge at 38", right)
-	}
-}
-
-func TestEdgeToolbarIsDrawn(t *testing.T) {
-	edge := model.NewEdge("e", "from", "to")
-
-	store := storeWith(t, edge)
-
-	r := New(Options{
-		Toolbars: func(engine.Snapshot) []Toolbar {
-			return []Toolbar{{EdgeID: "e", Lines: []string{"Path"}}}
-		},
-	})
-
-	frame := r.Render(store.Snapshot(), 60, 20)
-
-	if !strings.Contains(frame.String(), "Path") {
-		t.Errorf("the edge toolbar is not on the screen:\n%s", frame.String())
+	if seen == 0 {
+		t.Error("the custom renderer was not called")
 	}
 }

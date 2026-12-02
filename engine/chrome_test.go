@@ -20,6 +20,7 @@ func chromeStore(t *testing.T) *Store {
 	}
 	return store
 }
+
 func TestTheControlIDsFollowTheOptions(t *testing.T) {
 	store := chromeStore(t)
 
@@ -41,6 +42,7 @@ func TestTheControlIDsFollowTheOptions(t *testing.T) {
 		}
 	}
 }
+
 func TestAHiddenControlIsNotListed(t *testing.T) {
 	store := chromeStore(t)
 	store.opts.Chrome.Controls.ShowFitView = false
@@ -78,6 +80,7 @@ func TestTheDisabledControlsCannotBeFocused(t *testing.T) {
 		t.Errorf("the chrome focus is %q, want none", got)
 	}
 }
+
 func TestTheChromeFocusReachesTheControls(t *testing.T) {
 	store := chromeStore(t)
 
@@ -94,6 +97,7 @@ func TestTheChromeFocusReachesTheControls(t *testing.T) {
 		t.Error("the chrome focus did not move to the next control")
 	}
 }
+
 func TestEnterActivatesTheFocusedControl(t *testing.T) {
 	store := chromeStore(t)
 
@@ -109,6 +113,7 @@ func TestEnterActivatesTheFocusedControl(t *testing.T) {
 		t.Errorf("the zoom is %v, want it to have grown from %v", store.Viewport().Zoom, before)
 	}
 }
+
 func TestTheLockStopsTheGestures(t *testing.T) {
 	store := chromeStore(t)
 
@@ -124,6 +129,7 @@ func TestTheLockStopsTheGestures(t *testing.T) {
 		t.Errorf("the node is at x %v, want it to have stayed at 10", node.Position.X)
 	}
 }
+
 func TestTheLockLeavesTheViewportAlone(t *testing.T) {
 	store := chromeStore(t)
 	store.SetInteractive(false)
@@ -135,6 +141,7 @@ func TestTheLockLeavesTheViewportAlone(t *testing.T) {
 		t.Error("the zoom should still work while the graph is locked")
 	}
 }
+
 func TestTheLockButtonTogglesTheLock(t *testing.T) {
 	store := chromeStore(t)
 
@@ -148,6 +155,7 @@ func TestTheLockButtonTogglesTheLock(t *testing.T) {
 		t.Error("the lock button should have locked the graph")
 	}
 }
+
 func TestActivatingAnUnknownControlDoesNothing(t *testing.T) {
 	store := chromeStore(t)
 

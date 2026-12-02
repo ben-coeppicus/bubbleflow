@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"charm.land/lipgloss/v2"
+	lipgloss "charm.land/lipgloss/v2"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"testing"
 )
@@ -66,6 +66,7 @@ func TestTheConnectionStateReportsTheGesture(t *testing.T) {
 		t.Errorf("the pointer is %v, want {30 8}", state.Pointer)
 	}
 }
+
 func TestConnectingTwoNodesCreatesAnEdge(t *testing.T) {
 	store := testStore(t)
 
@@ -86,6 +87,7 @@ func TestConnectingTwoNodesCreatesAnEdge(t *testing.T) {
 		t.Errorf("unexpected edge: %+v", edges[0])
 	}
 }
+
 func TestConnectingToAnInvalidTargetCreatesNoEdge(t *testing.T) {
 	store := testStore(t)
 
@@ -184,6 +186,7 @@ func TestTheConnectEndEventFiresWhenTheTargetIsMissed(t *testing.T) {
 		t.Errorf("an edge was created: %v", edges)
 	}
 }
+
 func TestTheValidatorIsAskedAboutAConnection(t *testing.T) {
 	store := eventStore(t)
 
@@ -349,6 +352,7 @@ func TestTheNodeStyleIsApplied(t *testing.T) {
 		t.Error("the node's style was lost")
 	}
 }
+
 func TestKeyboardConnectCreatesAnEdge(t *testing.T) {
 	store := keyStore(t)
 
@@ -374,6 +378,7 @@ func TestKeyboardConnectCreatesAnEdge(t *testing.T) {
 		t.Errorf("edge = %s -> %s, want a -> b", edges[0].Source, edges[0].Target)
 	}
 }
+
 func TestKeyboardConnectCanBeCancelled(t *testing.T) {
 	store := keyStore(t)
 
@@ -387,6 +392,7 @@ func TestKeyboardConnectCanBeCancelled(t *testing.T) {
 		t.Errorf("got %d edges, want 0: the connection should have been cancelled", len(edges))
 	}
 }
+
 func TestKeyboardConnectRespectsTheValidator(t *testing.T) {
 	store := keyStore(t)
 
@@ -402,6 +408,7 @@ func TestKeyboardConnectRespectsTheValidator(t *testing.T) {
 		t.Errorf("got %d edges, want 0: the validator should have refused it", len(edges))
 	}
 }
+
 func TestKeyboardReconnectMovesAnEdge(t *testing.T) {
 	store := keyStore(t)
 

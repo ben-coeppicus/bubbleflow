@@ -18,6 +18,7 @@ func TestDraggingANodeMovesIt(t *testing.T) {
 		t.Errorf("node a is at x %v, want 20", node.Position.X)
 	}
 }
+
 func TestDraggingBelowTheThresholdDoesNotMoveTheNode(t *testing.T) {
 	store := testStore(t)
 	store.opts.Interaction.NodeDragThreshold = 3
@@ -32,6 +33,7 @@ func TestDraggingBelowTheThresholdDoesNotMoveTheNode(t *testing.T) {
 		t.Errorf("node a is at x %v, want 10", node.Position.X)
 	}
 }
+
 func TestDraggingRespectsTheExtent(t *testing.T) {
 	store := testStore(t)
 
@@ -49,6 +51,7 @@ func TestDraggingRespectsTheExtent(t *testing.T) {
 		t.Errorf("node a is at x %v, past its extent", node.Position.X)
 	}
 }
+
 func TestDraggingSnapsToTheGrid(t *testing.T) {
 	store := testStore(t)
 	store.opts.Viewport.SnapGrid = &model.Point{X: 10, Y: 10}
@@ -63,6 +66,7 @@ func TestDraggingSnapsToTheGrid(t *testing.T) {
 		t.Errorf("node a is at x %v, want 20 (snapped)", node.Position.X)
 	}
 }
+
 func TestDraggingMovesTheWholeSelection(t *testing.T) {
 	store := testStore(t)
 
@@ -79,6 +83,7 @@ func TestDraggingMovesTheWholeSelection(t *testing.T) {
 		t.Errorf("nodes are at %v and %v, want 15 and 65", a.Position.X, b.Position.X)
 	}
 }
+
 func TestEscapeCancelsADrag(t *testing.T) {
 	store := testStore(t)
 
@@ -146,6 +151,7 @@ func TestADragHandleLimitsTheDragToItsToken(t *testing.T) {
 		t.Errorf("the node was dragged by its body: %v -> %v", moved.Position, after2.Position)
 	}
 }
+
 func TestTheDragHandleLimitsTheDrag(t *testing.T) {
 	store := eventStore(t)
 
@@ -174,6 +180,7 @@ func TestTheDragHandleLimitsTheDrag(t *testing.T) {
 		t.Error("the node should have been dragged")
 	}
 }
+
 func TestTheDragHandleBlocksTheRestOfTheNode(t *testing.T) {
 	store := eventStore(t)
 

@@ -27,6 +27,7 @@ func TestTheResizeChangesTheSize(t *testing.T) {
 		t.Errorf("the node is %v tall, want it taller than %v", after.EffectiveSize().Height, size.Height)
 	}
 }
+
 func TestTheResizeIsWholeCells(t *testing.T) {
 	store := eventStore(t)
 	store.SetFocused("a")
@@ -44,6 +45,7 @@ func TestTheResizeIsWholeCells(t *testing.T) {
 		t.Errorf("the width is %v, want a whole number of cells", width)
 	}
 }
+
 func TestTheEscapeCancelsTheResize(t *testing.T) {
 	store := eventStore(t)
 	store.SetFocused("a")
@@ -89,6 +91,7 @@ func TestTheDrawnResizeCornerCanBeGrabbed(t *testing.T) {
 		t.Errorf("the gesture is %v, want a resize", g.Kind)
 	}
 }
+
 func TestKeyboardResizeChangesTheSize(t *testing.T) {
 	store := keyStore(t)
 
@@ -111,6 +114,7 @@ func TestKeyboardResizeChangesTheSize(t *testing.T) {
 		t.Errorf("height = %v, want %v", after.Height, before.Height+1)
 	}
 }
+
 func TestKeyboardResizeTurnsOffAgain(t *testing.T) {
 	store := keyStore(t)
 

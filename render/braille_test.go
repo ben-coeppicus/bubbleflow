@@ -1,13 +1,9 @@
 package render
 
 import (
-	"testing"
-
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"testing"
 )
-
-// The Braille edge renderer draws its edges with dots rather than with
-// box-drawing glyphs.
 
 func TestTheBrailleEdgeIsDrawnWithDots(t *testing.T) {
 	store := buildStore(t, 60, 12)

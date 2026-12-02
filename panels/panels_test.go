@@ -1,11 +1,10 @@
 package panels
 
 import (
-	"strings"
-	"testing"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"strings"
+	"testing"
 )
 
 func snapshotWith(t *testing.T, nodes []model.Node, focused string) engine.Snapshot {

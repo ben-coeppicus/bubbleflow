@@ -1,19 +1,11 @@
 package render
 
 import (
-	"testing"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/charmbracelet/x/exp/golden"
+	"testing"
 )
-
-// The golden tests in this file cover every built-in node type, every
-// built-in edge type, both themes, the background patterns and the overlays
-// (REQ-QUAL-021).
-//
-// They are pictures rather than assertions: a picture shows what the frame
-// actually looks like, and a diff says exactly what changed.
 
 // goldenStore builds a store with the given nodes and edges.
 func goldenStore(t *testing.T, width, height int, nodes []model.Node, edges []model.Edge) *engine.Store {

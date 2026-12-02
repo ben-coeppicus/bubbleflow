@@ -1,11 +1,10 @@
 package render
 
 import (
-	"strings"
-	"testing"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"strings"
+	"testing"
 )
 
 // TestTheCullingScalesWithTheVisibleElements checks REQ-QUAL-012: rendering

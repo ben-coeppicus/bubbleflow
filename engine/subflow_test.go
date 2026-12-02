@@ -35,6 +35,7 @@ func asParentCycle(err error, target **model.ParentCycleError) bool {
 	}
 	return ok
 }
+
 func TestChildPositionsAreRelativeToTheParent(t *testing.T) {
 	store := groupStore(t)
 
@@ -47,6 +48,7 @@ func TestChildPositionsAreRelativeToTheParent(t *testing.T) {
 		t.Errorf("the store's absolute position is %v, want {110 104}", got)
 	}
 }
+
 func TestChildBoundsAreMeasuredFromTheAbsolutePosition(t *testing.T) {
 	store := groupStore(t)
 
@@ -56,6 +58,7 @@ func TestChildBoundsAreMeasuredFromTheAbsolutePosition(t *testing.T) {
 		t.Errorf("the child's bounds are %v, want %v", got, want)
 	}
 }
+
 func TestMovingAGroupMovesItsChildren(t *testing.T) {
 	store := groupStore(t)
 
@@ -70,6 +73,7 @@ func TestMovingAGroupMovesItsChildren(t *testing.T) {
 		t.Errorf("the child's absolute position is %v, want {130 104}", got)
 	}
 }
+
 func TestANestedGroupComposesThroughTheWholeChain(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -94,6 +98,7 @@ func TestANestedGroupComposesThroughTheWholeChain(t *testing.T) {
 		t.Errorf("the leaf's absolute position is %v, want %v", got.AbsolutePosition(), want)
 	}
 }
+
 func TestACyclicParentIsRejected(t *testing.T) {
 	store := groupStore(t)
 
@@ -114,6 +119,7 @@ func TestACyclicParentIsRejected(t *testing.T) {
 		t.Errorf("the group's parent is %q, want it unchanged", group.ParentID)
 	}
 }
+
 func TestACycleCreatedBySetNodesIsRejected(t *testing.T) {
 	store := groupStore(t)
 
@@ -131,6 +137,7 @@ func TestACycleCreatedBySetNodesIsRejected(t *testing.T) {
 		t.Error("the original nodes should still be there")
 	}
 }
+
 func TestACycleInTheGraphIsTreatedAsARoot(t *testing.T) {
 	// A cycle cannot be created through the store, but a graph can be
 	// built by hand. The engine must not loop.
@@ -143,6 +150,7 @@ func TestACycleInTheGraphIsTreatedAsARoot(t *testing.T) {
 		t.Errorf("the draw order has %d nodes, want 2", len(order))
 	}
 }
+
 func TestDeletingAGroupDeletesItsChildren(t *testing.T) {
 	store := groupStore(t)
 
@@ -157,6 +165,7 @@ func TestDeletingAGroupDeletesItsChildren(t *testing.T) {
 		t.Error("the group should be gone")
 	}
 }
+
 func TestDeletingAGroupReportsTheWholeSubtree(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -185,6 +194,7 @@ func TestDeletingAGroupReportsTheWholeSubtree(t *testing.T) {
 		t.Errorf("the delete reported %v, want the group and the child", deleted)
 	}
 }
+
 func TestAGroupsBoundsCoverItsChildren(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -208,6 +218,7 @@ func TestAGroupsBoundsCoverItsChildren(t *testing.T) {
 		t.Errorf("the bounds are %v, want them to cover the child", bounds)
 	}
 }
+
 func TestAnUnsizedGroupIsSizedToItsChildren(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -229,6 +240,7 @@ func TestAnUnsizedGroupIsSizedToItsChildren(t *testing.T) {
 		t.Errorf("the group is %v, want it to cover the child", size)
 	}
 }
+
 func TestDraggingAChildBeyondItsGroupGrowsTheGroup(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(200, 60)
@@ -258,6 +270,7 @@ func TestDraggingAChildBeyondItsGroupGrowsTheGroup(t *testing.T) {
 		t.Errorf("the group is %v wide, want it to have grown", got.EffectiveSize().Width)
 	}
 }
+
 func TestGrowingAGroupDoesNotMoveItsOrigin(t *testing.T) {
 	store := groupStore(t)
 
@@ -271,6 +284,7 @@ func TestGrowingAGroupDoesNotMoveItsOrigin(t *testing.T) {
 		t.Errorf("the group moved from %v to %v", origin, after.Position)
 	}
 }
+
 func TestAHiddenGroupHidesItsChildren(t *testing.T) {
 	store := groupStore(t)
 
@@ -287,6 +301,7 @@ func TestAHiddenGroupHidesItsChildren(t *testing.T) {
 		t.Error("the child of a hidden group should be hidden")
 	}
 }
+
 func TestTheParentIsDrawnBeforeItsChildren(t *testing.T) {
 	order := model.DrawOrder([]model.Node{
 		{ID: "child", ParentID: "group", ZIndex: 100},
@@ -297,6 +312,7 @@ func TestTheParentIsDrawnBeforeItsChildren(t *testing.T) {
 		t.Errorf("the draw order is %v, want the group first", order)
 	}
 }
+
 func TestAGroupIsSizedByItsChildrenOnlyWhenItHasNoDeclaredSize(t *testing.T) {
 	store := newTestStore(t)
 	store.SetSize(120, 40)
@@ -317,6 +333,7 @@ func TestAGroupIsSizedByItsChildrenOnlyWhenItHasNoDeclaredSize(t *testing.T) {
 		t.Errorf("the group is %v wide, want its declared 30", got.EffectiveSize().Width)
 	}
 }
+
 func TestWriteTextTreatsABrokenParentAsARoot(t *testing.T) {
 	store := newTestStore(t)
 
@@ -336,6 +353,7 @@ func TestWriteTextTreatsABrokenParentAsARoot(t *testing.T) {
 		t.Errorf("the export is %q, want it to mention the orphan", out.String())
 	}
 }
+
 func TestAnUnknownParentIsReported(t *testing.T) {
 	store := newTestStore(t)
 

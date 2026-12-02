@@ -28,15 +28,19 @@ func testStore(t *testing.T) *Store {
 func screen(store *Store, flow model.Point) model.Point {
 	return store.Viewport().Project(flow)
 }
+
 func down(store *Store, at model.Point) {
 	store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: at.X, Y: at.Y, Button: model.MouseLeft})
 }
+
 func move(store *Store, at model.Point) {
 	store.HandlePointer(model.PointerEvent{Kind: model.PointerMove, X: at.X, Y: at.Y})
 }
+
 func up(store *Store, at model.Point) {
 	store.HandlePointer(model.PointerEvent{Kind: model.PointerUp, X: at.X, Y: at.Y, Button: model.MouseLeft})
 }
+
 func TestPointerDownOnANodeSelectsIt(t *testing.T) {
 	store := testStore(t)
 
@@ -47,6 +51,7 @@ func TestPointerDownOnANodeSelectsIt(t *testing.T) {
 		t.Errorf("node a should be selected, got %+v", store.Selection())
 	}
 }
+
 func TestEdgeClickSelectsTheEdge(t *testing.T) {
 	store := testStore(t)
 

@@ -1,15 +1,11 @@
 package render
 
 import (
-	"strings"
-	"testing"
-
 	"github.com/ben-coeppicus/bubbleflow/engine"
 	"github.com/ben-coeppicus/bubbleflow/model"
+	"strings"
+	"testing"
 )
-
-// The tests in this file cover the reduced-detail mode and the resize
-// corners.
 
 func TestTheReducedModeLeavesOutTheText(t *testing.T) {
 	store, err := engine.NewStore(engine.DefaultOptions())

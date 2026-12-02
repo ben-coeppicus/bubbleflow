@@ -127,6 +127,7 @@ func TestTheFocusFollowsTheEdgeAndTheNode(t *testing.T) {
 		t.Errorf("the focus is %q, want it cleared", focus)
 	}
 }
+
 func TestArrowKeysNudgeTheSelection(t *testing.T) {
 	store := testStore(t)
 
@@ -138,6 +139,7 @@ func TestArrowKeysNudgeTheSelection(t *testing.T) {
 		t.Errorf("node a is at x %v, want 11", node.Position.X)
 	}
 }
+
 func TestShiftArrowNudgesFurther(t *testing.T) {
 	store := testStore(t)
 
@@ -149,6 +151,7 @@ func TestShiftArrowNudgesFurther(t *testing.T) {
 		t.Errorf("node a is at x %v, want 15", node.Position.X)
 	}
 }
+
 func TestTabCyclesTheFocus(t *testing.T) {
 	store := testStore(t)
 
@@ -162,6 +165,7 @@ func TestTabCyclesTheFocus(t *testing.T) {
 		t.Errorf("focused %q, want %q", store.FocusedID(), "b")
 	}
 }
+
 func TestUnboundKeysAreNotConsumed(t *testing.T) {
 	store := testStore(t)
 
@@ -286,6 +290,7 @@ func TestShiftTabMovesTheFocusBack(t *testing.T) {
 		t.Errorf("the focus is %q, want a — shift+tab did not move it back", focus)
 	}
 }
+
 func TestTheHeldKeysAreTracked(t *testing.T) {
 	store := eventStore(t)
 
@@ -299,6 +304,7 @@ func TestTheHeldKeysAreTracked(t *testing.T) {
 		t.Error("the key should not be held")
 	}
 }
+
 func TestTheHeldPanKeyPans(t *testing.T) {
 	store := eventStore(t)
 
@@ -316,6 +322,7 @@ func TestTheHeldPanKeyPans(t *testing.T) {
 		t.Error("the viewport should have panned")
 	}
 }
+
 func TestTheKeyReleaseIsRecorded(t *testing.T) {
 	store := eventStore(t)
 
@@ -329,6 +336,7 @@ func TestTheKeyReleaseIsRecorded(t *testing.T) {
 		t.Error("the key should not be held after the release")
 	}
 }
+
 func TestTheChromeFocusIsSet(t *testing.T) {
 	store := eventStore(t)
 

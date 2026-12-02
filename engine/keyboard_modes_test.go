@@ -27,6 +27,7 @@ func keyStore(t *testing.T) *Store {
 func press(store *Store, key string) {
 	store.HandleKey(model.KeyEvent{Key: key})
 }
+
 func TestKeyboardConnectIsNotConsumedWithoutAFocusedNode(t *testing.T) {
 	store := keyStore(t)
 
