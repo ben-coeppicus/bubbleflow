@@ -84,31 +84,3 @@ func TestThePositionHelpers(t *testing.T) {
 		t.Error("the top and the bottom are not horizontal")
 	}
 }
-
-func TestTheMouseButtonsAreNamed(t *testing.T) {
-	if MouseLeft.String() != "left" {
-		t.Error("the left button is left")
-	}
-	if MouseMiddle.String() != "middle" {
-		t.Error("the middle button is middle")
-	}
-	if MouseRight.String() != "right" {
-		t.Error("the right button is right")
-	}
-}
-
-func TestThePointerKindsAreNamed(t *testing.T) {
-	cases := map[PointerKind]string{
-		PointerDown:        "down",
-		PointerUp:          "up",
-		PointerMove:        "move",
-		PointerWheel:       "wheel",
-		PointerDoubleClick: "doubleclick",
-	}
-
-	for kind, want := range cases {
-		if kind.String() != want {
-			t.Errorf("the name is %q, want %q", kind.String(), want)
-		}
-	}
-}

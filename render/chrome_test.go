@@ -10,29 +10,6 @@ import (
 
 // chrome_test.go — the chrome: the panels, the toolbars and the controls.
 
-// TestTheControlsAreReachableAndOpaque checks REQ-CHROME-041: the chrome has
-// an opaque background, so it never occludes the graph.
-func TestTheControlsAreReachableAndOpaque(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatal(err)
-	}
-	store.SetSize(40, 10)
-
-	r := New(Options{})
-	frame := r.Render(store.Snapshot(), 40, 10)
-
-	// The controls are drawn.
-	if !strings.Contains(frame.String(), "+") {
-		t.Errorf("the controls are not on the frame:\n%s", frame.String())
-	}
-
-	// And they have a background colour, so they are opaque.
-	if !strings.Contains(frame.String(), "48;") {
-		t.Errorf("the controls have no background:\n%q", frame.String())
-	}
-}
-
 func TestTheStaticPanelIsAPanel(t *testing.T) {
 	panel := NewStaticPanel("mine", model.PanelTopLeft, []string{"hello"})
 
@@ -241,44 +218,6 @@ func TestEdgeToolbarIsDrawn(t *testing.T) {
 
 	if !strings.Contains(frame.String(), "Path") {
 		t.Errorf("the edge toolbar is not on the screen:\n%s", frame.String())
-	}
-}
-
-func TestTheControlsAreDrawn(t *testing.T) {
-	store, err := engine.NewStore(engine.DefaultOptions())
-	if err != nil {
-		t.Fatalf("NewStore: %v", err)
-	}
-	store.SetSize(60, 20)
-
-	r := New(Options{})
-	frame := r.Render(store.Snapshot(), 60, 20)
-
-	text := screenText(frame)
-	if !strings.Contains(text, "+") {
-		t.Error("the zoom-in control should be drawn")
-	}
-	if !strings.Contains(text, "-") {
-		t.Error("the zoom-out control should be drawn")
-	}
-}
-
-func TestTheControlsCanBeHidden(t *testing.T) {
-	opts := engine.DefaultOptions()
-	opts.Chrome.Controls.Enabled = false
-
-	store, err := engine.NewStore(opts)
-	if err != nil {
-		t.Fatalf("NewStore: %v", err)
-	}
-	store.SetSize(60, 20)
-
-	r := New(Options{})
-	frame := r.Render(store.Snapshot(), 60, 20)
-
-	text := screenText(frame)
-	if strings.Contains(text, "⤢") {
-		t.Error("the controls should not be drawn")
 	}
 }
 

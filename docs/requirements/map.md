@@ -59,30 +59,41 @@ go run ./internal/reqmap --write
 
 | Test file | Requirements |
 | --- | --- |
+| `model/keys_test.go` | `REQ-KEYS-004` |
 | `model/node_test.go` | `REQ-MODEL-011`, `REQ-MODEL-013` |
 | `model/path_test.go` | `REQ-QUAL-024` |
 | `engine/animation_test.go` | `REQ-VIEW-060`, `REQ-VIEW-061`, `REQ-VIEW-062` |
 | `engine/autopan_test.go` | `REQ-INPUT-140` |
+| `engine/benchmark_test.go` | `REQ-QUAL-011` |
 | `engine/chrome_test.go` | `REQ-CHROME-014` |
+| `engine/collections_test.go` | `REQ-MODEL-040`, `REQ-STORE-011`, `REQ-STORE-013`, `REQ-STORE-015`, `REQ-STORE-023` |
 | `engine/connect_test.go` | `REQ-EVENT-041`, `REQ-EVENT-043`, `REQ-INPUT-061`, `REQ-INPUT-065`, `REQ-INPUT-067`, `REQ-MODEL-017`, `REQ-MODEL-030`, `REQ-MODEL-031`, `REQ-STORE-014`, `REQ-STORE-040` |
 | `engine/drag_test.go` | `REQ-INPUT-022`, `REQ-INPUT-023`, `REQ-INPUT-025`, `REQ-MODEL-021`, `REQ-SUB-031` |
-| `engine/events_test.go` | `REQ-EVENT-004`, `REQ-EVENT-011`, `REQ-EVENT-022`, `REQ-EVENT-023`, `REQ-EVENT-061`, `REQ-EVENT-090`, `REQ-EVENT-091`, `REQ-KEYS-003`, `REQ-MODEL-014`, `REQ-MODEL-015`, `REQ-MODEL-041`, `REQ-STORE-004`, `REQ-STORE-004a`, `REQ-STORE-004b`, `REQ-STORE-050`, `REQ-STORE-051` |
+| `engine/errors_test.go` | `REQ-EVENT-011`, `REQ-STORE-004`, `REQ-STORE-004a`, `REQ-STORE-050`, `REQ-STORE-051` |
+| `engine/events_test.go` | `REQ-EVENT-004`, `REQ-EVENT-022`, `REQ-EVENT-023`, `REQ-EVENT-061`, `REQ-EVENT-090`, `REQ-EVENT-091` |
+| `engine/fuzz_test.go` | `REQ-MODEL-040`, `REQ-QUAL-001`, `REQ-QUAL-002`, `REQ-STORE-014` |
 | `engine/hit_test.go` | `REQ-INPUT-010`, `REQ-INPUT-011`, `REQ-INPUT-012`, `REQ-INPUT-013`, `REQ-INPUT-014` |
 | `engine/interaction_test.go` | `REQ-INPUT-130` |
 | `engine/keyboard_test.go` | `REQ-KEYS-003`, `REQ-KEYS-004`, `REQ-KEYS-006`, `REQ-KEYS-007`, `REQ-KEYS-010`, `REQ-KEYS-011`, `REQ-STORE-023` |
-| `engine/options_test.go` | `REQ-STORE-001` |
+| `engine/options_test.go` | `REQ-KEYS-003`, `REQ-STORE-001` |
 | `engine/pan_test.go` | `REQ-INPUT-041`, `REQ-INPUT-042`, `REQ-VIEW-040`, `REQ-VIEW-041`, `REQ-VIEW-042`, `REQ-VIEW-043` |
+| `engine/quality_test.go` | `REQ-CHROME-012`, `REQ-QUAL-030`, `REQ-QUAL-031`, `REQ-QUAL-040` |
 | `engine/resize_test.go` | `REQ-INPUT-100` |
 | `engine/select_test.go` | `REQ-INPUT-020`, `REQ-INPUT-044`, `REQ-INPUT-046`, `REQ-KEYS-006`, `REQ-KEYS-008`, `REQ-MODEL-040`, `REQ-STORE-010`, `REQ-STORE-022` |
 | `engine/snapshot_test.go` | `REQ-STORE-002` |
-| `engine/store_test.go` | `REQ-CHROME-012`, `REQ-EVENT-002`, `REQ-MODEL-003`, `REQ-MODEL-012`, `REQ-MODEL-016`, `REQ-MODEL-023`, `REQ-MODEL-032`, `REQ-MODEL-040`, `REQ-QUAL-001`, `REQ-QUAL-002`, `REQ-QUAL-004`, `REQ-QUAL-011`, `REQ-QUAL-013`, `REQ-QUAL-014`, `REQ-QUAL-030`, `REQ-QUAL-031`, `REQ-QUAL-040`, `REQ-STORE-002`, `REQ-STORE-006`, `REQ-STORE-011`, `REQ-STORE-013`, `REQ-STORE-014`, `REQ-STORE-015`, `REQ-STORE-021`, `REQ-STORE-023`, `REQ-STORE-030`, `REQ-STORE-060`, `REQ-VIEW-004`, `REQ-VIEW-021`, `REQ-VIEW-022`, `REQ-VIEW-031` |
+| `engine/soak_test.go` | `REQ-QUAL-013`, `REQ-QUAL-014` |
+| `engine/store_test.go` | `REQ-EVENT-002`, `REQ-MODEL-016`, `REQ-MODEL-032`, `REQ-QUAL-004`, `REQ-STORE-002`, `REQ-STORE-004b`, `REQ-STORE-006`, `REQ-STORE-021`, `REQ-STORE-060` |
 | `engine/subflow_test.go` | `REQ-SUB-004`, `REQ-SUB-031`, `REQ-SUB-032` |
-| `render/chrome_test.go` | `REQ-CHROME-041` |
+| `engine/validation_test.go` | `REQ-MODEL-003`, `REQ-MODEL-012`, `REQ-MODEL-014`, `REQ-MODEL-015`, `REQ-MODEL-023`, `REQ-MODEL-041` |
+| `engine/viewport_test.go` | `REQ-STORE-030`, `REQ-VIEW-004`, `REQ-VIEW-021`, `REQ-VIEW-022`, `REQ-VIEW-031` |
+| `render/benchmark_test.go` | `REQ-QUAL-010`, `REQ-QUAL-012` |
+| `render/controls_test.go` | `REQ-CHROME-041` |
 | `render/culling_test.go` | `REQ-QUAL-012`, `REQ-RENDER-080` |
 | `render/edges_test.go` | `REQ-MODEL-033`, `REQ-VIEW-016` |
 | `render/golden_test.go` | `REQ-RENDER-070`, `REQ-RENDER-071` |
 | `render/nodes_test.go` | `REQ-MODEL-017`, `REQ-MODEL-020` |
-| `render/renderer_test.go` | `REQ-MODEL-031`, `REQ-QUAL-010`, `REQ-RENDER-023` |
+| `render/renderer_test.go` | `REQ-MODEL-031`, `REQ-RENDER-023` |
+| `tea/integration_test.go` | `REQ-KEYS-006` |
 | `tea/model_test.go` | `REQ-VIEW-060` |
 | `tea/snapshot_test.go` | `REQ-CHROME-010`, `REQ-REC-021a`, `REQ-REC-030` |
 

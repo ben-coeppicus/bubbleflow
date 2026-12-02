@@ -16,13 +16,3 @@ func TestDefaultKeyMap(t *testing.T) {
 		t.Errorf("move steps = %v %v", k.MoveStep, k.MoveStepLarge)
 	}
 }
-
-// TestTheKeyEventHelpers checks the key event.
-func TestTheKeyEventHelpers(t *testing.T) {
-	if (KeyEvent{Key: "a"}).IsDown() != true {
-		t.Error("a key press is down")
-	}
-	if (KeyEvent{Key: "a", Released: true}).IsDown() != false {
-		t.Error("a key release is not down")
-	}
-}

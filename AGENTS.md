@@ -96,7 +96,7 @@ after the change is committed.
 The test files follow four rules:
 
 1. **A test file is named after the source file it tests.** `store.go` →
-   `store_test.go`.
+   `store_test.go`. Every source file has one, and the pair is easy to find.
 2. **When one source file covers several subjects, the tests are split by
    subject.** `store.go` covers the collections, the viewport and the store
    itself, so there are `collections_test.go`, `viewport_test.go` and
