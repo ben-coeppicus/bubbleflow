@@ -1,8 +1,15 @@
 # Naming conventions and the proposed API surface
 
 **Status:** Agreed v1.0
-**Scope:** every exported identifier in `core`, `render`, `panels` and `tea`.
-**Depends on:** ADR-0011 (API shape), ADR-0001 (package layout)
+**Scope:** every exported identifier in `model`, `engine`, `render`, `panels`
+and `tea`.
+**Depends on:** ADR-0011 (API shape), ADR-0001 (package layout), ADR-0019 (the
+split of `core` into `model` and `engine`)
+
+> **This document is the proposal, not the reference.** It was written when the
+> model and the engine were one package called `core`. ADR-0019 split them.
+> The identifiers below are the same; where a name appears, the package it
+> lives in is given in the section headings. The live list is the godoc.
 
 This document is the **naming proposal**. It fixes the conventions, then lists
 every exported identifier the library will have, so that the whole surface can be
@@ -27,7 +34,7 @@ Documentation written for Svelte Flow transfers. Code written in Go looks like G
 
 ### Rule 2 — Package name scopes the type
 
-`core.Node`, not `core.FlowNode`. The package qualifier is already there; a
+`model.Node`, not `model.FlowNode`. The package qualifier is already there; a
 prefix is noise.
 
 The exception is a *type* whose bare name would be ambiguous or would collide
@@ -119,7 +126,7 @@ All prefixed `bubbleflow:` so they read well in logs. Callers use `errors.Is`.
 `OnChange` and `OnError` return an `unsubscribe` function:
 
 ```go
-unsubscribe := store.OnChange(func(cs core.ChangeSet) { … })
+unsubscribe := store.OnChange(func(cs model.ChangeSet) { … })
 defer unsubscribe()
 ```
 
@@ -145,23 +152,36 @@ granularity; the library never coalesces on a hidden timer.
 
 | Rejected | Why |
 | --- | --- |
-| `core.FlowNode` | The package already scopes it (Rule 2). |
+| `model.FlowNode` | The package already scopes it (Rule 2). |
 | `Node.Pos` | `Position` is the domain word (Rule 1). |
 | `Edge.SourceHandle` | It holds an *identifier*, so `SourceHandleID` says so (Rule 4). |
 | `store.GetViewport()` | `Get` is noise (Rule 5). |
 | `ILayout`, `INodeRenderer` | Go does not prefix interfaces (Rule 7). |
 | `Node.Id` | Go initialisms are all-caps (Rule 4). |
 | `OnNodeClicked` | `OnXxx` matches Svelte Flow and reads as a hook (Rule 1). |
-| `core.Top`, `core.Full` | Unqualified constants are ambiguous (Rule 3). |
+| `model.Top`, `model.Full` | Unqualified constants are ambiguous (Rule 3). |
 | `SetDraggable(bool)` on a node | The tri-state pointer field is the API (REQ-MODEL-015). |
 | `OnChange` with no unsubscribe | A host cannot detach a stale callback (Rule 9). |
 | Automatic change coalescing | The host controls granularity (Rule 10). |
 
 ---
 
-## 3. Package `core`
+## 3. Packages `model` and `engine`
 
 The engine. No Bubble Tea, no terminal, no rendering.
+
+ADR-0019 split what used to be one package into two:
+
+- **`model`** holds the values and the vocabulary: the geometry, the nodes and
+  the edges, the key map, the events, the input types, and the rules that do
+  not need a store (the draw order, the hidden nodes, the parent chain). It
+  holds no state and reads no clock.
+- **`engine`** holds the state: the store, the interaction machine, the
+  options and the snapshot.
+
+The sections below are in the order the proposal had them. The identifiers in
+§3.1–§3.5, §3.8–§3.11, §3.13–§3.18 and §4 live in `model`; the identifiers in
+§3.6, §3.7 and §3.12 live in `engine`.
 
 ### 3.1 Geometry primitives
 
@@ -204,9 +224,6 @@ const ( SelectionFull SelectionMode = iota; SelectionPartial )
 type ConnectionMode int
 const ( ConnectionStrict ConnectionMode = iota; ConnectionLoose )
 
-type ZIndexMode int
-const ( ZIndexBasic ZIndexMode = iota; ZIndexAuto; ZIndexManual )
-
 type PanScrollMode int
 const ( PanScrollFree PanScrollMode = iota; PanScrollVertical; PanScrollHorizontal )
 
@@ -223,9 +240,9 @@ const (
 )
 ```
 
-> **Note:** `GlyphSet` lives in `core`, not `render`, because
-> `core.Options.Rendering.GlyphSet` refers to it and `render` depends on
-> `core`, not the other way round.
+> **Note:** `GlyphSet` lives in `render`. It was in `core` while the options
+> were all in one place; ADR-0019 moved the renderer-only options to the
+> renderer, and `GlyphSet` is one of them.
 
 `Position` and `HandleType` get a `String()` method returning `"top"`,
 `"right"`, … and `"source"`, `"target"`. `PanelPosition` gets one too,
@@ -340,15 +357,15 @@ func (e *Edge) WithAnimated(animated bool) *Edge
 The `With*` methods mutate the receiver and return it, so they chain:
 
 ```go
-n := core.NewNode("a", core.Point{}, "Build")
+n := model.NewNode("a", model.Point{}, "Build")
 n.WithType("service").WithSize(30, 8)
 ```
 
 > **Note:** the builders have pointer receivers, and `NewNode` returns a value,
-> so `core.NewNode(...).WithType(...)` does not compile — the result of
+> so `model.NewNode(...).WithType(...)` does not compile — the result of
 > `NewNode` is not addressable. Assign it first, as above. This is the usual
 > Go trade-off: a value-returning constructor that slots straight into
-> `[]core.Node{...}`, at the cost of one extra line when you want to tweak it.
+> `[]model.Node{...}`, at the cost of one extra line when you want to tweak it.
 
 ### 3.5 Node helpers
 
@@ -984,14 +1001,14 @@ var (
 
 ## 4. Edge path geometry
 
-Edge geometry is part of `core`, not a separate package: the engine needs it to
-hit-test edges against their paths, and a separate package would have to import
-`core`, which `core` could not then import back.
+Edge geometry is part of `model`, not a separate package: the engine needs it
+to hit-test edges against their paths, and a separate package would have to
+import `model`, which `model` could not then import back.
 
 It is a port of `@xyflow/system`'s edge maths.
 
 ```go
-package core
+package model
 
 type Path struct {
     Points   []Point
@@ -1053,7 +1070,7 @@ type Renderer struct{ /* … */ }
 
 type Options struct {
     Theme    Theme
-    GlyphSet core.GlyphSet
+    GlyphSet GlyphSet
 
     // Panels are the blocks of content drawn on top of the graph.
     Panels []PanelContent
@@ -1077,14 +1094,14 @@ func (r *Renderer) EdgeTypes() []string
 func (r *Renderer) NodeTypeInfo(nodeType string) (name, description string)
 func (r *Renderer) SetPanels(panels []PanelContent)
 func (r *Renderer) Panels() []PanelContent
-func (r *Renderer) Render(snapshot core.Snapshot, w, h int) *Frame
+func (r *Renderer) Render(snapshot engine.Snapshot, w, h int) *Frame
 
 // RenderFrame draws a snapshot at a given dash phase.
 //
 // The phase shifts the dash pattern of an animated edge along its path, so
 // drawing the same snapshot at successive phases is what makes the animation
 // move. Render is RenderFrame with a phase of zero.
-func (r *Renderer) RenderFrame(snapshot core.Snapshot, w, h int, phase int) *Frame
+func (r *Renderer) RenderFrame(snapshot engine.Snapshot, w, h int, phase int) *Frame
 
 // SetToolbars replaces the provider of the toolbars the renderer draws.
 func (r *Renderer) SetToolbars(provider ToolbarProvider)
@@ -1101,7 +1118,7 @@ type Toolbar struct {
 //
 // A host that wants toolbars supplies one; the renderer draws whatever it
 // returns.
-type ToolbarProvider func(snapshot core.Snapshot) []Toolbar
+type ToolbarProvider func(snapshot engine.Snapshot) []Toolbar
 
 // Frame is the result of a render pass.
 type Frame struct{ /* … */ }
@@ -1121,13 +1138,13 @@ type NodeRenderer func(ctx NodeRenderContext) NodeRenderResult
 // NodeRenderResult is what a node renderer produces.
 type NodeRenderResult struct {
     Lines   []string
-    Size    *core.Dimensions
+    Size    *model.Dimensions
     NoFrame bool
 }
 
 type NodeRenderContext struct {
-    Node  core.Node
-    Rect  core.Rect
+    Node  model.Node
+    Rect  model.Rect
     Theme Theme
 }
 
@@ -1135,14 +1152,14 @@ type NodeRenderContext struct {
 type EdgeRenderer func(ctx EdgeRenderContext) EdgeGeometry
 
 type EdgeRenderContext struct {
-    Edge  core.Edge
-    Path  core.Path
+    Edge  model.Edge
+    Path  model.Path
     Theme Theme
 }
 
 type EdgeGeometry struct {
-    Points   []core.Point
-    LabelPos core.Point
+    Points   []model.Point
+    LabelPos model.Point
 }
 
 // Theme
@@ -1184,7 +1201,7 @@ func DefaultLightTheme() Theme
 // StaticPanel is a panel with fixed content.
 type StaticPanel struct{ /* … */ }
 
-func NewStaticPanel(id string, position core.PanelPosition, lines []string) *StaticPanel
+func NewStaticPanel(id string, position model.PanelPosition, lines []string) *StaticPanel
 
 // The Braille edge renderer draws its edges with dots rather than with
 // box-drawing glyphs.
@@ -1192,9 +1209,9 @@ func NewBrailleEdgeRenderer() EdgeRenderer
 func NewBrailleEdgeRendererOfType(edgeType string) EdgeRenderer
 ```
 
-> **Note:** `GlyphSet` lives in `core`, not `render`, because
-> `core.Options.Rendering.GlyphSet` refers to it and `render` depends on `core`,
-> not the other way round.
+> **Note:** `GlyphSet` lives in `render`. It was in `core` while the options
+> were all in one place; ADR-0019 moved the renderer-only options to the
+> renderer, and `GlyphSet` is one of them.
 
 ---
 
@@ -1208,8 +1225,8 @@ package panels
 
 type Panel interface {
     ID() string
-    Position() core.PanelPosition
-    Lines(snapshot core.Snapshot) []string
+    Position() model.PanelPosition
+    Lines(snapshot engine.Snapshot) []string
 }
 
 func NewHelpBar(opts HelpOptions) Panel
@@ -1217,7 +1234,7 @@ func NewInspector(opts InspectorOptions) Panel
 func NewPalette(opts PaletteOptions) Panel
 
 type HelpOptions struct {
-    KeyMap core.KeyMap
+    KeyMap model.KeyMap
     Width  int
 }
 
@@ -1227,7 +1244,7 @@ type InspectorOptions struct {
 
 type Field struct {
     Label string
-    Value func(n core.Node) string
+    Value func(n model.Node) string
 }
 
 type PaletteOptions struct {
@@ -1257,7 +1274,7 @@ package tea
 
 type Options struct {
     // Store is the graph the flow shows. It is required.
-    Store *core.Store
+    Store *engine.Store
 
     // Renderer draws the graph. When it is nil a renderer with the dark
     // theme is used.
@@ -1277,10 +1294,10 @@ type Options struct {
     // OnChromeClick is called when a pointer event lands on a piece of
     // chrome: a panel, a toolbar or a control. It reports whether it
     // handled the event.
-    OnChromeClick func(id string, ev core.PointerEvent) bool
+    OnChromeClick func(id string, ev model.PointerEvent) bool
 
     // OnToolbarClick is called when a pointer event lands on a toolbar.
-    OnToolbarClick func(id string, ev core.PointerEvent) bool
+    OnToolbarClick func(id string, ev model.PointerEvent) bool
 }
 
 type Model struct{ /* … */ }
@@ -1291,7 +1308,7 @@ func (m *Model) Init() tea.Cmd
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd)
 func (m *Model) View() tea.View
 func (m *Model) Handle(msg tea.Msg) (handled bool, cmd tea.Cmd)
-func (m *Model) Store() *core.Store
+func (m *Model) Store() *engine.Store
 
 // Suspending the flow, for a host that runs a modal interaction of its own.
 func (m *Model) Suspend()
@@ -1324,15 +1341,15 @@ func (m *Model) Enabled() bool
 | `oninit` | `Events.OnInit` | Go naming. |
 | `isValidConnection` | `Events.IsValidConnection` | Grouped. |
 | `onBeforeDelete` | `Events.OnBeforeDelete` | Go naming. |
-| `useSvelteFlow()` | `*core.Store` methods | Go has no hooks. |
-| `fitViewOptions.padding` (`"5%"`) | `core.Padding{Fraction: 0.05}` | Typed. |
+| `useSvelteFlow()` | `*engine.Store` methods | Go has no hooks. |
+| `fitViewOptions.padding` (`"5%"`) | `model.Padding{Fraction: 0.05}` | Typed. |
 | `nodeOrigin` | `ViewportOptions.NodeOrigin` | Grouped. |
 | `snapGrid` | `ViewportOptions.SnapGrid` | Grouped. |
 | `minZoom` / `maxZoom` | `ViewportOptions.MinZoom` / `MaxZoom` | Grouped. |
 | `panOnDrag` | `InteractionOptions.PanOnDrag` | Grouped. |
 | `selectionMode` | `InteractionOptions.SelectionMode` | Grouped. |
 | `connectionMode` | `InteractionOptions.ConnectionMode` | Grouped. |
-| `deleteKey` / `selectionKey` / … | `core.KeyMap` | One struct. |
+| `deleteKey` / `selectionKey` / … | `model.KeyMap` | One struct. |
 | `onMove` / `onMoveStart` / `onMoveEnd` | `Events.OnMove` / `OnMoveStart` / `OnMoveEnd` | Grouped. |
 
 ---
@@ -1361,3 +1378,4 @@ Nothing. Every open question has been answered:
 | v0.2 | 2026-11-30 | All open questions resolved: `HandleMode`, `Label`+`Lines`, Bubbles hosting, undo/redo left to the host, `DragHandle` tokens, explicit `Batch`, unsubscribe functions. Rules 9 and 10 added. |
 | v0.3 | 2026-11-30 | The edge path geometry moved into `core` (the engine needs it to hit-test edges), and the `render` section was rewritten to match the implementation. `Theme.NodePadding` added. |
 | v0.4 | 2026-11-30 | Added the `panels` and `tea` sections, and `render.NodeRenderResult` for custom node renderers. |
+| v0.5 | 2026-12-02 | `core` split into `model` and `engine` (ADR-0019). The renderer-only options — the background, the glyph set, the culling, the text threshold — moved to `render.Options`; the z-index mode was removed. The identifiers are unchanged; only the package they live in moved. |

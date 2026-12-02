@@ -1,5 +1,9 @@
 # ADR-0003 — `core` depends on Lip Gloss for styling
 
+> **Amended by [ADR-0019](ADR-0019-the-model-and-the-engine.md).** The decision
+> stands and the package that holds the styles is now `model`: `Node.Style` and
+> `Edge.Style` are still `lipgloss.Style` values.
+
 - **Status:** Accepted
 - **Date:** 2026-11-30
 - **Deciders:** ben-coeppicus

@@ -113,13 +113,13 @@ During a connection the engine maintains:
 type ConnectionState struct {
     InProgress bool
     From       Point        // flow space
-    FromHandle core.Handle
-    FromNode   core.Node
-    FromPos    core.Position
+    FromHandle model.Handle
+    FromNode   model.Node
+    FromPos    model.Position
     To         Point        // flow space, follows the pointer
-    ToHandle   *core.Handle
-    ToNode     *core.Node
-    ToPos      *core.Position
+    ToHandle   *model.Handle
+    ToNode     *model.Node
+    ToPos      *model.Position
     IsValid    *bool        // nil == "not over a handle"
     Pointer    Point        // screen space
 }
@@ -130,7 +130,7 @@ The validity of the *current* target is evaluated on every move using
 
 On release over a valid target, the engine:
 
-1. builds a `core.Connection{Source, Target, SourceHandleID, TargetHandleID}`,
+1. builds a `model.Connection{Source, Target, SourceHandleID, TargetHandleID}`,
 2. calls `OnBeforeConnect` (which may modify it or return nil to abort),
 3. creates the edge (with `DefaultEdgeOptions` applied as defaults),
 4. emits `OnConnect`.

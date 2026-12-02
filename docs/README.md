@@ -23,7 +23,7 @@ docs/
 │   ├── svelteflow.md         the exhaustive Svelte Flow feature inventory
 │   └── charm-ecosystem.md    every Charm library, its capabilities, and our use
 ├── design/                ← how it works
-│   ├── architecture.md       packages, core types, state model, pipelines
+│   ├── architecture.md       packages, the data model, the state model, pipelines
 │   ├── naming.md             the naming conventions and the full API surface
 │   ├── rendering.md          the cell canvas and how pixels become glyphs
 │   ├── recording.md          VHS tapes, docs GIFs, visual regression

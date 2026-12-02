@@ -25,7 +25,7 @@ What becomes easier, what becomes harder, what we must now do.
 
 | ADR | Title | Status |
 | --- | --- | --- |
-| [ADR-0001](ADR-0001-package-decomposition.md) | Package decomposition: core / render / tea | Accepted |
+| [ADR-0001](ADR-0001-package-decomposition.md) | Package decomposition: core / render / tea | Superseded by ADR-0019 |
 | [ADR-0002](ADR-0002-store-ownership.md) | Uncontrolled store with a fine-grained change stream | Accepted |
 | [ADR-0003](ADR-0003-lipgloss-in-core.md) | `core` depends on Lip Gloss for styling | Accepted |
 | [ADR-0004](ADR-0004-node-sizing.md) | Node sizing: declared, with opt-in auto-measure | Accepted |
@@ -43,13 +43,16 @@ What becomes easier, what becomes harder, what we must now do.
 | [ADR-0016](ADR-0016-the-subflow-model.md) | The subflow model: relative positions and clipping | Accepted |
 | [ADR-0017](ADR-0017-dangling-edges.md) | Dangling edges are kept and reported | Accepted |
 | [ADR-0018](ADR-0018-viewport-animation.md) | Viewport animation: duration and easing, driven by the adapter | Accepted |
+| [ADR-0019](ADR-0019-the-model-and-the-engine.md) | The engine is split into `model` and `engine` | Accepted |
 
 ## Themes
 
-The eighteen ADRs cluster into four themes:
+The nineteen ADRs cluster into four themes:
 
-1. **Separation** (0001, 0002, 0009) — the engine is framework-free and owns its
-   state; the host owns everything else.
+1. **Separation** (0001, 0002, 0009, 0019) — the engine is framework-free and
+   owns its state; the host owns everything else. The model is separated from
+   the engine, so that describing a graph does not mean importing the state
+   machine that mutates it.
 2. **Terminal honesty** (0004, 0005, 0016) — we do not pretend the terminal is a
    browser. Sizes are declared, text does not scale, a group is a container and
    clips its children, and the differences are documented.

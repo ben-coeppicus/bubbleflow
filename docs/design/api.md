@@ -12,16 +12,18 @@
 ## 1. Package layout
 
 ```
-github.com/ben-coeppicus/bubbleflow/core    — model + engine, no Bubble Tea
+github.com/ben-coeppicus/bubbleflow/model    — the graph model and its geometry
+github.com/ben-coeppicus/bubbleflow/engine  — the store and the interaction machine
 github.com/ben-coeppicus/bubbleflow/render  — cell-buffer rasteriser
+github.com/ben-coeppicus/bubbleflow/panels  — the standard chrome panels
 github.com/ben-coeppicus/bubbleflow/tea     — Bubble Tea adapter
 ```
 
-See ADR-0001 for the rationale.
+See ADR-0001 and ADR-0019 for the rationale.
 
 ---
 
-## 2. `core` — value types
+## 2. `model` — value types
 
 ```go
 type Position uint8
@@ -96,7 +98,7 @@ func (r Rect) Center() Point
 
 ---
 
-## 3. `core` — the model
+## 3. `model` — the graph
 
 ```go
 type Node struct {
@@ -183,7 +185,7 @@ func (e *Edge) WithLabel(l string) *Edge
 
 ---
 
-## 4. `core` — the Store
+## 4. `engine` — the Store
 
 ```go
 type Store struct { /* … */ }
@@ -367,17 +369,23 @@ type RenderingOptions struct {
 ```
 
 > **Note:** `Options` is a value, so it should be built once and passed to
-> `core.NewStore`. Because it is now nested, `Options{Interaction: InteractionOptions{…}}`
+> `engine.NewStore`. Because it is now nested, `Options{Interaction: InteractionOptions{…}}`
 > is the way to override a single group.
 >
-> **The zero `Options` means the defaults.** `core.NewStore(core.Options{})`
+> **The zero `Options` means the defaults.** `engine.NewStore(engine.Options{})`
 > is a usable store (REQ-STORE-001). Because the fields are plain values, a
 > boolean cannot be told apart from "unset": to turn a default-on behaviour
-> off, start from `core.DefaultOptions()` and set the field to `false`.
+> off, start from `engine.DefaultOptions()` and set the field to `false`.
 >
-> **The theme is not in `core.Options`.** `render` depends on `core`, not the
-> other way round, so the theme belongs to the renderer:
+> **The theme is not in `engine.Options`.** The renderer is configured on its
+> own, so the theme belongs to it:
 > `render.New(render.Options{Theme: render.DefaultDarkTheme()})`.
+>
+> **The renderer-only options live in `render.Options`.** The background, the
+> glyph set, the culling and the text threshold are read by the renderer and
+> by nobody else, so they are configured there. The controls are the
+> exception: the engine has to know which buttons exist, because they are
+> keyboard focus targets.
 >
 > **`Options.Warn`** receives a message when the engine notices a
 > configuration that is probably not what the host meant. It is opt-in.
@@ -459,10 +467,10 @@ type Change struct {
 
 ---
 
-## 5. `core` — geometry utilities (ported from `@xyflow/system`)
+## 5. `model` — geometry utilities (ported from `@xyflow/system`)
 
 ```go
-package core
+package model
 
 func GetNodesBounds(nodes []Node) Rect
 func GetViewportForBounds(bounds Rect, width, height float64, minZoom, maxZoom float64, padding Padding) Viewport
@@ -474,11 +482,11 @@ func AddEdge(edge Edge, edges []Edge) ([]Edge, bool)
 
 ### 5.1 Edge path geometry
 
-The path maths lives in `core`, not in a separate package: it is part of the
+The path maths lives in `model`, not in a separate package: it is part of the
 model, and the renderer needs it.
 
 ```go
-package core
+package model
 
 type Path struct {
     Points    []Point   // polyline in flow space
@@ -549,11 +557,11 @@ func (r *Renderer) DescribeNodeType(nodeType, name, description string)
 func (r *Renderer) NodeTypes() []string
 func (r *Renderer) SetPanels(panels []PanelContent)
 func (r *Renderer) SetToolbars(provider ToolbarProvider)
-func (r *Renderer) Render(st core.Snapshot, w, h int) *Frame
-func (r *Renderer) RenderFrame(st core.Snapshot, w, h int, phase int) *Frame
+func (r *Renderer) Render(st engine.Snapshot, w, h int) *Frame
+func (r *Renderer) RenderFrame(st engine.Snapshot, w, h int, phase int) *Frame
 ```
 
-`core.Snapshot` is an immutable read-only view of the store handed to the renderer,
+`engine.Snapshot` is an immutable read-only view of the store handed to the renderer,
 so rendering cannot mutate the model.
 
 ### 6.1 `Frame` — the render result
@@ -586,21 +594,21 @@ func (f *Frame) ChromeHit(x, y int) (string, bool)
 
 ```go
 type NodeRenderContext struct {
-    Node  core.Node
-    Rect  core.Rect      // screen-space rect
+    Node  model.Node
+    Rect  model.Rect      // screen-space rect
     Theme Theme
 }
 
 // NodeRenderResult is what a node renderer produces.
 type NodeRenderResult struct {
     Lines   []string
-    Size    *core.Dimensions
+    Size    *model.Dimensions
     NoFrame bool           // the frame is drawn unless this is set
 }
 
 type EdgeRenderContext struct {
-    Edge  core.Edge
-    Path  core.Path       // flow space
+    Edge  model.Edge
+    Path  model.Path       // flow space
     Theme Theme
 }
 ```
@@ -647,8 +655,8 @@ package panels
 
 type Panel interface {
     ID() string
-    Position() core.PanelPosition
-    Lines(snapshot core.Snapshot) []string
+    Position() model.PanelPosition
+    Lines(snapshot engine.Snapshot) []string
 }
 
 func NewHelpBar(opts HelpOptions) Panel
@@ -656,7 +664,7 @@ func NewInspector(opts InspectorOptions) Panel
 func NewPalette(opts PaletteOptions) Panel
 
 type HelpOptions struct {
-    KeyMap core.KeyMap
+    KeyMap model.KeyMap
     Width  int
 }
 
@@ -666,7 +674,7 @@ type InspectorOptions struct {
 
 type Field struct {
     Label string
-    Value func(n core.Node) string
+    Value func(n model.Node) string
 }
 
 type PaletteOptions struct {
@@ -692,13 +700,13 @@ adds it to the palette.
 package tea
 
 type Options struct {
-    Store    *core.Store
+    Store    *engine.Store
     Renderer *render.Renderer
     Title    string
     DisableAltScreen bool
     Panels   []render.PanelContent
-    OnChromeClick func(id string, ev core.PointerEvent) bool
-    OnToolbarClick func(id string, ev core.PointerEvent) bool
+    OnChromeClick func(id string, ev model.PointerEvent) bool
+    OnToolbarClick func(id string, ev model.PointerEvent) bool
 }
 
 type Model struct { /* … */ }
@@ -711,7 +719,7 @@ func (m *Model) View() tea.View
 
 // Convenience for embedding into a host model.
 func (m *Model) Handle(msg tea.Msg) (handled bool, cmd tea.Cmd)
-func (m *Model) Store() *core.Store
+func (m *Model) Store() *engine.Store
 
 // Suspending the flow, for a host that runs a modal interaction of its own.
 func (m *Model) Suspend()
@@ -725,7 +733,8 @@ package main
 
 import (
     tea "charm.land/bubbletea/v2"
-    "github.com/ben-coeppicus/bubbleflow/core"
+    "github.com/ben-coeppicus/bubbleflow/engine"
+    "github.com/ben-coeppicus/bubbleflow/model"
     "github.com/ben-coeppicus/bubbleflow/render"
     flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
@@ -749,12 +758,12 @@ func (m model) View() tea.View {
 }
 
 func main() {
-    store := core.NewStore(core.Options{})
-    store.SetNodes([]core.Node{
-        core.NewNode("a", core.Point{X: 0, Y: 0}, "Node A"),
-        core.NewNode("b", core.Point{X: 20, Y: 6}, "Node B"),
+    store := engine.NewStore(engine.Options{})
+    store.SetNodes([]model.Node{
+        model.NewNode("a", model.Point{X: 0, Y: 0}, "Node A"),
+        model.NewNode("b", model.Point{X: 20, Y: 6}, "Node B"),
     })
-    store.SetEdges([]core.Edge{core.NewEdge("a-b", "a", "b")})
+    store.SetEdges([]model.Edge{model.NewEdge("a-b", "a", "b")})
 
     flow, err := flowtea.New(flowtea.Options{
         Store:    store,
@@ -772,7 +781,7 @@ func main() {
 
 ---
 
-## 8. `core` — KeyMap
+## 8. `model` — KeyMap
 
 ```go
 type KeyMap struct {
@@ -809,7 +818,7 @@ func DefaultKeyMap() KeyMap
 
 ---
 
-## 9. `core` — Layout interface
+## 9. `model` — Layout interface
 
 ```go
 type Layout interface {
@@ -829,7 +838,7 @@ func (s *Store) ApplyLayout(layout Layout) error
 1. **No interfaces where a struct suffices.** Go users prefer concrete types.
    Interfaces exist only where we need pluggability (renderers, layouts).
 2. **Errors returned, not panicked.** Mutating methods return `error`.
-3. **Zero value usable where sensible.** `core.Node{}` is a valid (if empty) node.
+3. **Zero value usable where sensible.** `model.Node{}` is a valid (if empty) node.
 4. **Options structs, not 20 positional args.**
 5. **Pointers only where mutation-in-place is meaningful** (`*bool` tri-state,
    `*Extent`, `*Marker`).

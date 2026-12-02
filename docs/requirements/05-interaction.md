@@ -2,7 +2,7 @@
 
 **Status:** Agreed v1.0
 **Area:** `INPUT`, `KEYS`
-**Depends on:** batch 02 (gesture state machine), batch 03 (viewport), ADR-0001 (core is framework-free)
+**Depends on:** batch 02 (gesture state machine), batch 03 (viewport), ADR-0001 (the engine is framework-free)
 
 Everything the user can do, and precisely what the engine does about it. This
 batch is the largest behavioural surface of the library; conflicting gestures are
@@ -12,14 +12,14 @@ the usual source of bugs, so precedence is specified explicitly.
 
 ## 1. The pointer event model
 
-### REQ-INPUT-001 — The engine speaks only `core.PointerEvent`
+### REQ-INPUT-001 — The engine speaks only `model.PointerEvent`
 
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The gesture state machine shall be driven exclusively by `core.PointerEvent` values. No Bubble Tea type shall appear in the `core` package. |
+| **Statement** | The gesture state machine shall be driven exclusively by `model.PointerEvent` values. No Bubble Tea type shall appear in the `model` or the `engine` package. |
 | **Rationale** | Makes the engine testable without a terminal and reusable from another TUI stack. |
-| **Acceptance** | The `core` package's import graph contains no dependency on `charm.land/bubbletea/v2`. A test can drive a full drag with two struct literals. |
+| **Acceptance** | The `model` and `engine` packages' import graphs contain no dependency on `charm.land/bubbletea/v2`. A test can drive a full drag with two struct literals. |
 | **Edge cases** | None. |
 
 ### REQ-INPUT-002 — The pointer event type
@@ -27,7 +27,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | `core.PointerEvent` shall carry `Kind` (`PointerDown`, `PointerUp`, `PointerMove`, `PointerWheel`, `PointerDoubleClick`), `Button` (`MouseLeft`, `MouseMiddle`, `MouseRight`), position `X, Y` in screen cells, a `Modifiers` bitmask (`ModShift`, `ModAlt`, `ModCtrl`, `ModSuper`), a click `Count`, and a `Time`. |
+| **Statement** | `model.PointerEvent` shall carry `Kind` (`PointerDown`, `PointerUp`, `PointerMove`, `PointerWheel`, `PointerDoubleClick`), `Button` (`MouseLeft`, `MouseMiddle`, `MouseRight`), position `X, Y` in screen cells, a `Modifiers` bitmask (`ModShift`, `ModAlt`, `ModCtrl`, `ModSuper`), a click `Count`, and a `Time`. |
 | **Rationale** | A single normalised event type is the boundary between the adapter and the engine. |
 | **Acceptance** | The type is exported and constructible with a struct literal. |
 | **Edge cases** | `Count` is 1 for a single click and 2 for a double click; it is supplied by the adapter, not inferred by the engine. |
@@ -56,7 +56,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The key or modifier bound to each role shall be configurable via `Options` / `core.KeyMap`. |
+| **Statement** | The key or modifier bound to each role shall be configurable via `Options` / `model.KeyMap`. |
 | **Rationale** | Mac and PC keyboards differ; users have preferences. |
 | **Acceptance** | `Options.MultiSelectionKey` may be set to `Ctrl` on a Mac. |
 | **Edge cases** | Two roles may not be bound to the same key; the store shall reject that at construction with an error. |
@@ -303,7 +303,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | `Options.IsValidConnection func(core.Connection) bool` shall be consulted before a connection is completed; returning false shall cancel it. |
+| **Statement** | `Options.IsValidConnection func(model.Connection) bool` shall be consulted before a connection is completed; returning false shall cancel it. |
 | **Rationale** | Svelte Flow's `isValidConnection`. |
 | **Acceptance** | A validator that rejects all connections prevents every new edge. |
 | **Edge cases** | A nil validator accepts everything except what `ConnectionMode` forbids. |
@@ -458,7 +458,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | **Level** | Must |
 | **Statement** | The engine shall rely on the adapter's click count and shall not infer double clicks from timing. |
 | **Rationale** | Terminals deliver click sequences; timing heuristics are fragile and untestable. |
-| **Acceptance** | The `core` package contains no time-based click detection. |
+| **Acceptance** | The `engine` package contains no time-based click detection. |
 
 ### REQ-INPUT-130 — Secondary action
 
@@ -505,8 +505,8 @@ the usual source of bugs, so precedence is specified explicitly.
 | --- | --- |
 | **Level** | Must |
 | **Statement** | Auto-pan shall be driven by the adapter's tick, not by the engine's own timer. |
-| **Rationale** | Keeps `core` free of timers (REQ-VIEW-063). |
-| **Acceptance** | The `core` package has no ticker in the auto-pan path. |
+| **Rationale** | Keeps the engine free of timers (REQ-VIEW-063). |
+| **Acceptance** | The `engine` package has no ticker in the auto-pan path. |
 
 ---
 
@@ -517,7 +517,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | All keyboard bindings shall be defined in a `core.KeyMap` value, with a `DefaultKeyMap()` constructor. |
+| **Statement** | All keyboard bindings shall be defined in a `model.KeyMap` value, with a `DefaultKeyMap()` constructor. |
 | **Rationale** | Every binding is discoverable and overridable in one place. |
 | **Acceptance** | `KeyMap` has a field per action, each holding a list of key names. |
 
@@ -612,7 +612,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | **Level** | Must |
 | **Statement** | Key names shall use Bubble Tea's canonical key names (e.g. `"ctrl+a"`, `"shift+tab"`, `"+"`, `"esc"`) so that the key map is portable across adapters. |
 | **Rationale** | The adapter translates; the engine compares names. |
-| **Acceptance** | The `core` package defines the names but does not depend on Bubble Tea's key type. |
+| **Acceptance** | The `model` package defines the names but does not depend on Bubble Tea's key type. |
 
 ### REQ-KEYS-011a — Every pointer gesture has a keyboard equivalent
 
@@ -623,7 +623,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | **Rationale** | The keyboard model has to stand on its own (REQ-QUAL-030): a terminal may have no mouse at all, and over SSH it often has none. A gesture that only the pointer can perform is a gesture some users cannot perform. |
 | **Acceptance** | The connect key on a focused source node starts a connection; moving the focus to a target node and pressing the key again creates the edge. The resize key turns the arrow keys into a resize until the key is pressed again. |
 | **Edge cases** | The mode belongs to the store, not to the pointer machine, because it has to survive the focus moving from one element to the next. Escape leaves the mode. |
-| **Notes** | Implemented in `core/keyboard_modes.go`. |
+| **Notes** | Implemented in `engine/keyboard_modes.go`. |
 
 ### REQ-KEYS-012 — Suspending the flow
 

@@ -1,12 +1,14 @@
 # 03 — Architecture
 
 **Status:** Agreed v1.0
+**Changed:** ADR-0019 split the engine into `model` and `engine`.
 
 ## 1. Guiding constraints
 
-- The **core** must not depend on Bubble Tea or on a terminal. It *may* depend on
-  Lip Gloss (ADR-0003), which is pure Go and terminal-agnostic. This keeps the
-  engine unit-testable and reusable from `tview`/`tcell`.
+- The **model** and the **engine** must not depend on Bubble Tea or on a
+  terminal. They *may* depend on Lip Gloss (ADR-0003), which is pure Go and
+  terminal-agnostic. This keeps the engine unit-testable and reusable from
+  `tview`/`tcell`.
 - State lives in **one** place: a `Store`. Everything else is a view of it.
 - The renderer is a **pure function** of (store snapshot, canvas size) → cell buffer.
   No hidden state, no incremental mutation of the buffer. This makes rendering
@@ -16,24 +18,30 @@
 
 ```
 github.com/ben-coeppicus/bubbleflow
-├── core/                        # engine: model, geometry, interaction state machine
-│   ├── node.go                  # Node, NodeType, Handle, Dimensions
-│   ├── edge.go                  # Edge, Marker, EdgeType
-│   ├── viewport.go              # Viewport, transform, project/unproject
-│   ├── extent.go                # Extent, CoordinateExtent
-│   ├── store.go                 # Store: nodes, edges, selection, viewport, connection state
-│   ├── snapshot.go              # Snapshot — the immutable view the renderer sees
-│   ├── changes.go               # Change types + apply logic
+├── model/                       # the graph model: values, geometry and vocabulary
+│   ├── node.go                  # Node, Edge, Handle, Marker
+│   ├── geometry.go              # Point, Rect, Dimensions, Extent, Origin, Viewport
+│   ├── enums.go                 # Position, HandleType, SelectionMode, …
 │   ├── path.go                  # edge path geometry (port of @xyflow/system)
-│   ├── bounds.go                # getNodesBounds, getViewportForBounds
-│   ├── graph.go                 # getIncomers/Outgoers/ConnectedEdges, addEdge
-│   ├── layout.go                # Layout interface
-│   ├── keymap.go                # KeyMap type
-│   ├── events.go                # event payload types (PointerInfo, etc.)
-│   ├── options.go               # Options and its groups
+│   ├── bounds.go                # GetNodesBounds, GetViewportForBounds, Padding
+│   ├── graph.go                 # GetIncomers/Outgoers/ConnectedEdges, AddEdge
+│   ├── selection.go             # Selection
+│   ├── change.go                # Change and ChangeSet
+│   ├── keymap.go                # KeyMap and DefaultKeyMap
+│   ├── keymap_check.go          # the key map's own checks
+│   ├── keys.go                  # the key names and how they match
+│   ├── events.go                # the event handlers and their payloads
 │   ├── input.go                 # PointerEvent, KeyEvent, Modifiers
 │   ├── gesture.go               # Gesture, GestureKind, ConnectionState
-│   │
+│   ├── animation.go             # AnimationState and the easing
+│   ├── layout.go                # Layout and LayoutFunc
+│   ├── subflow.go               # the draw order, the hidden nodes, the parent chain
+│   ├── errors.go                # the error sentinels
+│   └── text.go                  # (in the engine: WriteText)
+├── engine/                      # the stateful engine: the store and the interaction
+│   ├── store.go                 # Store: nodes, edges, selection, viewport, connection state
+│   ├── snapshot.go              # Snapshot — the immutable view the renderer sees
+│   ├── options.go               # Options and its groups
 │   ├── interaction.go           # the interaction machine: dispatch and lifecycle
 │   ├── hit.go                   # hit-testing: nodes, edges, handles, corners
 │   ├── drag.go                  # dragging nodes
@@ -43,13 +51,16 @@ github.com/ben-coeppicus/bubbleflow
 │   ├── resize.go                # resizing nodes
 │   ├── keyboard.go              # key bindings
 │   ├── keyboard_modes.go        # the keyboard-driven gestures
-│   ├── subflow.go               # the parent chain and the absolute positions
-│   ├── chrome.go                # the controls, the chrome focus and the lock
-│   ├── layout.go                # the Layout seam
 │   ├── keys.go                  # the keys the user is holding
-│   └── autopan.go               # the automatic panning
+│   ├── chrome.go                # the controls, the chrome focus and the lock
+│   ├── autopan.go               # the automatic panning
+│   ├── animation.go             # the engine's half of the viewport animation
+│   ├── layout.go                # the engine's half of the Layout seam
+│   ├── subflow.go               # the store's half of grouping
+│   └── text.go                  # WriteText — the graph as an indented tree
 ├── render/                      # rasterisation
 │   ├── renderer.go              # Renderer: Snapshot + size -> *render.Frame
+│   ├── options.go               # the renderer's own options and the chrome enums
 │   ├── glyphs.go                # glyph sets (ASCII / Unicode / Nerd Font)
 │   ├── nodes.go                 # node renderers (default/input/output/group)
 │   ├── edges.go                 # edge rasteriser
@@ -62,7 +73,7 @@ github.com/ben-coeppicus/bubbleflow
 │   └── panels.go                # the help bar, the inspector and the palette
 ├── tea/                         # Bubble Tea adapter
 │   ├── model.go                 # tea.Model implementation
-│   └── input.go                 # mouse + key translation into core events
+│   └── input.go                 # mouse + key translation into model events
 ├── cmd/bubbleflow/              # the CLI (Fang) and the SSH server (Wish)
 ├── examples/
 │   ├── basic/                   # 30-line hello graph
@@ -80,21 +91,28 @@ github.com/ben-coeppicus/bubbleflow
 └── testdata/tapes/              # generated .ascii transcripts (committed)
 ```
 
-**Dependency boundaries (ADR-0009):** `core` and `render` depend only on Lip Gloss,
-Ultraviolet and `x/ansi`. `tea` adds Bubble Tea and Harmonica. `cmd/` adds Fang
-and Wish. `examples/` add Bubbles, Glamour and Huh.
+**Dependency boundaries (ADR-0009, ADR-0019):** `model` depends only on Lip
+Gloss. `engine` depends on `model`. `render` depends on `model` and `engine`.
+`tea` adds Bubble Tea and Harmonica. `cmd/` adds Fang and Wish. `examples/` add
+Bubbles, Glamour and Huh.
 
-**Why `core` has no Bubble Tea dependency:** the interaction state machine is the
-hardest part to get right. Isolating it means we can drive it with synthetic
-pointer events in tests, with no terminal at all.
+**Why the engine has no Bubble Tea dependency:** the interaction state machine
+is the hardest part to get right. Isolating it means we can drive it with
+synthetic pointer events in tests, with no terminal at all.
 
-**Why `render` is separate from `core`:** the same graph should be renderable to a
-cell buffer, to an SVG string, or to a text dump. `render` is the default backend.
+**Why `model` is separate from `engine`:** the model is the vocabulary. A host
+that only wants to describe a graph — a loader, a validator, a test fixture —
+should not have to import the state machine that mutates it. The split also
+makes the boundary visible: `model` holds no state and reads no clock.
 
-## 3. Core data model
+**Why `render` is separate from `engine`:** the same graph should be renderable
+to a cell buffer, to an SVG string, or to a text dump. `render` is the default
+backend.
+
+## 3. The data model
 
 ```go
-package core
+package model
 
 type Position uint8 // Top, Right, Bottom, Left
 
@@ -137,7 +155,7 @@ type Node struct {
     Origin     Origin   // anchor within the box
     Resizing   bool
 
-    Style      Style    // lipgloss.Style-compatible (opaque interface in core)
+    Style      lipgloss.Style // the style of the node's rendered content
     Label      string   // convenience default content
 }
 
@@ -188,14 +206,14 @@ normalises "explicit false" to a pointer.
 
 ### 3.2 Styling abstraction
 
-`core` must not import `lipgloss` if we want it dependency-light, but Lip Gloss
-styles are the natural styling mechanism. **Decision:** `core` defines a minimal
+The model must not import `lipgloss` if we want it dependency-light, but Lip Gloss
+styles are the natural styling mechanism. **Decision:** the model defines a minimal
 `Style` interface (`Render(string) string`, `Width() int`…) or simply stores an
 `any`? That is ugly.
 
-**Recommended resolution:** let `core` import `charm.land/lipgloss/v2`. Lip Gloss is
+**Resolution:** the model imports `charm.land/lipgloss/v2` (ADR-0003). Lip Gloss is
 a pure-Go, terminal-agnostic styling library with no Bubble Tea dependency, so it
-does not violate the "no Bubble Tea in core" rule, and it is what users will
+does not violate the "no Bubble Tea in the engine" rule, and it is what users will
 expect. `render` then needs no style translation layer.
 
 ## 4. The Store
@@ -380,7 +398,7 @@ characters, combining runes, OSC 8 hyperlinks and trailing-space trimming.
 
 ## 7. Interaction state machine
 
-The core owns a small explicit state machine so that gestures cannot conflict:
+The engine owns a small explicit state machine so that gestures cannot conflict:
 
 ```
           ┌──────────┐
@@ -415,13 +433,13 @@ This is what makes the engine testable headlessly.
 package tea
 
 type Model struct {
-    store   *core.Store
+    store   *engine.Store
     opts    Options
     width   int
     height  int
 }
 
-func New(store *core.Store, opts Options) *Model
+func New(store *engine.Store, opts Options) *Model
 func (m *Model) Init() tea.Cmd
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd)
 func (m *Model) View() tea.View
@@ -431,11 +449,11 @@ func (m *Model) View() tea.View
 - `tea.WindowSizeMsg` → resize canvas,
 - `tea.KeyPressMsg` → keymap dispatch,
 - `tea.MouseClickMsg` / `tea.MouseReleaseMsg` / `tea.MouseMotionMsg` / `tea.MouseWheelMsg`
-  → pointer events → core interaction machine,
-- custom messages (`core.RequestFitViewMsg` etc.) → imperative API commands.
+  → pointer events → the engine's interaction machine,
+- custom messages (`engine.RequestFitViewMsg` etc.) → imperative API commands.
 
 The adapter also owns the *imperative API* that Svelte Flow exposes via
-`useSvelteFlow()`. In Go this is simply the `*core.Store`, so no adapter needed
+`useSvelteFlow()`. In Go this is simply the `*engine.Store`, so no adapter needed
 for most calls. Only viewport *animations* need the Bubble Tea tick loop; the
 adapter provides `store.Animated()` opt-in.
 
@@ -490,7 +508,7 @@ the library.
 
 No panics in the engine. Errors surface as:
 
-- `core.Error` values returned by mutating methods,
+- `model.ErrInvalid` and friends, returned by mutating methods,
 - an `OnError(id, message)` callback, mirroring Svelte Flow's `onflowerror`,
 - validation failures (unknown node id, duplicate id, invalid connection) are
   reported, not fatal.

@@ -1,6 +1,11 @@
 # ADR-0001 — Package decomposition: core / render / tea
 
-- **Status:** Accepted
+> **Superseded by [ADR-0019](ADR-0019-the-model-and-the-engine.md).** The
+> decomposition stands — an engine that knows nothing about terminals, a
+> renderer, and an adapter — but `core` was split into `model` and `engine`,
+> and the panels became a package of their own.
+
+- **Status:** Superseded by ADR-0019
 - **Date:** 2026-11-30
 - **Deciders:** ben-coeppicus
 

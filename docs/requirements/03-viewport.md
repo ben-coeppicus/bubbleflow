@@ -368,7 +368,7 @@ v.xy  = P - flowP * z₁
 | **Statement** | The library shall support animating the viewport towards a target over a duration, with an easing function. |
 | **Rationale** | Svelte Flow's `duration`/`ease` options. A smooth `fitView` is a real quality difference. |
 | **Acceptance** | `FitView(FitViewOptions{Duration: 200})` animates over 200 ms, emitting an `OnMove` per frame. |
-| **Edge cases** | Animation requires a redraw tick; the `tea` adapter provides it. The `core` package exposes the target viewport and the animation parameters, and the adapter drives the ticks. |
+| **Edge cases** | Animation requires a redraw tick; the `tea` adapter provides it. The `engine` package exposes the target viewport and the animation parameters, and the adapter drives the ticks. |
 
 ### REQ-VIEW-061 — Easing
 
@@ -388,14 +388,14 @@ v.xy  = P - flowP * z₁
 | **Rationale** | An animation that fights the user is worse than no animation. |
 | **Acceptance** | Pressing a pan key during an animated `fitView` stops the animation at the current viewport. |
 
-### REQ-VIEW-063 — Animation is out of the core
+### REQ-VIEW-063 — Animation is out of the engine
 
 | | |
 | --- | --- |
 | **Level** | Could |
-| **Statement** | The `core` package shall not implement a timing loop; it shall expose the target and the parameters, and the `tea` adapter shall drive the interpolation using Harmonica or a tick. |
-| **Rationale** | Keeps `core` free of timers, which would make it untestable and non-deterministic. |
-| **Acceptance** | The `core` import graph contains no `time.Ticker` usage in the viewport path. |
+| **Statement** | The `engine` package shall not implement a timing loop; it shall expose the target and the parameters, and the `tea` adapter shall drive the interpolation using Harmonica or a tick. |
+| **Rationale** | Keeps the engine free of timers, which would make it untestable and non-deterministic. |
+| **Acceptance** | The `engine` import graph contains no `time.Ticker` usage in the viewport path. |
 
 ---
 

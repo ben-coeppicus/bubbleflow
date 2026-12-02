@@ -15,7 +15,7 @@ be drawn, hit-tested, or have its bounds computed.
 
 ## Decision
 
-`core.Node.Width` / `core.Node.Height` are **authoritative** when non-zero, and
+`model.Node.Width` / `model.Node.Height` are **authoritative** when non-zero, and
 are expressed in cells.
 
 A custom node renderer may additionally report a measured size
@@ -29,7 +29,7 @@ size for layout algorithms that need it.
 ## Consequences
 
 - Every node must either declare a size or have a renderer that reports one.
-  `core` provides sensible defaults per built-in node type (e.g. derived from the
+  `model` provides sensible defaults per built-in node type (e.g. derived from the
   label length) so the common case is friction-free.
 - `Measured` remains meaningful, preserving the Svelte Flow mental model and
   keeping `updateNodeInternals` useful for renderer-driven sizes.

@@ -167,7 +167,7 @@ element.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The standard panels shall live in a `panels` package that depends on `core` and `render`, not inside `render`. |
+| **Statement** | The standard panels shall live in a `panels` package that depends on `model`, `engine` and `render`, not inside `render`. |
 | **Rationale** | The panels are a distinct concern with their own tests; keeping them separate stops `render` from growing. |
 | **Acceptance** | `github.com/ben-coeppicus/bubbleflow/panels` exports `NewHelpBar`, `NewInspector` and `NewPalette`. |
 | **Notes** | `render` must not import `panels` — the dependency runs one way. |
@@ -302,7 +302,7 @@ Confirmed 2026-11-30.
 | Lock button | shown | |
 | Standard panels | all off by default | The host opts in. |
 | Panel override | same position replaces the standard panel | |
-| Standard panels package | `panels` | Depends on `core` and `render`; `render` does not depend on it. |
+| Standard panels package | `panels` | Depends on `model`, `engine` and `render`; `render` does not depend on it. |
 | Panel padding | 1 cell | |
 | Toolbar position | above the node | |
 | Toolbar trigger | selected or focused | |

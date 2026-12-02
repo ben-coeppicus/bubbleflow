@@ -4,9 +4,9 @@
 **Requirements:** REQ-QUAL-060 (semantic versioning), REQ-QUAL-061 (deprecation
 policy)
 
-This library is a dependency. A host writes code against `core` and `render`
-and expects it to keep working, so the rules below say what may change and
-what may not.
+This library is a dependency. A host writes code against `model`, `engine` and
+`render` and expects it to keep working, so the rules below say what may change
+and what may not.
 
 ## Semantic versioning
 
@@ -92,7 +92,7 @@ requirements, and a change to any of them is a breaking change.
   store (REQ-STORE-004, REQ-EVENT-004).
 - **The keyboard is complete**: every action the pointer can perform is
   reachable from the keyboard (REQ-QUAL-030).
-- **The zero Options is the defaults**, so `core.NewStore(core.Options{})`
+- **The zero Options is the defaults**, so `engine.NewStore(engine.Options{})`
   is a usable store (REQ-STORE-001).
 
 ## What is not promised

@@ -2,7 +2,7 @@
 
 **Status:** Agreed v1.0
 **Area:** `MODEL`
-**Depends on:** ADR-0003 (Lip Gloss in core), ADR-0004 (node sizing), ADR-0005 (zoom model)
+**Depends on:** ADR-0003 (Lip Gloss in the model), ADR-0004 (node sizing), ADR-0005 (zoom model)
 
 This batch defines every value type the library exposes: nodes, edges, handles,
 markers, and the geometry primitives they use. Everything here is a plain value
@@ -68,7 +68,7 @@ build graphs with struct literals.
 | **Level** | Must |
 | **Statement** | A `Node` shall have an `ID string` that is unique within its store, and a `Type string` that selects a registered renderer, with the empty string and `"default"` both meaning the built-in default renderer. |
 | **Rationale** | Svelte Flow uses `type` as a registry key into `nodeTypes`. We keep the same idea so custom node rendering is a natural extension. |
-| **Acceptance** | `core.Node{ID: "a", Type: "input"}` is valid. `NewNode(id, pos, label)` returns a node with `Type == ""`. Registering a renderer under `"input"` changes how that node draws. |
+| **Acceptance** | `model.Node{ID: "a", Type: "input"}` is valid. `NewNode(id, pos, label)` returns a node with `Type == ""`. Registering a renderer under `"input"` changes how that node draws. |
 | **Edge cases** | A node whose `Type` has no registered renderer shall render with the default renderer and log a warning once per type (not once per node). |
 
 ### REQ-MODEL-011 — Node position and origin
@@ -297,9 +297,9 @@ build graphs with struct literals.
 | | |
 | --- | --- |
 | **Level** | Should |
-| **Statement** | `core.Node{}` and `core.Edge{}` shall be valid values that can be stored without special-casing, and shall render as an empty default node / a dangling edge respectively. |
+| **Statement** | `model.Node{}` and `model.Edge{}` shall be valid values that can be stored without special-casing, and shall render as an empty default node / a dangling edge respectively. |
 | **Rationale** | Go users expect the zero value to work. Requiring a constructor would be surprising. |
-| **Acceptance** | `store.AddNode(core.Node{ID: "x"})` succeeds and renders an empty titled box. `store.AddEdge(core.Edge{ID: "y"})` succeeds and is reported as dangling. |
+| **Acceptance** | `store.AddNode(model.Node{ID: "x"})` succeeds and renders an empty titled box. `store.AddEdge(model.Edge{ID: "y"})` succeeds and is reported as dangling. |
 
 ---
 

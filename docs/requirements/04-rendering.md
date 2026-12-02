@@ -16,7 +16,7 @@ and edge appearance, handles, selection styling, and the performance strategy.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | `render.Renderer.Render(snapshot core.Snapshot, w, h int) *render.Frame` shall render into a `*lipgloss.Canvas` of exactly `w × h` cells and return it wrapped in a `*render.Frame`. |
+| **Statement** | `render.Renderer.Render(snapshot engine.Snapshot, w, h int) *render.Frame` shall render into a `*lipgloss.Canvas` of exactly `w × h` cells and return it wrapped in a `*render.Frame`. |
 | **Rationale** | ADR-0007. Lip Gloss's canvas gives correct wide-character handling, combining runes, hyperlinks and trailing-space trimming for free. |
 | **Acceptance** | The returned frame's `Width()`/`Height()` equal `w`/`h`. `Frame.Canvas()` returns the underlying `*lipgloss.Canvas`. |
 | **Edge cases** | `w` or `h` of zero yields an empty frame. Negative dimensions are treated as zero. |

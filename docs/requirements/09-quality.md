@@ -166,7 +166,7 @@ and hygiene.
 | | |
 | --- | --- |
 | **Level** | Should |
-| **Statement** | The `core` and `render` packages shall maintain at least 80 % statement coverage. |
+| **Statement** | The `model`, `engine` and `render` packages shall maintain at least 80 % statement coverage. |
 | **Rationale** | A useful bar for a library that others depend on. |
 
 ---
@@ -199,7 +199,7 @@ and hygiene.
 | **Level** | Must |
 | **Statement** | The library shall provide a function that renders the graph as an indented plain-text tree of nodes and their edges. |
 | **Rationale** | A text dump is readable by a screen reader, diffable, loggable, and useful for debugging. It is the terminal's answer to the DOM's accessibility tree. |
-| **Acceptance** | `core.WriteText(w, snapshot)` writes something like: <br>`▸ build [service] <br>`  ▸ deploy [service] <br>`    edges: build → deploy`. |
+| **Acceptance** | `engine.WriteText(w, snapshot)` writes something like: <br>`▸ build [service] <br>`  ▸ deploy [service] <br>`    edges: build → deploy`. |
 | **Edge cases** | The output is deterministic and sorted, so it diffs cleanly between runs. |
 
 ### REQ-QUAL-033 — No ARIA
@@ -275,7 +275,7 @@ and hygiene.
 | **Level** | Must |
 | **Statement** | Every exported identifier shall have a doc comment beginning with its name, and each package shall have a package comment with an example. |
 | **Rationale** | Godoc is the documentation. |
-| **Acceptance** | `go doc ./core` reads well. |
+| **Acceptance** | `go doc ./model` and `go doc ./engine` read well. |
 
 ### REQ-QUAL-053 — Continuous integration
 
@@ -311,7 +311,7 @@ and hygiene.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The library shall follow semantic versioning. Breaking changes to the `core` and `render` packages shall require a major version. |
+| **Statement** | The library shall follow semantic versioning. Breaking changes to the `model`, `engine` and `render` packages shall require a major version. |
 | **Rationale** | Hosts depend on the API. |
 | **Acceptance** | CI compares the exported API with the committed baseline in `internal/apidiff/baseline.txt` and fails when it has changed without the baseline being updated. The comparison sees changed signatures, changed struct fields and changed constant values, not only changed names. |
 | **Notes** | The policy is written out in [`../../design/api-stability.md`](../../design/api-stability.md). The gate is `go run ./internal/apidiff/cmd/apidiff --check`, and it uses `golang.org/x/exp/apidiff`. |
@@ -354,11 +354,11 @@ Confirmed 2026-11-30.
 | Frame budget | 16 ms p95 @ 500 nodes / 500 edges, 120×40 cells |
 | Interaction latency | 1 ms per pointer event |
 | Minimum terminal | 40×10 cells |
-| Coverage floor | 80 % statements in `core` and `render` |
+| Coverage floor | 80 % statements in `model`, `engine` and `render` |
 | Default glyph set | Unicode box-drawing; ASCII and Nerd Font available |
 | Default mouse mode | enabled, degrading gracefully |
 | Renderer | pure — no incremental state (ADR-0008) |
-| Text export | in scope — `core.WriteText` |
+| Text export | in scope — `engine.WriteText` |
 
 ## 10. Open questions still blocking this batch
 

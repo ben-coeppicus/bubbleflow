@@ -15,10 +15,10 @@ go get github.com/ben-coeppicus/bubbleflow
 
 ## What it is
 
-- **A library.** `core` holds the model, the store and the interaction state
-  machine. It has no dependency on Bubble Tea and no dependency on any
-  terminal, so it can be driven headlessly — from a test, a server, or
-  another TUI stack.
+- **A library.** `model` holds the graph and its geometry; `engine` holds the
+  store and the interaction state machine. Neither has a dependency on Bubble
+  Tea or on any terminal, so the engine can be driven headlessly — from a
+  test, a server, or another TUI stack.
 - **A renderer.** `render` turns a snapshot into a cell buffer. It is a pure
   function of `(snapshot, size, theme)`, which is what makes golden-file
   tests possible.
@@ -26,8 +26,9 @@ go get github.com/ben-coeppicus/bubbleflow
   mouse events and turning frames into views.
 - **A CLI.** `bubbleflow demo`, `bubbleflow render <file>` and
   `bubbleflow serve` — the last one serves the editor over SSH.
-- **A stable API.** `core` and `render` follow semantic versioning, and CI
-  fails when the exported API changes without the baseline being updated.
+- **A stable API.** `model`, `engine` and `render` follow semantic versioning,
+  and CI fails when the exported API changes without the baseline being
+  updated.
   See [the API stability policy](docs/design/api-stability.md).
 
 ## A graph in a terminal
@@ -47,26 +48,27 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/ben-coeppicus/bubbleflow/core"
+	"github.com/ben-coeppicus/bubbleflow/engine"
+	"github.com/ben-coeppicus/bubbleflow/model"
 	"github.com/ben-coeppicus/bubbleflow/render"
 	flowtea "github.com/ben-coeppicus/bubbleflow/tea"
 )
 
 func main() {
-	store, err := core.NewStore(core.DefaultOptions())
+	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	if err := store.SetNodes([]core.Node{
-		core.NewNode("a", core.Point{X: 4, Y: 4}, "Hello"),
-		core.NewNode("b", core.Point{X: 30, Y: 8}, "World"),
+	if err := store.SetNodes([]model.Node{
+		model.NewNode("a", model.Point{X: 4, Y: 4}, "Hello"),
+		model.NewNode("b", model.Point{X: 30, Y: 8}, "World"),
 	}); err != nil {
 		log.Fatal(err)
 	}
 
-	if err := store.SetEdges([]core.Edge{
-		core.NewEdge("a-b", "a", "b"),
+	if err := store.SetEdges([]model.Edge{
+		model.NewEdge("a-b", "a", "b"),
 	}); err != nil {
 		log.Fatal(err)
 	}
@@ -158,7 +160,7 @@ lock button stops the pointer from changing the graph.
 Every binding is overridable, and every action is a key in one struct:
 
 ```go
-opts := core.DefaultOptions()
+opts := engine.DefaultOptions()
 opts.Interaction.KeyMap.Delete = []string{"x", "backspace"}
 ```
 
@@ -168,7 +170,7 @@ pointer from changing the graph. They are reachable from the keyboard too:
 
 ## Headless
 
-The engine does not need a terminal. `core.WriteText` renders a graph as an
+The engine does not need a terminal. `engine.WriteText` renders a graph as an
 indented text tree — the terminal's answer to the DOM's accessibility tree:
 
 ![The text export](docs/assets/export-text.gif)
@@ -183,13 +185,13 @@ That output is deterministic and sorted, so it diffs cleanly between runs.
 
 ## The API is stable
 
-A host writes code against `core` and `render`, and expects it to keep
+A host writes code against `model`, `engine` and `render`, and expects it to keep
 working. The library follows [semantic versioning](https://semver.org): a
 breaking change needs a major version.
 
 | | |
 | --- | --- |
-| **Semantic versioning** | A breaking change to `core` or `render` requires a major version. CI compares the exported API against a committed baseline and fails when it changes without the baseline being updated. |
+| **Semantic versioning** | A breaking change to `model`, `engine` or `render` requires a major version. CI compares the exported API against a committed baseline and fails when it changes without the baseline being updated. |
 | **Deprecation** | A deprecated identifier is marked `// Deprecated:` and kept for at least one minor release. |
 | **The cell is the unit** | Every coordinate, size and distance is in cells, never pixels. |
 | **The store owns the state** | You mutate the graph through the store and observe it through the change stream. |

@@ -45,12 +45,12 @@ yet.
 
 **Outcome:** a headless engine that can hold a graph and answer geometric queries.
 
-- [x] `core` package: `Node`, `Edge`, `Handle`, `Marker`, `Viewport`, `Extent`, `Origin`.
+- [x] `model` package: `Node`, `Edge`, `Handle`, `Marker`, `Viewport`, `Extent`, `Origin`.
 - [x] `Store` with node/edge CRUD, selection, focus, viewport accessors.
 - [x] Geometry: `Project`/`Unproject`, `GetNodesBounds`, `GetViewportForBounds`,
   `GetIncomers`/`GetOutgoers`/`GetConnectedEdges`, `AddEdge`.
 - [x] Edge path maths ported from `@xyflow/system`: orthogonal (the default),
-  straight, smoothstep, bezier — in `core/path.go`.
+  straight, smoothstep, bezier — in `model/path.go`.
 - [x] Change model: `Change`, `ChangeSet`, `OnChange`, explicit `Batch`,
   unsubscribe functions.
 - [x] Options, `KeyMap`, `EventHandlers`, pointer and key event types.

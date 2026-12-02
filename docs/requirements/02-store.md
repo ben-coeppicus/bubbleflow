@@ -4,7 +4,7 @@
 **Area:** `STORE`
 **Depends on:** ADR-0002 (uncontrolled store + change stream), ADR-0001 (package split)
 
-The `core.Store` is the single source of truth for a graph. This batch specifies
+The `engine.Store` is the single source of truth for a graph. This batch specifies
 its ownership model, its mutation surface, its notification model, and its
 concurrency guarantees.
 
@@ -17,9 +17,9 @@ concurrency guarantees.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The library shall provide exactly one `*core.Store` type that owns the node collection, the edge collection, the selection, the keyboard focus, the viewport and the interaction state. |
+| **Statement** | The library shall provide exactly one `*engine.Store` type that owns the node collection, the edge collection, the selection, the keyboard focus, the viewport and the interaction state. |
 | **Rationale** | Splitting state across structures is the classic source of desynchronisation bugs. Svelte Flow solves this with a context/provider; Go solves it with a pointer. |
-| **Acceptance** | `core.NewStore(core.Options{})` returns a usable store. There is no other type that owns graph state. `tea.Model` and `render.Renderer` hold a `*Store` reference, never a copy of the data. |
+| **Acceptance** | `engine.NewStore(engine.Options{})` returns a usable store. There is no other type that owns graph state. `tea.Model` and `render.Renderer` hold a `*Store` reference, never a copy of the data. |
 | **Edge cases** | A `nil` store is a programming error; the adapter shall return an error rather than panic. |
 
 ### REQ-STORE-002 — The host mutates through the store
@@ -39,7 +39,7 @@ concurrency guarantees.
 | **Level** | Must |
 | **Statement** | The store shall emit a `ChangeSet` describing every mutation, containing fine-grained `[]Change` entries for nodes and edges, plus the resulting selection, focus and viewport. |
 | **Rationale** | ADR-0002: the store owns the state but still publishes a change stream, so hosts can observe *what* changed (for diffing, persistence, analytics) without owning the state. |
-| **Acceptance** | `store.OnChange(func(core.ChangeSet){...})` fires once per mutation batch. The `ChangeSet` contains the specific `Change` values produced by that batch, not the whole graph. |
+| **Acceptance** | `store.OnChange(func(model.ChangeSet){...})` fires once per mutation batch. The `ChangeSet` contains the specific `Change` values produced by that batch, not the whole graph. |
 | **Edge cases** | A mutation that changes nothing (e.g. `UpdateNode` with an identity function) shall not emit a change set. |
 | **Notes** | Undo/redo is explicitly left to the host: the change stream is the substrate a host builds it on (Q-13). |
 
@@ -100,8 +100,8 @@ concurrency guarantees.
 | **Level** | Must |
 | **Statement** | The store shall merge each option group against the defaults independently: a group whose fields are all zero shall take the default group in full, and a group that is mentioned shall be taken as written. |
 | **Rationale** | A partially-specified `Options` used to be taken literally as a whole, so naming one group silently switched off every default-on behaviour in the others: `Options{Viewport: {MinZoom: 0.5}}` turned dragging, connecting and the mouse off. The failure was silent, which is the worst kind. |
-| **Acceptance** | `core.NewStore(core.Options{Viewport: core.ViewportOptions{MinZoom: 0.5}})` keeps `Nodes.Draggable`, `Interaction.EnableMouse`, `Interaction.ConnectionRadius` and the rest at their defaults. `core.NewStore(core.Options{})` is still the defaults in full. |
-| **Edge cases** | A boolean cannot be told apart from "unset", so a group whose booleans are all zero inherits the defaults. To turn a default-on behaviour off the host starts from `core.DefaultOptions()` and sets the field to false. |
+| **Acceptance** | `engine.NewStore(engine.Options{Viewport: engine.ViewportOptions{MinZoom: 0.5}})` keeps `Nodes.Draggable`, `Interaction.EnableMouse`, `Interaction.ConnectionRadius` and the rest at their defaults. `engine.NewStore(engine.Options{})` is still the defaults in full. |
+| **Edge cases** | A boolean cannot be told apart from "unset", so a group whose booleans are all zero inherits the defaults. To turn a default-on behaviour off the host starts from `engine.DefaultOptions()` and sets the field to false. |
 | **Notes** | The zoom fields are the exception inside a mentioned group: a zero `MinZoom`, `MaxZoom`, `ZoomStep` or `WheelZoomStep` is not a usable value, so it takes the default. |
 
 ---
@@ -135,7 +135,7 @@ concurrency guarantees.
 | **Level** | Must |
 | **Statement** | The store shall provide `AddNode`, `UpdateNode`, `RemoveNode`, `RemoveNodes`, `AddEdge`, `UpdateEdge`, `RemoveEdge`. `UpdateNode`/`UpdateEdge` take a `func(*Node)`/`func(*Edge)` mutator. |
 | **Rationale** | The mutator-function form avoids the classic Go problem of "get a copy, modify it, put it back", which silently drops concurrent changes. |
-| **Acceptance** | `store.UpdateNode("a", func(n *core.Node){ n.Position.X += 5 })` moves the node. The mutator runs while the store's lock is held, so it may read the current state. |
+| **Acceptance** | `store.UpdateNode("a", func(n *model.Node){ n.Position.X += 5 })` moves the node. The mutator runs while the store's lock is held, so it may read the current state. |
 | **Edge cases** | `UpdateNode` on an unknown id returns an error and changes nothing. The mutator must not retain the pointer beyond the call. |
 
 ### REQ-STORE-013 — Removing a node removes its edges
@@ -155,7 +155,7 @@ concurrency guarantees.
 | **Level** | Must |
 | **Statement** | `AddEdge` shall accept an edge whose endpoints reference unknown nodes, but shall mark it dangling, exclude it from rendering, and report it once via `OnError`. |
 | **Rationale** | A host may add nodes and edges in any order, or stream a partial graph. Rejecting the edge outright would be hostile. |
-| **Acceptance** | `store.AddEdge(core.Edge{ID: "e", Source: "missing", Target: "b"})` succeeds; the edge is in `Edges()` but not rendered; `OnError` fired once for it. |
+| **Acceptance** | `store.AddEdge(model.Edge{ID: "e", Source: "missing", Target: "b"})` succeeds; the edge is in `Edges()` but not rendered; `OnError` fired once for it. |
 | **Edge cases** | If the missing node is added later, the edge becomes live automatically and is rendered without further intervention. |
 
 ### REQ-STORE-015 — Edge id generation
@@ -165,7 +165,7 @@ concurrency guarantees.
 | **Level** | Should |
 | **Statement** | `AddEdge` shall generate an id for an edge whose `ID` is empty, using a deterministic scheme derived from its endpoints (e.g. `a:source→b:target`), and shall ensure uniqueness by appending a counter on collision. |
 | **Rationale** | Svelte Flow's `addEdge` generates an id when one is not supplied; hosts should not have to. |
-| **Acceptance** | `store.AddEdge(core.Edge{Source: "a", Target: "b"})` produces an edge with a non-empty id. Adding the same edge twice produces two distinct ids. |
+| **Acceptance** | `store.AddEdge(model.Edge{Source: "a", Target: "b"})` produces an edge with a non-empty id. Adding the same edge twice produces two distinct ids. |
 | **Edge cases** | Generated ids are stable for a given endpoint pair, so the same logical edge is not duplicated silently. |
 
 ---
@@ -189,7 +189,7 @@ concurrency guarantees.
 | **Level** | Must |
 | **Statement** | A node's or edge's `Selected` field shall reflect the store's selection, and setting `Selected` on a node or edge through an update shall update the selection. |
 | **Rationale** | Two sources of truth for selection would inevitably disagree. Svelte Flow keeps `selected` on the node; we keep the set as the source and mirror it onto the elements. |
-| **Acceptance** | `store.UpdateNode("a", func(n *core.Node){ n.Selected = true })` results in `Selection().Nodes` containing `"a"`. |
+| **Acceptance** | `store.UpdateNode("a", func(n *model.Node){ n.Selected = true })` results in `Selection().Nodes` containing `"a"`. |
 | **Edge cases** | Removing a selected node removes it from the selection in the same change set. |
 
 ### REQ-STORE-022 — Selection operations
@@ -258,17 +258,17 @@ concurrency guarantees.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The gesture state machine shall be driven exclusively by `core.PointerEvent` values, never by Bubble Tea types. |
+| **Statement** | The gesture state machine shall be driven exclusively by `model.PointerEvent` values, never by Bubble Tea types. |
 | **Rationale** | This is what makes the engine testable without a terminal and reusable from another TUI stack. |
-| **Acceptance** | `store.HandlePointer(core.PointerEvent{Kind: core.PointerDown, X: 10, Y: 5, Button: core.MouseLeft})` drives a gesture. No `tea.*` type appears in the `core` package. |
-| **Edge cases** | The `core` package's import graph contains no dependency on `charm.land/bubbletea/v2`. |
+| **Acceptance** | `store.HandlePointer(model.PointerEvent{Kind: model.PointerDown, X: 10, Y: 5, Button: model.MouseLeft})` drives a gesture. No `tea.*` type appears in the `model` or the `engine` package. |
+| **Edge cases** | The `model` and `engine` packages' import graphs contain no dependency on `charm.land/bubbletea/v2`. |
 
 ### REQ-STORE-042 — Pointer coordinates are screen cells
 
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | `core.PointerEvent` shall carry the pointer position in **screen space**, in cells, and the store shall convert to flow space internally. |
+| **Statement** | `model.PointerEvent` shall carry the pointer position in **screen space**, in cells, and the store shall convert to flow space internally. |
 | **Rationale** | Terminals report cell coordinates; converting once, inside the store, keeps every consumer consistent. |
 | **Acceptance** | A pointer event at screen `(10,5)` is compared against node rectangles transformed by the current viewport. |
 | **Edge cases** | With `Zoom == 0` (impossible after clamping) the conversion yields the viewport origin. |
@@ -292,9 +292,9 @@ concurrency guarantees.
 | | |
 | --- | --- |
 | **Level** | Should |
-| **Statement** | Store errors shall be distinguishable with `errors.Is`, using sentinel values such as `core.ErrNotFound`, `core.ErrDuplicateID`, `core.ErrInvalid`. |
+| **Statement** | Store errors shall be distinguishable with `errors.Is`, using sentinel values such as `model.ErrNotFound`, `model.ErrDuplicateID`, `model.ErrInvalid`. |
 | **Rationale** | Hosts need to branch on error kinds without string matching. |
-| **Acceptance** | `errors.Is(err, core.ErrDuplicateID)` is true for a duplicate-id rejection. |
+| **Acceptance** | `errors.Is(err, model.ErrDuplicateID)` is true for a duplicate-id rejection. |
 
 ---
 

@@ -25,19 +25,19 @@ In `bubbleflow`, the **store** owns the state, and the host mutates it
 directly:
 
 ```go
-store, err := core.NewStore(core.DefaultOptions())
+store, err := engine.NewStore(engine.DefaultOptions())
 if err != nil {
 	log.Fatal(err)
 }
 
-if err := store.SetNodes([]core.Node{
-	core.NewNode("a", core.Point{X: 0, Y: 0}, ""),
+if err := store.SetNodes([]model.Node{
+	model.NewNode("a", model.Point{X: 0, Y: 0}, ""),
 }); err != nil {
 	log.Fatal(err)
 }
 
-if err := store.SetEdges([]core.Edge{
-	core.NewEdge("a-b", "a", "b"),
+if err := store.SetEdges([]model.Edge{
+	model.NewEdge("a-b", "a", "b"),
 }); err != nil {
 	log.Fatal(err)
 }
@@ -47,7 +47,7 @@ There is no `onNodesChange` / `onEdgesChange` pair. There is **one** change
 stream, and it carries both:
 
 ```go
-unsubscribe := store.OnChange(func(cs core.ChangeSet) {
+unsubscribe := store.OnChange(func(cs model.ChangeSet) {
 	for _, ch := range cs.NodeChanges {
 		// ch.Kind, ch.ID, ch.Position, …
 	}
@@ -78,15 +78,15 @@ detach cleanly.
 | `isValidConnection` | `Events.IsValidConnection` |
 | `onBeforeDelete` | `Events.OnBeforeDelete` |
 | `onBeforeConnect` | `Events.OnBeforeConnect` |
-| `useSvelteFlow()` | the `*core.Store` methods |
-| `fitViewOptions.padding` (`"5%"`) | `core.Padding{Fraction: 0.05}` |
+| `useSvelteFlow()` | the `*engine.Store` methods |
+| `fitViewOptions.padding` (`"5%"`) | `model.Padding{Fraction: 0.05}` |
 | `nodeOrigin` | `ViewportOptions.NodeOrigin` |
 | `snapGrid` | `ViewportOptions.SnapGrid` |
 | `minZoom` / `maxZoom` | `ViewportOptions.MinZoom` / `MaxZoom` |
 | `panOnDrag` | `InteractionOptions.PanOnDrag` |
 | `selectionMode` | `InteractionOptions.SelectionMode` |
 | `connectionMode` | `InteractionOptions.ConnectionMode` |
-| `deleteKey` / `selectionKey` / … | `core.KeyMap` — one struct |
+| `deleteKey` / `selectionKey` / … | `model.KeyMap` — one struct |
 | `onMove` / `onMoveStart` / `onMoveEnd` | `Events.OnMove` / `OnMoveStart` / `OnMoveEnd` |
 
 The full list is in [`design/naming.md`](design/naming.md), which is
@@ -98,17 +98,24 @@ Svelte Flow passes thirty props to `<SvelteFlow>`. `bubbleflow` groups the
 same knobs by concern, so a partially-specified `Options` is still valid:
 
 ```go
-opts := core.DefaultOptions()
+opts := engine.DefaultOptions()
 
 opts.Viewport.MinZoom = 0.5
-opts.Viewport.SnapGrid = &core.Point{X: 2, Y: 2}
+opts.Viewport.SnapGrid = &model.Point{X: 2, Y: 2}
 opts.Interaction.EnableMouse = false
-opts.Chrome.Background.Variant = core.BackgroundDots
-opts.Rendering.GlyphSet = core.GlyphSetASCII
 ```
 
-Start from `core.DefaultOptions()` and override what you need; the zero value
+Start from `engine.DefaultOptions()` and override what you need; the zero value
 of `Options` is *not* the default configuration.
+
+The knobs the *renderer* reads are configured on the renderer, not on the
+store:
+
+```go
+renderOpts := render.DefaultOptions()
+renderOpts.Background.Variant = render.BackgroundDots
+renderOpts.GlyphSet = render.GlyphSetASCII
+```
 
 ## Tri-state booleans
 
@@ -121,7 +128,7 @@ type Node struct {
 }
 ```
 
-`nil` means "inherit the flow's default". `core.Bool(true)` builds a
+`nil` means "inherit the flow's default". `model.Bool(true)` builds a
 pointer without taking the address of a literal.
 
 ## Events carry snapshots
@@ -129,7 +136,7 @@ pointer without taking the address of a literal.
 A callback receives an immutable snapshot of the element, not a live pointer:
 
 ```go
-opts.Events.OnNodeClick = func(node core.Node, ev core.PointerEvent) {
+opts.Events.OnNodeClick = func(node model.Node, ev model.PointerEvent) {
 	// node is a copy; mutating it does nothing.
 }
 ```
@@ -166,7 +173,7 @@ A flow-space unit is one character cell. A node's size must therefore be
 known up front: browsers measure the DOM, terminals cannot.
 
 ```go
-n := core.NewNode("build", core.Point{X: 0, Y: 0}, "Build")
+n := model.NewNode("build", model.Point{X: 0, Y: 0}, "Build")
 n.WithSize(20, 3) // twenty cells wide, three tall
 ```
 
@@ -208,7 +215,7 @@ box-drawing characters the grid is built from, and its corners join seamlessly.
 If you want the Svelte Flow look, name the type:
 
 ```go
-edge := core.NewEdge("a-b", "a", "b")
+edge := model.NewEdge("a-b", "a", "b")
 edge.WithType("bezier")
 ```
 
@@ -228,23 +235,23 @@ The built-in types are `""`/`"default"` (orthogonal), `"straight"`,
 | `<Handle />` | `Node.Handles`, or the derived handles |
 | `<EdgeReconnectAnchor />` | the reconnect gesture, or the `r` key |
 | `<NodeResizer />` | the resize gesture, or the `s` key |
-| `<Handle type="source" />` | `core.Handle{Type: core.HandleSource}` |
-| `fitView()` | `store.FitView(core.FitViewOptions{…})` |
-| `setCenter(x, y, opts)` | `store.SetCenter(x, y, core.SetCenterOptions{…})` |
-| `zoomIn()` / `zoomOut()` | `store.ZoomIn(core.ZoomOptions{})` / `ZoomOut` |
+| `<Handle type="source" />` | `model.Handle{Type: model.HandleSource}` |
+| `fitView()` | `store.FitView(engine.FitViewOptions{…})` |
+| `setCenter(x, y, opts)` | `store.SetCenter(x, y, engine.SetCenterOptions{…})` |
+| `zoomIn()` / `zoomOut()` | `store.ZoomIn(engine.ZoomOptions{})` / `ZoomOut` |
 | `screenToFlowPosition()` | `store.Viewport().Unproject(p)` |
 | `flowToScreenPosition()` | `store.Viewport().Project(p)` |
 | `getIncomers(id)` | `store.Incomers(id)` |
 | `getOutgoers(id)` | `store.Outgoers(id)` |
 | `getConnectedEdges(id)` | `store.ConnectedEdges(id)` |
 | `getNodesBounds()` | `store.NodeBounds()` |
-| `addEdge(edge, edges)` | `core.AddEdge(edge, edges)` |
-| `node.parentId` | `core.Node.ParentID` — the position is relative to the parent |
-| `node.expandParent` | `core.Node.ExpandParent` |
-| `onNodesChange` | `store.OnChange(func(core.ChangeSet){…})` |
-| `onEdgesChange` | `store.OnChange(func(core.ChangeSet){…})` |
-| `onInit` | `core.Options.Events.OnInit` |
-| `onError` | `core.Options.Events.OnError` |
+| `addEdge(edge, edges)` | `model.AddEdge(edge, edges)` |
+| `node.parentId` | `model.Node.ParentID` — the position is relative to the parent |
+| `node.expandParent` | `model.Node.ExpandParent` |
+| `onNodesChange` | `store.OnChange(func(model.ChangeSet){…})` |
+| `onEdgesChange` | `store.OnChange(func(model.ChangeSet){…})` |
+| `onInit` | `engine.Options.Events.OnInit` |
+| `onError` | `engine.Options.Events.OnError` |
 
 ## Embedding
 

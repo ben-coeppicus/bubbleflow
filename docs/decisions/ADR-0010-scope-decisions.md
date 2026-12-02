@@ -65,7 +65,7 @@ than a broken canvas.
 
 ### 5. Plain-text export is in scope
 
-`core.WriteText` renders the graph as an indented text tree (REQ-QUAL-032).
+`engine.WriteText` renders the graph as an indented text tree (REQ-QUAL-032).
 
 **Rationale.** A terminal has no accessibility tree, so a text dump is the
 closest equivalent — it is screen-reader readable, diffable and loggable. It is

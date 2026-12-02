@@ -15,8 +15,8 @@ what it affects. They are ordered by how much they block progress.
 | # | Question | Decision | Recorded in |
 | --- | --- | --- | --- |
 | Q-01 | Module path | `github.com/ben-coeppicus/bubbleflow` | `go.mod` |
-| Q-02 | Package decomposition | `core` / `render` / `tea` | ADR-0001 |
-| Q-03 | Lip Gloss in core | Yes — `core` imports `lipgloss/v2` | ADR-0003 |
+| Q-02 | Package decomposition | `model` / `engine` / `render` / `tea` | ADR-0001, ADR-0019 |
+| Q-03 | Lip Gloss in the model | Yes — `model` imports `lipgloss/v2` | ADR-0003 |
 | Q-04 | State ownership | Uncontrolled store + fine-grained change stream | ADR-0002 |
 | Q-05 | Node sizing | Declared `Width`/`Height`, opt-in renderer auto-measure | ADR-0004 |
 | Q-06 | Zoom semantics | Continuous zoom, text drawn above a zoom threshold | ADR-0005 |
@@ -28,7 +28,7 @@ what it affects. They are ordered by how much they block progress.
 | Q-26 | Standard panels | Ship help bar, inspector and palette; all replaceable | ADR-0010 |
 | Q-27 | Performance target | 500 nodes / 500 edges, p95 < 16 ms at 120×40 | ADR-0010 |
 | Q-28 | Minimum terminal | 40×10 cells | ADR-0010 |
-| Q-29 | Text export | In scope — `core.WriteText` | ADR-0010 |
+| Q-29 | Text export | In scope — `engine.WriteText` | ADR-0010 |
 | Q-30 | SVG export | Out of scope | REQ-OUT-002 |
 | Q-31 | Zoom anchoring | Context-dependent (pointer for wheel, centre for keys) | REQ-VIEW-010 |
 | Q-32 | FitView bounds | Node boxes + edge endpoints | REQ-VIEW-021 |
@@ -57,10 +57,10 @@ what it affects. They are ordered by how much they block progress.
 | Q-55 | Standard panels package | A separate `panels` package | REQ-CHROME-023a |
 | Q-56 | Panel override | Same position replaces | REQ-CHROME-023 |
 | Q-57 | Background default | Off | REQ-CHROME-004 |
-| Q-58 | Edge routing | Simple orthogonal, like Svelte Flow | `core/path.go` |
+| Q-58 | Edge routing | Simple orthogonal, like Svelte Flow | `model/path.go` |
 | — | Default edge type | Orthogonal, not bezier: a grid cannot draw a curve | REQ-RENDER-031a |
 | Q-59 | `Options` shape | Nested sub-structs | ADR-0011 |
-| Q-60 | Renderer input | Immutable `core.Snapshot` | ADR-0011 |
+| Q-60 | Renderer input | Immutable `engine.Snapshot` | ADR-0011 |
 | Q-61 | CLI | `demo`, `render`, `serve` | ADR-0011 |
 | Q-62 | Multiple graphs | One `*Store` per flow | ADR-0011 |
 | Q-63 | Terminal modes | The adapter requests them | ADR-0011 |
@@ -143,9 +143,9 @@ been folded into the batches.
 | Q-55 | Standard panels live in a `panels` package | REQ-CHROME-023a |
 | Q-56 | A host panel at the same position replaces the standard one | REQ-CHROME-023 |
 | Q-57 | Background off by default | REQ-CHROME-004 |
-| Q-58 | Simple orthogonal routing, like Svelte Flow | `core/path.go` |
+| Q-58 | Simple orthogonal routing, like Svelte Flow | `model/path.go` |
 | Q-59 | `Options` split into nested sub-structs | ADR-0011 |
-| Q-60 | Renderers take an immutable `core.Snapshot` | ADR-0011 |
+| Q-60 | Renderers take an immutable `engine.Snapshot` | ADR-0011 |
 | Q-61 | Ship a CLI: `demo`, `render`, `serve` | ADR-0011 |
 | Q-62 | One `*Store` per flow | ADR-0011 |
 | Q-63 | The adapter requests alt-screen and mouse modes | ADR-0011 |
@@ -168,7 +168,9 @@ been folded into the batches.
 | --- | --- | --- | --- |
 | 2026-11-30 | Q-01 | Module path `github.com/ben-coeppicus/bubbleflow` | — |
 | 2026-11-30 | Q-02 | `core` / `render` / `tea` | ADR-0001 |
+| 2026-12-02 | Q-02 | `core` split into `model` and `engine` | ADR-0019 |
 | 2026-11-30 | Q-03 | `core` imports `lipgloss/v2` | ADR-0003 |
+| 2026-12-02 | Q-03 | `model` imports `lipgloss/v2` | ADR-0019 |
 | 2026-11-30 | Q-04 | Uncontrolled store + change stream | ADR-0002 |
 | 2026-11-30 | Q-05 | Declared sizing + opt-in auto-measure | ADR-0004 |
 | 2026-11-30 | Q-06 | Continuous zoom + text threshold | ADR-0005 |

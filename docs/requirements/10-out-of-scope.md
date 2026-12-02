@@ -18,7 +18,7 @@ Each entry records *why not*, *what to do instead*, and *when it might change*.
 | **Level** | Won't (for v1) |
 | **Decision** | We shall not implement a graph layout engine (a dagre or ELK equivalent). |
 | **Why not** | Svelte Flow does not ship one either — users bring dagre or ELK. Layout is a large, separate problem with its own quality bar, and a mediocre one would be worse than none. |
-| **Instead** | A `core.Layout` interface: `Layout(nodes []Node, edges []Edge) ([]Node, error)`. Users can plug in `github.com/dominikbraun/graph`, or their own. We may ship one simple layered layout later as a convenience, clearly marked as such. |
+| **Instead** | A `model.Layout` interface: `Layout(nodes []Node, edges []Edge) ([]Node, error)`. Users can plug in `github.com/dominikbraun/graph`, or their own. We may ship one simple layered layout later as a convenience, clearly marked as such. |
 | **Might change if** | Users repeatedly struggle to integrate an external layout. |
 
 ### REQ-OUT-002 — Image export (PNG, SVG)
@@ -28,7 +28,7 @@ Each entry records *why not*, *what to do instead*, and *when it might change*.
 | **Level** | Won't (for v1) |
 | **Decision** | We shall not export the graph as an image. |
 | **Why not** | A terminal cannot rasterise to PNG without an extra dependency, and SVG export is a serialisation concern rather than a graph concern. |
-| **Instead** | `core.WriteText` produces a plain-text tree (REQ-QUAL-032). We already compute SVG-compatible path geometry, so an SVG exporter is a small future addition. |
+| **Instead** | `engine.WriteText` produces a plain-text tree (REQ-QUAL-032). We already compute SVG-compatible path geometry, so an SVG exporter is a small future addition. |
 | **Might change if** | SVG export is requested repeatedly — it would be roughly a day of work given the path maths. |
 
 ### REQ-OUT-003 — Whiteboard features
