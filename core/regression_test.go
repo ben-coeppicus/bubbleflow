@@ -754,6 +754,64 @@ func TestAShiftedKeyStillMatchesItsBinding(t *testing.T) {
 	}
 }
 
+// TestTheMostSpecificBindingWins checks that a binding which names its
+// modifiers beats a bare one, so that "shift+tab" moves the focus back
+// rather than forward (REQ-KEYS-004).
+func TestTheMostSpecificBindingWins(t *testing.T) {
+	keymap := DefaultKeyMap()
+
+	role, ok := matchRole(keymap, KeyEvent{Key: "shift+tab"}.normalised())
+	if !ok {
+		t.Fatal("shift+tab matched nothing")
+	}
+	if role != "FocusPrev" {
+		t.Errorf("shift+tab matched %q, want FocusPrev", role)
+	}
+
+	role, ok = matchRole(keymap, KeyEvent{Key: "tab"}.normalised())
+	if !ok {
+		t.Fatal("tab matched nothing")
+	}
+	if role != "FocusNext" {
+		t.Errorf("tab matched %q, want FocusNext", role)
+	}
+
+	// A command modifier is its own binding.
+	role, ok = matchRole(keymap, KeyEvent{Key: "ctrl+a"}.normalised())
+	if !ok {
+		t.Fatal("ctrl+a matched nothing")
+	}
+	if role != "SelectAll" {
+		t.Errorf("ctrl+a matched %q, want SelectAll", role)
+	}
+}
+
+// TestShiftTabMovesTheFocusBack checks REQ-KEYS-004 end to end.
+func TestShiftTabMovesTheFocusBack(t *testing.T) {
+	store, err := NewStore(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SetNodes([]Node{
+		NewNode("a", Point{}, "A"),
+		NewNode("b", Point{}, "B"),
+		NewNode("c", Point{}, "C"),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	store.HandleKey(KeyEvent{Key: "tab"})
+	store.HandleKey(KeyEvent{Key: "tab"})
+	if focus := store.FocusedID(); focus != "b" {
+		t.Fatalf("the focus is %q, want b", focus)
+	}
+
+	store.HandleKey(KeyEvent{Key: "shift+tab"})
+	if focus := store.FocusedID(); focus != "a" {
+		t.Errorf("the focus is %q, want a — shift+tab did not move it back", focus)
+	}
+}
+
 // TestTheWheelZoomsInAndOut checks REQ-VIEW-040.
 func TestTheWheelZoomsInAndOut(t *testing.T) {
 	store, err := NewStore(DefaultOptions())

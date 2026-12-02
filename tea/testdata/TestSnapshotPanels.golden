@@ -19126,7 +19126,7 @@
         "width": 1
       },
       {
-        "content": "s",
+        "content": "c",
         "style": {
           "fg": "245",
           "bg": "236"
@@ -19134,7 +19134,7 @@
         "width": 1
       },
       {
-        "content": "u",
+        "content": "m",
         "style": {
           "fg": "245",
           "bg": "236"
@@ -19142,23 +19142,7 @@
         "width": 1
       },
       {
-        "content": "p",
-        "style": {
-          "fg": "245",
-          "bg": "236"
-        },
-        "width": 1
-      },
-      {
-        "content": "e",
-        "style": {
-          "fg": "245",
-          "bg": "236"
-        },
-        "width": 1
-      },
-      {
-        "content": "r",
+        "content": "d",
         "style": {
           "fg": "245",
           "bg": "236"
@@ -19447,6 +19431,22 @@
       },
       {
         "content": "d",
+        "style": {
+          "fg": "245",
+          "bg": "236"
+        },
+        "width": 1
+      },
+      {
+        "content": "e",
+        "style": {
+          "fg": "245",
+          "bg": "236"
+        },
+        "width": 1
+      },
+      {
+        "content": "l",
         "style": {
           "fg": "245",
           "bg": "236"

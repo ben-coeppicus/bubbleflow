@@ -95,14 +95,18 @@ type KeyMap struct {
 // "alt", "shift", "meta" and "super". The "meta" and "super" bindings are
 // what a Mac's Command key arrives as, so "cmd" is accepted as an alias
 // (REQ-KEYS-003, REQ-KEYS-011).
+//
+// The *modifier* roles — the ones that are held rather than pressed — use
+// "cmd" rather than "meta", because that is the name a user knows. It
+// covers the Command key however the terminal reports it.
 func DefaultKeyMap() KeyMap {
 	return KeyMap{
 		Delete:         []string{"delete", "backspace"},
 		SelectAll:      []string{"ctrl+a", "meta+a", "super+a"},
-		MultiSelect:    []string{"ctrl", "meta", "super"},
+		MultiSelect:    []string{"ctrl", "cmd"},
 		SelectionBox:   []string{"shift"},
 		PanActivation:  []string{"space"},
-		ZoomActivation: []string{"ctrl", "meta", "super"},
+		ZoomActivation: []string{"ctrl", "cmd"},
 		MoveUp:         []string{"up"},
 		MoveDown:       []string{"down"},
 		MoveLeft:       []string{"left"},

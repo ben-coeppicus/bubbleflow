@@ -50,51 +50,54 @@ func (s *Store) handleKeyLocked(ev KeyEvent, d *deferred) bool {
 	// behave the same (REQ-KEYS-006).
 	ev = ev.normalised()
 
-	keymap := s.opts.Interaction.KeyMap
+	role, ok := matchRole(s.opts.Interaction.KeyMap, ev)
+	if !ok {
+		return false
+	}
 
-	switch {
-	case matchesKey(keymap.Cancel, ev):
+	switch role {
+	case "Cancel":
 		return s.handleCancelLocked(ev, d)
-	case matchesKey(keymap.Delete, ev):
+	case "Delete":
 		return s.handleDeleteLocked(ev, d)
-	case matchesKey(keymap.SelectAll, ev):
+	case "SelectAll":
 		return s.handleSelectAllLocked(ev)
-	case matchesKey(keymap.Confirm, ev):
+	case "Confirm":
 		return s.handleConfirmLocked(ev, d)
-	case matchesKey(keymap.ToggleSelect, ev):
+	case "ToggleSelect":
 		return s.handleToggleSelectLocked(ev)
-	case matchesKey(keymap.Connect, ev):
+	case "Connect":
 		return s.handleConnectLocked(ev, d)
-	case matchesKey(keymap.Reconnect, ev):
+	case "Reconnect":
 		return s.handleReconnectLocked(ev, d)
-	case matchesKey(keymap.Resize, ev):
+	case "Resize":
 		return s.handleResizeLocked(ev, d)
-	case matchesKey(keymap.FocusNext, ev):
+	case "FocusNext":
 		return s.focusNextLocked()
-	case matchesKey(keymap.FocusPrev, ev):
+	case "FocusPrev":
 		return s.focusPreviousLocked()
-	case matchesKey(keymap.ChromeFocus, ev):
+	case "ChromeFocus":
 		return s.focusChromeLocked()
-	case matchesKey(keymap.MoveUp, ev):
+	case "MoveUp":
 		return s.nudgeLocked(ev, 0, -1)
-	case matchesKey(keymap.MoveDown, ev):
+	case "MoveDown":
 		return s.nudgeLocked(ev, 0, 1)
-	case matchesKey(keymap.MoveLeft, ev):
+	case "MoveLeft":
 		return s.nudgeLocked(ev, -1, 0)
-	case matchesKey(keymap.MoveRight, ev):
+	case "MoveRight":
 		return s.nudgeLocked(ev, 1, 0)
-	case matchesKey(keymap.ZoomIn, ev):
+	case "ZoomIn":
 		s.zoomAtLocked(s.opts.Viewport.ZoomStep, s.anchorPointLocked())
 		return true
-	case matchesKey(keymap.ZoomOut, ev):
+	case "ZoomOut":
 		s.zoomAtLocked(1/s.opts.Viewport.ZoomStep, s.anchorPointLocked())
 		return true
-	case matchesKey(keymap.ZoomReset, ev):
+	case "ZoomReset":
 		s.zoomToLocked(1, s.anchorPointLocked())
 		return true
-	case matchesKey(keymap.FitView, ev):
+	case "FitView":
 		return s.fitViewLocked(FitViewOptions{}) == nil
-	case matchesKey(keymap.FocusSelection, ev):
+	case "FocusSelection":
 		return s.focusSelectionLocked()
 	}
 
@@ -503,22 +506,6 @@ func (s *Store) focusSelectionLocked() bool {
 
 	bounds := GetNodesBounds(nodes)
 	return s.fitBoundsLocked(bounds, FitBoundsOptions{}) == nil
-}
-
-// matchesKey reports whether the event matches any of the key names.
-//
-// A key name may carry modifiers, such as "ctrl+a"; the bare modifier names
-// in the multi-select and selection-box roles are handled separately.
-//
-// "cmd" is accepted as an alias for "meta" and "super", so that a host can
-// write the name its users know (REQ-KEYS-011).
-func matchesKey(keys []string, ev KeyEvent) bool {
-	for _, key := range keys {
-		if keyMatches(key, ev) {
-			return true
-		}
-	}
-	return false
 }
 
 // keyMatches reports whether a binding names the event's key.

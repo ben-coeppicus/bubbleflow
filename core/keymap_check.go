@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"math/bits"
 	"sort"
 	"strings"
 )
@@ -35,6 +36,10 @@ func keyRoles(keymap KeyMap) []struct {
 		{"FocusNext", keymap.FocusNext},
 		{"FocusPrev", keymap.FocusPrev},
 		{"ChromeFocus", keymap.ChromeFocus},
+		{"MoveUp", keymap.MoveUp},
+		{"MoveDown", keymap.MoveDown},
+		{"MoveLeft", keymap.MoveLeft},
+		{"MoveRight", keymap.MoveRight},
 		{"ZoomIn", keymap.ZoomIn},
 		{"ZoomOut", keymap.ZoomOut},
 		{"ZoomReset", keymap.ZoomReset},
@@ -42,6 +47,44 @@ func keyRoles(keymap KeyMap) []struct {
 		{"FocusSelection", keymap.FocusSelection},
 		{"Cancel", keymap.Cancel},
 	}
+}
+
+// matchRole returns the role whose binding matches the event.
+//
+// When several bindings could match, the most specific one wins: a binding
+// that names its modifiers beats a bare one. So "shift+tab" is the focus-back
+// binding rather than the focus-forward one, and "ctrl+a" is the select-all
+// binding rather than a bare "a" (REQ-KEYS-004).
+//
+// A bare binding still matches a key that is pressed with a modifier the
+// binding does not name, because a shift varies an action rather than
+// replacing it: "right" matches "shift+right", and the action itself decides
+// what a shift means (REQ-KEYS-006).
+func matchRole(keymap KeyMap, ev KeyEvent) (string, bool) {
+	best := ""
+	bestModifiers := -1
+
+	for _, role := range keyRoles(keymap) {
+		for _, binding := range role.keys {
+			if !keyMatches(binding, ev) {
+				continue
+			}
+			if count := bindingModifiers(binding); count > bestModifiers {
+				best = role.name
+				bestModifiers = count
+			}
+		}
+	}
+
+	return best, best != ""
+}
+
+// bindingModifiers returns how many modifiers a binding names.
+//
+// It is what makes a binding more specific than another.
+func bindingModifiers(binding string) int {
+	_, mods := splitKey(binding)
+	return bits.OnesCount8(uint8(mods))
 }
 
 // checkKeyMap reports whether two actions are bound to the same key.
