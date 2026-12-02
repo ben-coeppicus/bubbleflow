@@ -6,6 +6,7 @@
 *.exe
 *.test
 *.out
+/reqmap
 go.work
 go.work.sum
 
