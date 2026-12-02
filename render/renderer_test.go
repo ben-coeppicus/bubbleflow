@@ -155,8 +155,6 @@ func TestRenderSelected(t *testing.T) {
 }
 
 func TestRenderBackground(t *testing.T) {
-	store := buildStore(t, 40, 10)
-
 	store, err := engine.NewStore(engine.DefaultOptions())
 	if err != nil {
 		t.Fatal(err)
