@@ -25,28 +25,28 @@ Every tape below has been written, recorded, and verified: `task
 check-transcripts` re-records them and confirms that the transcripts are
 unchanged.
 
-| Feature area | Tape | GIF | Transcript | Requirements | Snapshot | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| The basic graph | `basic.tape` | `basic.gif` | `basic.ascii` | REQ-MODEL-001, REQ-RENDER-020 | `TestSnapshotBasic` | |
-| Moving a node | `drag-node.tape` | `drag-node.gif` | `drag-node.ascii` | REQ-INPUT-021, REQ-INPUT-022 | `TestSnapshotDragNode` | The gesture is a pointer drag; the tape shows the keyboard equivalent — the arrow keys nudge the focused node (REQ-KEYS-006). |
-| Connecting two nodes | `connect.tape` | `connect.gif` | `connect.ascii` | REQ-INPUT-060, REQ-INPUT-068 | `TestSnapshotConnect` | The gesture is a pointer drag from handle to handle; the tape shows the keyboard equivalent — the connect key starts the connection and the same key completes it. |
-| Reconnecting an edge | `reconnect.tape` | `reconnect.gif` | `reconnect.ascii` | REQ-INPUT-080, REQ-INPUT-081 | `TestSnapshotReconnect` | The gesture is a pointer drag from an edge's anchor; the tape shows the keyboard equivalent — the reconnect key detaches the target end. |
-| Selecting elements | `select.tape` | `select.gif` | `select.ascii` | REQ-INPUT-043, REQ-INPUT-044 | `TestSnapshotSelect` | The rubber-band itself is a pointer drag; the tape shows Enter, Ctrl+A and Escape. |
-| Selecting more than one | `multi-select.tape` | `multi-select.gif` | `multi-select.ascii` | REQ-INPUT-020, REQ-INPUT-022 | `TestSnapshotMultiSelect` | The scene rebinds the toggle to Ctrl+Space: a terminal cannot tell Ctrl+Enter from Enter, because both arrive as a carriage return. |
-| Deleting the selection | `delete.tape` | `delete.gif` | `delete.ascii` | REQ-KEYS-007, REQ-EVENT-091 | `TestSnapshotDelete` | |
-| Zooming the viewport | `pan-zoom.tape` | `pan-zoom.gif` | `pan-zoom.ascii` | REQ-VIEW-030, REQ-VIEW-040 | `TestSnapshotPanZoom` | Panning is a pointer drag on the canvas, which VHS cannot record; the tape shows the zoom keys. |
-| Framing the graph | `fit-view.tape` | `fit-view.gif` | `fit-view.ascii` | REQ-VIEW-020, REQ-VIEW-025 | `TestSnapshotFitView` | |
-| The keyboard model | `keyboard.tape` | `keyboard.gif` | `keyboard.ascii` | REQ-KEYS-004, REQ-KEYS-005, REQ-KEYS-006 | `TestSnapshotKeyboard` | Every action the pointer can perform is reachable from the keyboard. The chrome's own focus — `ctrl+g` — is not shown, because the recorder cannot send a control character. |
-| Resizing a node | `resize.tape` | `resize.gif` | `resize.ascii` | REQ-INPUT-100, REQ-INPUT-103 | `TestSnapshotResize` | The gesture is a pointer drag on a resize corner; the tape shows the keyboard equivalent — the resize key turns the arrow keys into a resize. |
-| Nested groups | `subflow.tape` | `subflow.gif` | `subflow.ascii` | REQ-SUB-001, REQ-SUB-010, REQ-SUB-011, REQ-SUB-020 | `TestSnapshotSubflow` | The children's positions are measured from the group's origin, and the last child hangs out of the group and is clipped by it. |
-| Background and controls | `chrome.tape` | `chrome.gif` | `chrome.ascii` | REQ-CHROME-001, REQ-CHROME-010, REQ-CHROME-014 | `TestSnapshotChrome` | The zoom controls sit at the bottom left. Their *actions* are the zoom keys, which the `pan-zoom` tape shows; the buttons themselves cannot be clicked in a recording, because VHS cannot send mouse events. |
-| The standard panels | `panels.tape` | `panels.gif` | `panels.ascii` | REQ-CHROME-022, REQ-CHROME-025 | `TestSnapshotPanels` | The palette lists the node types the renderer has registered. |
-| Edge types | `edge-types.tape` | `edge-types.gif` | `edge-types.ascii` | REQ-RENDER-031 | `TestSnapshotEdgeTypes` | |
-| Edge markers | `markers.tape` | `markers.gif` | `markers.ascii` | REQ-RENDER-036 | `TestSnapshotMarkers` | The five marker shapes, one per edge. |
-| Animated edges | `animated.tape` | `animated.gif` | — | REQ-RENDER-038 | `TestSnapshotAnimated` | Documentation only: an animation depends on the clock, so its recording cannot be byte-reproducible (REQ-REC-020). |
-| Node and edge toolbars | `toolbars.tape` | `toolbars.gif` | `toolbars.ascii` | REQ-RENDER-062 | `TestSnapshotToolbars` | A toolbar appears for the selected element. |
-| The zoomed-out overview | `zoomed-out.tape` | `zoomed-out.gif` | `zoomed-out.ascii` | REQ-RENDER-070, REQ-RENDER-071 | `TestSnapshotZoomedOut` | |
-| The text export | `export-text.tape` | `export-text.gif` | `export-text.ascii` | REQ-QUAL-032 | `TestSnapshotExportText` | The scene is not a screen: the program prints the text tree and exits. |
+| Feature area | Tape | GIF | Transcript | Requirements | Snapshot | Duration | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| The basic graph | `basic.tape` | `basic.gif` | `basic.ascii` | REQ-MODEL-001, REQ-RENDER-020 | `TestSnapshotBasic` | 4s | |
+| Moving a node | `drag-node.tape` | `drag-node.gif` | `drag-node.ascii` | REQ-INPUT-021, REQ-INPUT-022 | `TestSnapshotDragNode` | 5s | The gesture is a pointer drag; the tape shows the keyboard equivalent — the arrow keys nudge the focused node (REQ-KEYS-006). |
+| Connecting two nodes | `connect.tape` | `connect.gif` | `connect.ascii` | REQ-INPUT-060, REQ-INPUT-068 | `TestSnapshotConnect` | 6s | The gesture is a pointer drag from handle to handle; the tape shows the keyboard equivalent — the connect key starts the connection and the same key completes it. |
+| Reconnecting an edge | `reconnect.tape` | `reconnect.gif` | `reconnect.ascii` | REQ-INPUT-080, REQ-INPUT-081 | `TestSnapshotReconnect` | 7s | The gesture is a pointer drag from an edge's anchor; the tape shows the keyboard equivalent — the reconnect key detaches the target end. |
+| Selecting elements | `select.tape` | `select.gif` | `select.ascii` | REQ-INPUT-043, REQ-INPUT-044 | `TestSnapshotSelect` | 7s | The rubber-band itself is a pointer drag; the tape shows Enter, Ctrl+A and Escape. |
+| Selecting more than one | `multi-select.tape` | `multi-select.gif` | `multi-select.ascii` | REQ-INPUT-020, REQ-INPUT-022 | `TestSnapshotMultiSelect` | 6s | The scene rebinds the toggle to Ctrl+Space: a terminal cannot tell Ctrl+Enter from Enter, because both arrive as a carriage return. |
+| Deleting the selection | `delete.tape` | `delete.gif` | `delete.ascii` | REQ-KEYS-007, REQ-EVENT-091 | `TestSnapshotDelete` | 5s | |
+| Zooming the viewport | `pan-zoom.tape` | `pan-zoom.gif` | `pan-zoom.ascii` | REQ-VIEW-030, REQ-VIEW-040 | `TestSnapshotPanZoom` | 6s | Panning is a pointer drag on the canvas, which VHS cannot record; the tape shows the zoom keys. |
+| Framing the graph | `fit-view.tape` | `fit-view.gif` | `fit-view.ascii` | REQ-VIEW-020, REQ-VIEW-025 | `TestSnapshotFitView` | 4s | |
+| The keyboard model | `keyboard.tape` | `keyboard.gif` | `keyboard.ascii` | REQ-KEYS-004, REQ-KEYS-005, REQ-KEYS-006 | `TestSnapshotKeyboard` | 7s | Every action the pointer can perform is reachable from the keyboard. The chrome's own focus — `ctrl+g` — is not shown, because the recorder cannot send a control character. |
+| Resizing a node | `resize.tape` | `resize.gif` | `resize.ascii` | REQ-INPUT-100, REQ-INPUT-103 | `TestSnapshotResize` | 6s | The gesture is a pointer drag on a resize corner; the tape shows the keyboard equivalent — the resize key turns the arrow keys into a resize. |
+| Nested groups | `subflow.tape` | `subflow.gif` | `subflow.ascii` | REQ-SUB-001, REQ-SUB-010, REQ-SUB-011, REQ-SUB-020 | `TestSnapshotSubflow` | 5s | The children's positions are measured from the group's origin, and the last child hangs out of the group and is clipped by it. |
+| Background and controls | `chrome.tape` | `chrome.gif` | `chrome.ascii` | REQ-CHROME-001, REQ-CHROME-010, REQ-CHROME-014 | `TestSnapshotChrome` | 4s | The zoom controls sit at the bottom left. Their *actions* are the zoom keys, which the `pan-zoom` tape shows; the buttons themselves cannot be clicked in a recording, because VHS cannot send mouse events. |
+| The standard panels | `panels.tape` | `panels.gif` | `panels.ascii` | REQ-CHROME-022, REQ-CHROME-025 | `TestSnapshotPanels` | 4s | The palette lists the node types the renderer has registered. |
+| Edge types | `edge-types.tape` | `edge-types.gif` | `edge-types.ascii` | REQ-RENDER-031 | `TestSnapshotEdgeTypes` | 5s | |
+| Edge markers | `markers.tape` | `markers.gif` | `markers.ascii` | REQ-RENDER-036 | `TestSnapshotMarkers` | 6s | The five marker shapes, one per edge. |
+| Animated edges | `animated.tape` | `animated.gif` | — | REQ-RENDER-038 | `TestSnapshotAnimated` | 8s | Documentation only: an animation depends on the clock, so its recording cannot be byte-reproducible (REQ-REC-020). |
+| Node and edge toolbars | `toolbars.tape` | `toolbars.gif` | `toolbars.ascii` | REQ-RENDER-062 | `TestSnapshotToolbars` | 8s | A toolbar appears for the selected element. |
+| The zoomed-out overview | `zoomed-out.tape` | `zoomed-out.gif` | `zoomed-out.ascii` | REQ-RENDER-070, REQ-RENDER-071 | `TestSnapshotZoomedOut` | 6s | |
+| The text export | `export-text.tape` | `export-text.gif` | `export-text.ascii` | REQ-QUAL-032 | `TestSnapshotExportText` | 4s | The scene is not a screen: the program prints the text tree and exits. |
 
 ## Written
 
@@ -69,6 +69,9 @@ _(none — every feature area in the requirements has a tape)_
   toolchain, so the binaries the tapes run are built by `task tapes-build` on
   the host and put on the container's `PATH`; a tape then `Require`s the
   binary it runs.
+- The **Duration** column records how long each recording takes. A recording
+  over ten seconds needs a reason beside it, and `task check-snapshots` fails
+  when one does (REQ-REC-041).
 - Synchronisation is by `Wait+Screen /regex/`, never by `Sleep`.
 - The application is started while the recording is still hidden, and the
   recording only begins once the application has drawn. That is what makes a

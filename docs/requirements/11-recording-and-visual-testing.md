@@ -280,7 +280,7 @@ changed.
 | **Level** | Should |
 | **Statement** | A recording shall be kept short — long enough to show the feature, short enough to watch. |
 | **Rationale** | A GIF that takes fifteen seconds to explain one drag is a GIF nobody watches. |
-| **Acceptance** | Most tapes are under ten seconds; the manifest records the duration of any longer one and why. |
+| **Acceptance** | The manifest records every tape's duration, and no tape is over ten seconds without a reason next to it. `task check-snapshots` fails when a tape is longer. |
 
 ### REQ-REC-042 — Recordings are accessible
 

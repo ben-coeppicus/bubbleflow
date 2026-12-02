@@ -237,6 +237,27 @@ tasks:
             status=1
           fi
         done
+
+        # A recording should be short enough to watch. The manifest
+        # records each tape's duration, and a tape over ten seconds needs a
+        # reason next to it (REQ-REC-041).
+        for tape in {{.TAPE_DIR}}/*.tape; do
+          name=$(basename "$tape" .tape)
+          [ "$name" = "_base" ] && continue
+          duration=$(awk -F'|' -v t="$name.tape" \
+            '$0 ~ "\\`" t "\\`" {gsub(/[` ]/, "", $8); print $8}' \
+            {{.TAPE_DIR}}/manifest.md)
+          if [ -z "$duration" ]; then
+            echo "the manifest does not record the duration of: $name"
+            status=1
+            continue
+          fi
+          seconds=$(echo "$duration" | tr -dc '0-9')
+          if [ -n "$seconds" ] && [ "$seconds" -gt 10 ]; then
+            echo "the recording is longer than ten seconds: $name ($duration)"
+            status=1
+          fi
+        done
         exit $status
 
   check-recordings:

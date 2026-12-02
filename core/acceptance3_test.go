@@ -564,3 +564,50 @@ func TestTheNodeDragEventsFire(t *testing.T) {
 func timeoutAfter() <-chan time.Time {
 	return time.After(5 * time.Second)
 }
+
+// TestThePanOnScrollDirection checks REQ-VIEW-042: the wheel pans only in
+// the direction the mode allows.
+func TestThePanOnScrollDirection(t *testing.T) {
+	cases := []struct {
+		mode  PanScrollMode
+		wantX bool
+		wantY bool
+	}{
+		{mode: PanScrollFree, wantX: true, wantY: true},
+		{mode: PanScrollVertical, wantX: false, wantY: true},
+		{mode: PanScrollHorizontal, wantX: true, wantY: false},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.mode.String(), func(t *testing.T) {
+			opts := DefaultOptions()
+			opts.Interaction.ZoomOnScroll = false
+			opts.Interaction.PanOnScroll = true
+			opts.Interaction.PanOnScrollMode = tc.mode
+
+			store, err := NewStore(opts)
+			if err != nil {
+				t.Fatal(err)
+			}
+			store.SetSize(80, 30)
+
+			before := store.Viewport()
+
+			store.HandlePointer(PointerEvent{Kind: PointerWheel, X: 40, Y: 20, Count: 3})
+
+			after := store.Viewport()
+			if tc.wantX && after.X == before.X {
+				t.Errorf("the viewport did not pan sideways: %v -> %v", before, after)
+			}
+			if !tc.wantX && after.X != before.X {
+				t.Errorf("the viewport panned sideways: %v -> %v", before, after)
+			}
+			if tc.wantY && after.Y == before.Y {
+				t.Errorf("the viewport did not pan up and down: %v -> %v", before, after)
+			}
+			if !tc.wantY && after.Y != before.Y {
+				t.Errorf("the viewport panned up and down: %v -> %v", before, after)
+			}
+		})
+	}
+}
