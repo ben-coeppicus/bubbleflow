@@ -24,10 +24,24 @@ go.work.sum
 **/testdata/failures/
 *.tmp
 
-# Keys — a private key is never committed
+# Keys and credentials — a private key is never committed
 id_ed25519
 id_ed25519.pub
 *.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.crt
+.env
+.env.*
+.netrc
+.npmrc
+credentials.json
+secrets.yml
+
+# The release build
+/bubbleflow
 
 # Editors and OS
 .vscode/

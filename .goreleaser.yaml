@@ -1,0 +1,78 @@
+# .goreleaser.yaml — the release pipeline.
+#
+# GoReleaser builds the command-line interface for every platform, writes the
+# checksums, and puts it all in a GitHub release. The library itself is
+# fetched with `go get`, so there is nothing to build for it: the tag is the
+# release.
+#
+# The version is stamped into the binary with ldflags, so that
+# `bubbleflow --version` says something other than "dev".
+#
+#	go run github.com/goreleaser/goreleaser@latest release --clean
+version: 2
+
+project_name: bubbleflow
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: bubbleflow
+    main: ./cmd/bubbleflow
+    binary: bubbleflow
+    env:
+      # The version is read from the tag, and the commit from the build.
+      - CGO_ENABLED=0
+    ldflags:
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .FullCommit }}
+    goos:
+      - linux
+      - darwin
+      - windows
+      - freebsd
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: bubbleflow
+    ids:
+      - bubbleflow
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+    format: tar.gz
+    format_overrides:
+      - goos: windows
+        format: zip
+    files:
+      - README.md
+      - LICENSE
+      - CHANGELOG.md
+
+checksum:
+  name_template: "checksums.txt"
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  draft: false
+  prerelease: auto
+  footer: >-
+    The library is fetched with `go get`; this release is the command-line
+    interface.
+
+    Full notes: https://github.com/ben-coeppicus/bubbleflow/blob/main/CHANGELOG.md

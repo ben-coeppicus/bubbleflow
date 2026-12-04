@@ -8,10 +8,16 @@ on:
 permissions:
   contents: read
 
+# One run per branch: a new push supersedes the run that is still going.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: build, test and analyse
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     # The tests, the benchmarks and the static analysis run on every change
     # (REQ-QUAL-053).
@@ -25,9 +31,23 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27'
+          # The module cache and the build cache are restored between runs,
+          # so that a run does not download the whole dependency tree.
+          cache: true
+          cache-dependency-path: go.sum
 
       - name: Build
         run: go build ./...
+
+      - name: Check that go.mod is tidy
+        # A tidy module is one that `go get` can resolve without surprises.
+        run: |
+          go mod tidy
+          if ! git diff --quiet -- go.mod go.sum; then
+            echo "go.mod is not tidy: commit the result of 'go mod tidy'"
+            git diff -- go.mod go.sum
+            exit 1
+          fi
 
       - name: Test
         run: go test ./...
@@ -102,6 +122,7 @@ jobs:
   bench:
     name: benchmark
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v4
@@ -109,6 +130,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27'
+          cache: true
+          cache-dependency-path: go.sum
 
       - name: Benchmark
         run: go test ./... -bench . -benchmem
