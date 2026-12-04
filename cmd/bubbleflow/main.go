@@ -21,10 +21,31 @@ import (
 //	-ldflags "-X main.version=$(git describe --tags)"
 var version = "dev"
 
+// commit is the commit the binary was built from. It is overridden at build
+// time with
+//
+//	-ldflags "-X main.commit=$(git rev-parse HEAD)"
+var commit = "none"
+
 func main() {
-	if err := fang.Execute(context.Background(), rootCommand(), fang.WithVersion(version)); err != nil {
+	if err := fang.Execute(context.Background(), rootCommand(), fang.WithVersion(versionString())); err != nil {
 		os.Exit(1)
 	}
+}
+
+// versionString returns the version, with the commit it was built from.
+//
+// The commit is only shown when it is known: a binary built outside the
+// release pipeline has no commit, and saying "none" is more honest than
+// showing an empty string.
+func versionString() string {
+	if commit == "" || commit == "none" {
+		return version
+	}
+	if len(commit) > 7 {
+		commit = commit[:7]
+	}
+	return version + " (" + commit + ")"
 }
 
 // rootCommand builds the command tree.
