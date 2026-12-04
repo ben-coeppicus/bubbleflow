@@ -11,8 +11,9 @@ import (
 	"context"
 	"os"
 
-	"github.com/charmbracelet/fang"
 	"github.com/spf13/cobra"
+
+	"charm.land/fang/v2"
 )
 
 // version is the CLI's version. It is overridden at build time with

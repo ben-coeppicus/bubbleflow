@@ -219,6 +219,8 @@ The full policy, including what a host may and may not rely on, is in
 ## Development
 
 ```sh
+task dev         # run the demo editor with hot reload (needs air)
+task dev:watch   # rebuild on save, and run the editor in a second terminal
 task build      # build every package
 task test       # run the tests
 task lint       # gofmt, go vet and staticcheck
@@ -227,6 +229,12 @@ task check-tapes # fail if the manifest and the tapes directory disagree
 task check-snapshots # fail if a tape has no screen snapshot, or runs too long
 task check-transcripts # record, and compare the transcripts with the committed ones
 ```
+
+The hot reload rebuilds the editor on every save and starts it again in the
+same terminal. It needs [air](https://github.com/air-verse/air), and a
+little help to hand the terminal to the editor — see
+[`docs/design/development.md`](docs/design/development.md) for the whole
+loop, and for why the terminal needs that help.
 
 The recordings are made with [VHS](https://github.com/charmbracelet/vhs) in
 its official container, so a transcript produced on a laptop and a transcript

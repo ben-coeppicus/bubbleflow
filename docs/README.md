@@ -27,6 +27,7 @@ docs/
 │   ├── naming.md             the naming conventions and the full API surface
 │   ├── rendering.md          the cell canvas and how pixels become glyphs
 │   ├── recording.md          VHS tapes, docs GIFs, visual regression
+│   ├── development.md        the hot reload: air, the terminal, the editor
 │   ├── interaction.md        mouse and keyboard semantics
 │   ├── api.md                the public Go API surface
 │   └── api-stability.md      what may change, and what may not
@@ -63,6 +64,7 @@ docs/
 | Know what is decided and why | `decisions/` |
 | Know what is next | `planning/roadmap.md` |
 | Know what is still undecided | `planning/open-questions.md` |
+| Know how the editor is run while you change it | `design/development.md` |
 
 ## Decisions
 

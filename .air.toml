@@ -1,0 +1,73 @@
+# .air.toml — the hot-reload configuration.
+#
+# Air rebuilds the command-line interface whenever a Go file changes, and
+# runs the demo editor in this terminal.
+#
+#	task dev         run the demo editor with hot reload (this file)
+#	task dev:watch   rebuild only; run the editor in a second terminal
+#
+# The demo editor is a Bubble Tea program, and a Bubble Tea program needs
+# the terminal. Air starts the program it runs in a process group of its
+# own, which is in the background of the terminal, and a program that reads
+# the terminal from the background is stopped by the kernel with SIGTTIN.
+# ttyrun gives the program the foreground, which is what makes it usable.
+#
+# See docs/design/development.md for the whole development loop.
+
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  # The application, and the tool that gives it the terminal.
+  cmd = "go build -o ./tmp/bubbleflow ./cmd/bubbleflow && go build -o ./tmp/ttyrun ./internal/ttyrun"
+
+  # What air runs. The shell expands these, so the watch mode can change
+  # them without a second configuration file:
+  #
+  #	BUBBLEFLOW_DEV_BIN   the program air runs   (./tmp/ttyrun)
+  #	BUBBLEFLOW_DEV_ARGS  what that program runs (./tmp/bubbleflow demo)
+  #
+  # The program is a relative path, because air resolves it against the
+  # root of the repository.
+  entrypoint = [
+    "${BUBBLEFLOW_DEV_BIN:-./tmp/ttyrun}",
+    "${BUBBLEFLOW_DEV_ARGS:-./tmp/bubbleflow demo}",
+  ]
+
+  # Only a Go file is worth a rebuild.
+  include_ext = ["go"]
+
+  # The directories that hold nothing that is compiled into the program.
+  exclude_dir = [
+    "tmp",
+    ".git",
+    ".github",
+    ".idea",
+    ".tapes",
+    ".task",
+    "docs",
+    "examples",
+    "tapes",
+    "testdata",
+  ]
+
+  # A test file does not change what runs.
+  exclude_regex = ["_test\\.go"]
+
+  # A file whose content did not change does not need a rebuild.
+  exclude_unchanged = true
+
+  # Wait for the edits to settle before rebuilding.
+  delay = 100
+
+  # The program is interrupted before it is killed, so that it can put the
+  # terminal back the way it found it. Without this the terminal is left in
+  # the alternate screen, in raw mode, and the shell is unusable.
+  send_interrupt = true
+  kill_delay = "2s"
+
+  # A build that fails does not take the editor down: air starts the build
+  # that worked, and the error is printed over it.
+  stop_on_error = false
+
+  log = "build-errors.log"

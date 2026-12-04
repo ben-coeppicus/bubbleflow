@@ -10,6 +10,9 @@
 go.work
 go.work.sum
 
+# The binaries the hot-reload loop builds — built by `task dev`
+/tmp/
+
 # Binaries the tapes run — built by `task tapes-build`
 /.tapes/
 

@@ -34,6 +34,7 @@ The `internal/` packages are the tools and the shared fixtures:
 | `internal/flowfile` | The JSON flow format the CLI reads. |
 | `internal/hostkey` | The SSH host key. |
 | `internal/testutil` | The test harness the tea tests share. |
+| `internal/ttyrun` | The tool that hands the terminal to a program air starts. |
 
 The dependency runs one way. `model` must never import `engine`; `engine` must
 never import `render`.
@@ -79,6 +80,22 @@ gofmt -l .                                  # must print nothing
 go run honnef.co/go/tools/cmd/staticcheck@latest ./...
 go run ./examples/headless > /dev/null      # the examples must run, not just compile
 ```
+
+### The hot reload
+
+`task dev` runs the demo editor under [air](https://github.com/air-verse/air):
+it rebuilds the editor on every save and starts it again in the same
+terminal. `task dev:watch` only rebuilds, and the editor is run in a second
+terminal with `task dev:run`.
+
+The editor is a Bubble Tea program, and Bubble Tea needs the terminal. Air
+starts the program it runs in a *background* process group, and a program
+that reads the terminal from the background is stopped by the kernel with
+`SIGTTIN`. `internal/ttyrun` takes the foreground for the program before it
+starts it. It is a development tool: the library does not depend on it, and
+a program run from a shell needs none of it.
+
+The whole loop is in [`docs/design/development.md`](docs/design/development.md).
 
 The CI also enforces an **80 % coverage floor** on `model`, `engine` and
 `render`, and the **API gate**:
