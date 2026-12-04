@@ -869,6 +869,7 @@ type KeyMap struct {
     FitView        []string
     FocusSelection []string
     Cancel         []string
+    Quit           []string
 }
 
 func DefaultKeyMap() KeyMap

@@ -30,7 +30,7 @@ Press q to leave the editor.`,
 				return err
 			}
 
-			if _, err := tea.NewProgram(&demoModel{Model: m}).Run(); err != nil {
+			if _, err := tea.NewProgram(m).Run(); err != nil {
 				// An interrupt is how the program ends: the user pressed
 				// Ctrl-C, or the hot reload interrupted it. It is not a
 				// failure, and it is not worth an error message.
@@ -43,31 +43,6 @@ Press q to leave the editor.`,
 			return nil
 		},
 	}
-}
-
-// demoModel is the flow with a way out.
-//
-// The flow has no quit action of its own: how a program ends is the host's
-// business. The keyboard is in raw mode while the flow is on the screen, so
-// Ctrl-C is a keystroke and not a signal, and the program has to be told to
-// stop.
-type demoModel struct {
-	*flowtea.Model
-}
-
-// Update implements [tea.Model].
-//
-// It watches for the quit keys and passes everything else to the flow.
-func (m *demoModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if key, ok := msg.(tea.KeyPressMsg); ok {
-		switch key.String() {
-		case "q", "ctrl+c":
-			return m, tea.Quit
-		}
-	}
-
-	_, cmd := m.Model.Update(msg)
-	return m, cmd
 }
 
 // demoProgram builds the model the demo command runs.

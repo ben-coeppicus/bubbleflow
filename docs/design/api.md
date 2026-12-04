@@ -7,7 +7,8 @@
 > This document is the narrative guide: what the API is *for* and how to use it.
 > Where the two disagree, `naming.md` wins.
 >
-> The corresponding open questions are in `../planning/open-questions.md`.
+> The corresponding decisions are recorded in
+> [`../decisions/`](../decisions/README.md).
 
 ## 1. Package layout
 
@@ -811,6 +812,7 @@ type KeyMap struct {
     FitView         []string
     FocusSelection  []string
     Cancel          []string
+    Quit            []string
 }
 
 func DefaultKeyMap() KeyMap

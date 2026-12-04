@@ -16,3 +16,13 @@ func TestDefaultKeyMap(t *testing.T) {
 		t.Errorf("move steps = %v %v", k.MoveStep, k.MoveStepLarge)
 	}
 }
+
+// TestTheDefaultKeyMapBindsTheQuitKey checks that the default key map
+// leaves the program (REQ-KEYS-014).
+func TestTheDefaultKeyMapBindsTheQuitKey(t *testing.T) {
+	k := DefaultKeyMap()
+
+	if len(k.Quit) != 2 {
+		t.Errorf("quit bindings = %v", k.Quit)
+	}
+}

@@ -46,6 +46,7 @@ func keyRoles(keymap KeyMap) []struct {
 		{"FitView", keymap.FitView},
 		{"FocusSelection", keymap.FocusSelection},
 		{"Cancel", keymap.Cancel},
+		{"Quit", keymap.Quit},
 	}
 }
 

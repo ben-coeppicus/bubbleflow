@@ -99,6 +99,16 @@ type KeyMap struct {
 
 	// Cancel cancels a gesture or clears the selection. Defaults to "esc".
 	Cancel []string
+
+	// Quit asks the program to end. Defaults to "q" and "ctrl+c".
+	//
+	// It is a program action and not a graph action, so the help bar does
+	// not show it: the bar lists the keys that act on the graph, and it is
+	// at the width limit already.
+	//
+	// An empty list disables it, which is how a host keeps the key for
+	// itself (REQ-KEYS-014).
+	Quit []string
 }
 
 // DefaultKeyMap returns the default key bindings.
@@ -142,5 +152,6 @@ func DefaultKeyMap() KeyMap {
 		FitView:        []string{"1", "ctrl+0", "meta+0", "super+0"},
 		FocusSelection: []string{"f"},
 		Cancel:         []string{"esc"},
+		Quit:           []string{"q", "ctrl+c"},
 	}
 }

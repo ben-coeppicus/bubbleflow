@@ -56,6 +56,11 @@ type Store struct {
 	// heldKeys are the keys the user is holding.
 	heldKeys map[string]bool
 
+	// quitRequested records that the user asked the program to end. The
+	// engine does not end anything: it says that the request was made
+	// (REQ-KEYS-014).
+	quitRequested bool
+
 	// edgePaths caches the flow-space path of every edge, and edgePathRev
 	// is the revision it was computed at. A change to the graph throws the
 	// cache away (REQ-QUAL-014).

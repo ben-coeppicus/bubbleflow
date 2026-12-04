@@ -104,6 +104,8 @@ func (s *Store) handleKeyLocked(ev model.KeyEvent, d *deferred) bool {
 		return s.fitViewLocked(FitViewOptions{}) == nil
 	case "FocusSelection":
 		return s.focusSelectionLocked()
+	case "Quit":
+		return s.handleQuitLocked()
 	}
 
 	return false

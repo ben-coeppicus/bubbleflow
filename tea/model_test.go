@@ -315,3 +315,36 @@ func TestTheFrameIsReusedWhenNothingChanged(t *testing.T) {
 		t.Error("the frame should be reused when nothing has changed")
 	}
 }
+
+// TestTheQuitKeyEndsTheProgram checks that the quit key asks Bubble Tea to
+// end the program.
+//
+// The messages are the ones a terminal sends: "q" is a printable character,
+// and "ctrl+c" is the control code with the control modifier.
+func TestTheQuitKeyEndsTheProgram(t *testing.T) {
+	keys := []tea.KeyPressMsg{
+		{Code: 'q', Text: "q"},
+		{Code: 'c', Mod: tea.ModCtrl},
+	}
+
+	for _, key := range keys {
+		flow := testModel(t)
+
+		_, cmd := flow.Update(key)
+		if cmd == nil {
+			t.Errorf("the program does not end on %q", key.String())
+		}
+	}
+}
+
+// TestTheQuitKeyIsIgnoredWhileTheFlowIsSuspended checks that a suspended
+// flow does not end the program: the host owns the keys while it is.
+func TestTheQuitKeyIsIgnoredWhileTheFlowIsSuspended(t *testing.T) {
+	flow := testModel(t)
+	flow.Suspend()
+
+	_, cmd := flow.Update(tea.KeyPressMsg{Code: 'q', Text: "q"})
+	if cmd != nil {
+		t.Error("a suspended flow ends the program")
+	}
+}

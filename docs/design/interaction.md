@@ -225,7 +225,21 @@ are selected, all of them move together. `Shift`+arrow uses `MoveStepLarge`
 
 All of these are configurable and individually disableable.
 
-### 2.5 Event consumption
+### 2.5 Quitting
+
+`Q` and `Ctrl+C` ask the program to end. The binding lives in the key map
+(`KeyMap.Quit`), like every other binding, and a host may rebind it or set
+it to an empty list to keep the key for itself.
+
+The engine does not end anything: it records the request
+(`Store.QuitRequested()`), because it has no program to end. The adapter
+turns the request into Bubble Tea's `tea.Quit`.
+
+The help bar does not show the binding. The bar lists the keys that act on
+the graph, and it is at the width limit already; the quit key is documented
+here and in the key map itself.
+
+### 2.6 Event consumption
 
 `Handle(msg)` returns `(handled bool, cmd tea.Cmd)`. The flow handles a key only
 if it is bound in the `KeyMap`. Unbound keys are never consumed, so host apps can

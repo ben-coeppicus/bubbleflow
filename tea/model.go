@@ -304,10 +304,14 @@ func (m *Model) handle(msg tea.Msg) (bool, tea.Cmd) {
 		if !m.enabled {
 			return false, nil
 		}
-		if m.store.HandleKey(keyEvent(msg)) {
-			return true, nil
+		handled := m.store.HandleKey(keyEvent(msg))
+		if m.store.QuitRequested() {
+			// The user asked the program to end. The engine only records
+			// the request; ending the program is the adapter's job
+			// (REQ-KEYS-014).
+			return true, tea.Quit
 		}
-		return false, nil
+		return handled, nil
 
 	case tea.KeyReleaseMsg:
 		if !m.enabled {

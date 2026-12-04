@@ -535,7 +535,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The default key map shall bind: `Delete`/`Backspace` → delete selection; `Tab`/`Shift+Tab` → cycle focus; `Enter`/`Space` → select focused; arrows → nudge; `Ctrl/Cmd+A` → select all; `Ctrl/Cmd+0` → fit view; `+`/`-` → zoom; `0` → reset zoom; `Shift+F` → focus selection; `Ctrl+G` → move the focus onto the chrome; `Esc` → clear selection / cancel gesture. |
+| **Statement** | The default key map shall bind: `Delete`/`Backspace` → delete selection; `Tab`/`Shift+Tab` → cycle focus; `Enter`/`Space` → select focused; arrows → nudge; `Ctrl/Cmd+A` → select all; `Ctrl/Cmd+0` → fit view; `+`/`-` → zoom; `0` → reset zoom; `Shift+F` → focus selection; `Ctrl+G` → move the focus onto the chrome; `Esc` → clear selection / cancel gesture; `Q`/`Ctrl+C` → quit (REQ-KEYS-014). |
 | **Rationale** | A complete keyboard model is the primary interaction path (Q-10). |
 | **Acceptance** | Every action listed is reachable without a mouse. |
 | **Notes** | `Ctrl+G` moves the focus onto the chrome, and cycles through the controls; `Enter` activates the focused one (REQ-CHROME-012). The key is separate from `Tab` so that the flow does not take `Tab` away from the host. See ADR-0015. |
@@ -645,6 +645,17 @@ the usual source of bugs, so precedence is specified explicitly.
 | **Edge cases** | An element with `Focusable == false` is not focused: the pointer and the keyboard agree on which elements can hold the focus. The chrome focus is cleared when the pointer works on the graph — the graph and the chrome do not hold the focus at the same time (REQ-CHROME-012). |
 | **Notes** | The focus itself is introduced by REQ-KEYS-004. A pointer *click* on the canvas does not clear the focus, for the same reason `Escape` does not: the focus stays where it is until something moves it (REQ-KEYS-009). |
 
+### REQ-KEYS-014 — Quitting
+
+| | |
+| --- | --- |
+| **Level** | Must |
+| **Statement** | The key map shall bind a *quit* key, and the flow shall report that the user asked the program to end. |
+| **Rationale** | A program that cannot be left from the keyboard is a program that has to be killed. The binding belongs in the key map, because that is where every binding lives (REQ-KEYS-001), and the flow is what owns the keyboard. |
+| **Acceptance** | The default key map binds `q` and `ctrl+c`. Pressing one of them ends the Bubble Tea program. A host may rebind or disable the binding (REQ-KEYS-010). |
+| **Edge cases** | The request is sticky: it stays until the program ends. The key works while a gesture is in progress, so the user is never trapped in one. A suspended flow does not end the program — the host owns the keys while it is (REQ-KEYS-012). |
+| **Notes** | The engine records the request and does not end anything: it has no program to end. The adapter turns the request into `tea.Quit`. The help bar does not show the binding: the bar lists the keys that act on the graph, and it is at the width limit already (REQ-CHROME-024). |
+
 ---
 
 ## 11. Traceability
@@ -667,6 +678,7 @@ the usual source of bugs, so precedence is specified explicitly.
 | REQ-KEYS-009 | Escape handling in Svelte Flow |
 | REQ-KEYS-010…012 | `disableKeyboardA11y` (partial) |
 | REQ-KEYS-013 | (new — the pointer moves the focus, so that the pointer and the keyboard agree) |
+| REQ-KEYS-014 | (new — the program can be left from the keyboard) |
 
 ---
 

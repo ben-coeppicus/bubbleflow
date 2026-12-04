@@ -22,7 +22,7 @@ go run ./internal/reqmap --write
 | `model/geometry.go` | `REQ-MODEL-001`, `REQ-MODEL-002`, `REQ-MODEL-004`, `REQ-VIEW-001`, `REQ-VIEW-002` |
 | `model/gesture.go` | `REQ-EVENT-002`, `REQ-STORE-002` |
 | `model/input.go` | `REQ-INPUT-001`, `REQ-INPUT-002`, `REQ-INPUT-003`, `REQ-INPUT-122`, `REQ-STORE-041`, `REQ-STORE-042` |
-| `model/keymap.go` | `REQ-KEYS-001`, `REQ-KEYS-003`, `REQ-KEYS-011`, `REQ-KEYS-011a` |
+| `model/keymap.go` | `REQ-KEYS-001`, `REQ-KEYS-003`, `REQ-KEYS-011`, `REQ-KEYS-011a`, `REQ-KEYS-014` |
 | `model/keymap_check.go` | `REQ-INPUT-005`, `REQ-KEYS-004`, `REQ-KEYS-006` |
 | `model/keys.go` | `REQ-KEYS-006`, `REQ-KEYS-011` |
 | `model/layout.go` | `REQ-OUT-001` |
@@ -43,10 +43,11 @@ go run ./internal/reqmap --write
 | `engine/layout.go` | `REQ-OUT-001` |
 | `engine/options.go` | `REQ-EVENT-001`, `REQ-INPUT-024`, `REQ-INPUT-062`, `REQ-INPUT-121`, `REQ-INPUT-122`, `REQ-MODEL-021`, `REQ-STORE-001`, `REQ-STORE-007`, `REQ-VIEW-003`, `REQ-VIEW-006`, `REQ-VIEW-013`, `REQ-VIEW-014`, `REQ-VIEW-050` |
 | `engine/pan.go` | `REQ-EVENT-070`, `REQ-EVENT-071`, `REQ-INPUT-040`, `REQ-INPUT-041`, `REQ-INPUT-042`, `REQ-INPUT-043`, `REQ-VIEW-032` |
+| `engine/quit.go` | `REQ-KEYS-014` |
 | `engine/resize.go` | `REQ-INPUT-101`, `REQ-INPUT-102`, `REQ-INPUT-103` |
 | `engine/select.go` | `REQ-INPUT-043`, `REQ-INPUT-045` |
 | `engine/snapshot.go` | `REQ-VIEW-022`, `REQ-VIEW-024` |
-| `engine/store.go` | `REQ-EVENT-004`, `REQ-EVENT-010`, `REQ-EVENT-060`, `REQ-EVENT-080`, `REQ-INPUT-067`, `REQ-MODEL-016`, `REQ-MODEL-022`, `REQ-MODEL-030`, `REQ-MODEL-032`, `REQ-MODEL-040`, `REQ-QUAL-014`, `REQ-STORE-001`, `REQ-STORE-002`, `REQ-STORE-004`, `REQ-STORE-005`, `REQ-STORE-006`, `REQ-STORE-012`, `REQ-STORE-015`, `REQ-STORE-020`, `REQ-STORE-021`, `REQ-STORE-022`, `REQ-STORE-023`, `REQ-STORE-030`, `REQ-STORE-031`, `REQ-STORE-050`, `REQ-STORE-061`, `REQ-SUB-003`, `REQ-SUB-033`, `REQ-VIEW-003`, `REQ-VIEW-004`, `REQ-VIEW-005`, `REQ-VIEW-010`, `REQ-VIEW-011`, `REQ-VIEW-012`, `REQ-VIEW-013`, `REQ-VIEW-015`, `REQ-VIEW-020`, `REQ-VIEW-021`, `REQ-VIEW-022`, `REQ-VIEW-023`, `REQ-VIEW-025`, `REQ-VIEW-026`, `REQ-VIEW-027`, `REQ-VIEW-030`, `REQ-VIEW-031`, `REQ-VIEW-032`, `REQ-VIEW-041`, `REQ-VIEW-060`, `REQ-VIEW-062`, `REQ-VIEW-063` |
+| `engine/store.go` | `REQ-EVENT-004`, `REQ-EVENT-010`, `REQ-EVENT-060`, `REQ-EVENT-080`, `REQ-INPUT-067`, `REQ-KEYS-014`, `REQ-MODEL-016`, `REQ-MODEL-022`, `REQ-MODEL-030`, `REQ-MODEL-032`, `REQ-MODEL-040`, `REQ-QUAL-014`, `REQ-STORE-001`, `REQ-STORE-002`, `REQ-STORE-004`, `REQ-STORE-005`, `REQ-STORE-006`, `REQ-STORE-012`, `REQ-STORE-015`, `REQ-STORE-020`, `REQ-STORE-021`, `REQ-STORE-022`, `REQ-STORE-023`, `REQ-STORE-030`, `REQ-STORE-031`, `REQ-STORE-050`, `REQ-STORE-061`, `REQ-SUB-003`, `REQ-SUB-033`, `REQ-VIEW-003`, `REQ-VIEW-004`, `REQ-VIEW-005`, `REQ-VIEW-010`, `REQ-VIEW-011`, `REQ-VIEW-012`, `REQ-VIEW-013`, `REQ-VIEW-015`, `REQ-VIEW-020`, `REQ-VIEW-021`, `REQ-VIEW-022`, `REQ-VIEW-023`, `REQ-VIEW-025`, `REQ-VIEW-026`, `REQ-VIEW-027`, `REQ-VIEW-030`, `REQ-VIEW-031`, `REQ-VIEW-032`, `REQ-VIEW-041`, `REQ-VIEW-060`, `REQ-VIEW-062`, `REQ-VIEW-063` |
 | `engine/subflow.go` | `REQ-SUB-021`, `REQ-SUB-022` |
 | `engine/text.go` | `REQ-SUB-002` |
 | `render/braille.go` | `REQ-RENDER-039` |
@@ -63,7 +64,7 @@ go run ./internal/reqmap --write
 | `render/theme.go` | `REQ-CHROME-041`, `REQ-QUAL-031`, `REQ-QUAL-041` |
 | `panels/panels.go` | `REQ-CHROME-022`, `REQ-CHROME-023a`, `REQ-CHROME-024`, `REQ-CHROME-025` |
 | `tea/input.go` | `REQ-CHROME-011` |
-| `tea/model.go` | `REQ-CHROME-023`, `REQ-CHROME-033`, `REQ-EVENT-010`, `REQ-INPUT-120`, `REQ-INPUT-140`, `REQ-KEYS-012`, `REQ-QUAL-001`, `REQ-QUAL-040`, `REQ-RENDER-083`, `REQ-VIEW-040`, `REQ-VIEW-060` |
+| `tea/model.go` | `REQ-CHROME-023`, `REQ-CHROME-033`, `REQ-EVENT-010`, `REQ-INPUT-120`, `REQ-INPUT-140`, `REQ-KEYS-012`, `REQ-KEYS-014`, `REQ-QUAL-001`, `REQ-QUAL-040`, `REQ-RENDER-083`, `REQ-VIEW-040`, `REQ-VIEW-060` |
 | `internal/testutil/screen.go` | `REQ-QUAL-010`, `REQ-QUAL-024a`, `REQ-REC-005`, `REQ-REC-030`, `REQ-REC-031`, `REQ-REC-032`, `REQ-REC-033` |
 | `.github/workflows/ci.yml` | `REQ-QUAL-025`, `REQ-QUAL-050`, `REQ-QUAL-052`, `REQ-QUAL-053`, `REQ-QUAL-054` |
 | `.github/workflows/tapes.yml` | `REQ-REC-010`, `REQ-REC-021` |
@@ -79,6 +80,7 @@ go run ./internal/reqmap --write
 | `model/change_test.go` | `REQ-QUAL-020` |
 | `model/example_test.go` | `REQ-QUAL-052`, `REQ-SUB-001` |
 | `model/geometry_test.go` | `REQ-QUAL-020` |
+| `model/keymap_test.go` | `REQ-KEYS-014` |
 | `model/keys_test.go` | `REQ-KEYS-004` |
 | `model/node_test.go` | `REQ-MODEL-011`, `REQ-MODEL-013` |
 | `model/path_test.go` | `REQ-QUAL-020`, `REQ-QUAL-024` |

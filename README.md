@@ -150,6 +150,7 @@ click target.
 | `f` | Frame the selection |
 | `Ctrl+G` | Move the focus onto the zoom controls, then `Enter` to press one |
 | `Esc` | Cancel a gesture, or clear the selection |
+| `q` / `Ctrl+C` | Leave the program |
 
 The bindings are the terminal's own names, so `Ctrl+A` is `Meta+A` on a Mac.
 A binding is a list, so `Cmd+A` works too.
@@ -162,6 +163,12 @@ Every binding is overridable, and every action is a key in one struct:
 ```go
 opts := engine.DefaultOptions()
 opts.Interaction.KeyMap.Delete = []string{"x", "backspace"}
+```
+
+A host that wants a key for itself takes it, by emptying the binding:
+
+```go
+opts.Interaction.KeyMap.Quit = nil
 ```
 
 The controls are drawn at the bottom left, and the lock button stops the
