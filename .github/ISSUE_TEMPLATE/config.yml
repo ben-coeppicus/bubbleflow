@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security vulnerability
+    url: https://github.com/ben-coeppicus/bubbleflow/blob/main/SECURITY.md
+    about: Please report it privately, not as an issue.
+  - name: A question about the API
+    url: https://github.com/ben-coeppicus/bubbleflow/discussions
+    about: Ask about how to use the library, rather than reporting a problem with it.

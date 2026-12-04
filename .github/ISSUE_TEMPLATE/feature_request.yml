@@ -1,0 +1,67 @@
+name: Feature request
+description: Something the library should be able to do
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The project has an explicit list of non-goals, in
+        `docs/requirements/10-out-of-scope.md`. A request that is on that
+        list will not be taken, so it is worth reading first — and saying
+        what you would do without it is usually more useful than the request
+        itself.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what gets in the way
+      placeholder: |
+        I want to lay out a graph automatically, but there is no layout
+        engine, so every graph I build is positioned by hand.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you have in mind
+      description: What the library should do, and how a host would use it
+      placeholder: |
+        A `model.Layout` implementation that the host passes to
+        `Store.ApplyLayout`, the way the built-in layout is passed today.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What you have tried, or what the terminal offers instead
+    validations:
+      required: false
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where does this belong?
+      description: The packages are model (values), engine (state), render (drawing), panels (chrome), tea (the adapter).
+      options:
+        - "model — the graph and its geometry"
+        - "engine — the store and the interaction machine"
+        - "render — the drawing"
+        - "panels — the chrome"
+        - "tea — the Bubble Tea adapter"
+        - "The command-line interface"
+        - "Only the documentation"
+        - "I am not sure"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: api
+    attributes:
+      label: Would this change the public API?
+      options:
+        - label: It would add a new exported identifier, or change an existing one.
+          required: false
