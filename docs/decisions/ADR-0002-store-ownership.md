@@ -1,5 +1,10 @@
 # ADR-0002 — Uncontrolled store with a fine-grained change stream
 
+> **Amended by [ADR-0019](ADR-0019-the-model-and-the-engine.md).** The decision
+> stands — the store is uncontrolled, and the change stream is fine-grained — but
+> the identifiers it names have moved: `core.Store` is `engine.Store`, and
+> `core.Change` and `core.ChangeSet` are `model.Change` and `model.ChangeSet`.
+
 - **Status:** Accepted
 - **Date:** 2026-11-30
 - **Deciders:** ben-coeppicus

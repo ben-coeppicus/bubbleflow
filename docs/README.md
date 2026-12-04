@@ -19,8 +19,8 @@ docs/
 ├── vision.md              ← why we exist, goals, non-goals, the browser→terminal map
 ├── porting-from-svelteflow.md   ← coming from Svelte Flow? the map between the two
 ├── recordings.md          ← every feature area, with its recording and transcript
-├── reference/             ← what we are porting, and what we build on
-│   ├── svelteflow.md         the exhaustive Svelte Flow feature inventory
+├── assets/                ← the recordings, as GIFs
+├── reference/             ← what we build on
 │   └── charm-ecosystem.md    every Charm library, its capabilities, and our use
 ├── design/                ← how it works
 │   ├── architecture.md       packages, the data model, the state model, pipelines
@@ -43,11 +43,9 @@ docs/
 │   ├── 08-subflows.md        grouping & nesting        (full depth)
 │   ├── 09-quality.md         performance, testing, a11y (full depth)
 │   ├── 10-out-of-scope.md    explicit non-goals        (full depth)
-│   └── 11-recording-and-visual-testing.md  tapes + regression (full depth)
+│   ├── 11-recording-and-visual-testing.md  tapes + regression (full depth)
+│   └── map.md                which file answers which requirement (generated)
 ├── decisions/             ← Architecture Decision Records
-└── planning/
-    ├── roadmap.md              phases and exit criteria
-    └── open-questions.md       unresolved decisions
 ```
 
 ## Reading order
@@ -57,14 +55,12 @@ docs/
 | Understand the ambition in 5 minutes | `vision.md` |
 | Port an existing Svelte Flow app | `porting-from-svelteflow.md` |
 | See what the editor looks like | `recordings.md` |
-| Know exactly what Svelte Flow does | `reference/svelteflow.md` |
 | Know exactly what we build on | `reference/charm-ecosystem.md` |
 | Know what the library shall do | `requirements/` |
 | Know how it works | `design/` |
 | Know what is decided and why | `decisions/` |
-| Know what is next | `planning/roadmap.md` |
-| Know what is still undecided | `planning/open-questions.md` |
 | Know how the editor is run while you change it | `design/development.md` |
+| Know which file answers which requirement | `requirements/map.md` |
 
 ## Decisions
 
@@ -88,6 +84,8 @@ docs/
 | [0016](decisions/ADR-0016-the-subflow-model.md) | The subflow model: relative positions and clipping |
 | [0017](decisions/ADR-0017-dangling-edges.md) | Dangling edges are kept and reported |
 | [0018](decisions/ADR-0018-viewport-animation.md) | Viewport animation: duration and easing, driven by the adapter |
+| [0019](decisions/ADR-0019-the-model-and-the-engine.md) | The engine is split into `model` and `engine` |
+| [0020](decisions/ADR-0020-chrome-button-sizing.md) | The chrome's buttons are sized from their glyphs |
 
 Module path: `github.com/ben-coeppicus/bubbleflow`.
 
@@ -95,8 +93,9 @@ Module path: `github.com/ben-coeppicus/bubbleflow`.
 
 - **Requirement IDs** are `REQ-<AREA>-<n>` (e.g. `REQ-VIEW-004`). IDs are stable;
   retired requirements are marked *withdrawn* rather than deleted.
-- **Decision IDs** are `Q-nn` in `planning/open-questions.md`, and `ADR-nnnn` in
-  `decisions/`.
+- **Decision IDs** are `Q-nn`, and they are recorded in the decision log of
+  the requirement batches; the decisions that were expensive to reverse are
+  recorded as `ADR-nnnn` in `decisions/`.
 - Anything marked **[BLOCKED: Q-nn]** in a spec is waiting on that question.
 - Status legend: `Draft` — written but not agreed. `Agreed` — reviewed and binding.
   `Superseded` — replaced, kept for history.

@@ -53,6 +53,19 @@ format is deliberately not a save file: it holds no viewport, no selection and
 no history, so two files that describe the same graph are byte-identical and
 diff cleanly.
 
+The format is a public package — [`flowfile`](https://pkg.go.dev/github.com/ben-coeppicus/bubbleflow/flowfile) —
+so a host can read and write it too:
+
+```go
+f, err := flowfile.Load("pipeline.json")
+if err != nil {
+	return err
+}
+if err := f.Apply(store); err != nil {
+	return err
+}
+```
+
 ## `serve`
 
 ```sh

@@ -314,7 +314,7 @@ and hygiene.
 | **Statement** | The library shall follow semantic versioning. Breaking changes to the `model`, `engine` and `render` packages shall require a major version. |
 | **Rationale** | Hosts depend on the API. |
 | **Acceptance** | CI compares the exported API with the committed baseline in `internal/apidiff/baseline.txt` and fails when it has changed without the baseline being updated. The comparison sees changed signatures, changed struct fields and changed constant values, not only changed names. |
-| **Notes** | The policy is written out in [`../../design/api-stability.md`](../../design/api-stability.md). The gate is `go run ./internal/apidiff --check`, and it uses `golang.org/x/exp/apidiff`. |
+| **Notes** | The policy is written out in [`../design/api-stability.md`](../design/api-stability.md). The gate is `go run ./internal/apidiff --check`, and it uses `golang.org/x/exp/apidiff`. |
 
 ### REQ-QUAL-061 — Deprecation policy
 
@@ -323,7 +323,7 @@ and hygiene.
 | **Level** | Should |
 | **Statement** | A deprecated identifier shall be marked `// Deprecated:` in its doc comment and kept for at least one minor release. |
 | **Rationale** | Gives hosts time to migrate. |
-| **Acceptance** | The policy is written out in [`../../design/api-stability.md`](../../design/api-stability.md), and every deprecated identifier in the library carries the marker. |
+| **Acceptance** | The policy is written out in [`../design/api-stability.md`](../design/api-stability.md), and every deprecated identifier in the library carries the marker. |
 
 ---
 

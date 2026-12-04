@@ -1,5 +1,10 @@
 # ADR-0012 — Naming conventions
 
+> **Amended by [ADR-0019](ADR-0019-the-model-and-the-engine.md).** The
+> conventions stand, and the identifier list in
+> [`../design/naming.md`](../design/naming.md) is the current one. The names it
+> gives for the engine package are stale: `core` is now `model` and `engine`.
+
 - **Status:** Accepted
 - **Date:** 2026-11-30
 - **Deciders:** ben-coeppicus

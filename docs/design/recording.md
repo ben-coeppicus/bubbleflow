@@ -495,7 +495,7 @@ repeated frames.
 So the transcripts are normalised before they are compared: the ANSI sequences
 are stripped, the trailing spaces on each line are removed, empty frames are
 dropped, and consecutive identical frames collapse into one
-([internal/transcript](../internal/transcript/transcript.go)).
+([internal/transcript](../../internal/transcript/transcript.go)).
 
 `task check-transcripts` records every tape and compares the normalised
 transcripts with the committed ones. A transcript that captured **nothing** is a

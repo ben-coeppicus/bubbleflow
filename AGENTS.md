@@ -22,6 +22,7 @@ API gate still has to be re-accepted, and the change has to be deliberate.
 | `render` | The renderer: a snapshot becomes a cell buffer. | `model`, `engine` |
 | `panels` | The standard chrome panels: the help bar, the inspector, the palette. | `model`, `engine`, `render` |
 | `tea` | The Bubble Tea adapter. | all of the above |
+| `flowfile` | The JSON flow format: the CLI reads it, and a host can too. | `model`, `engine` |
 
 The `internal/` packages are the tools and the shared fixtures:
 
@@ -31,7 +32,6 @@ The `internal/` packages are the tools and the shared fixtures:
 | `internal/reqmap` | The generator for the requirement map. |
 | `internal/transcript` | The tape transcripts and the checks against them. |
 | `internal/demo` | The demo graph, shared by the CLI and the examples. |
-| `internal/flowfile` | The JSON flow format the CLI reads. |
 | `internal/hostkey` | The SSH host key. |
 | `internal/testutil` | The test harness the tea tests share. |
 | `internal/ttyrun` | The tool that hands the terminal to a program air starts. |
@@ -179,7 +179,7 @@ When you change behaviour:
 | [`docs/design/naming.md`](docs/design/naming.md) | The naming conventions, and the full identifier list. |
 | [`docs/design/api-stability.md`](docs/design/api-stability.md) | What may change, and what may not. |
 | [`docs/decisions/`](docs/decisions/) | The decisions that were expensive to reverse, and why. |
-| [`docs/planning/`](docs/planning/) | The roadmap and the open questions. |
+| [`docs/design/development.md`](docs/design/development.md) | The development loop: the commands, the gates and the hot reload. |
 
 A decision that is expensive to reverse gets an ADR in `docs/decisions/`, and
 the index in that directory's README is updated with it.

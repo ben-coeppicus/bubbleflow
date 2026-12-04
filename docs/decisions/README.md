@@ -72,7 +72,3 @@ The full identifier list is in [`../design/naming.md`](../design/naming.md).
 ADR-0017 and ADR-0018 settle two things the requirements left open: what the
 library does with an edge whose endpoints are missing, and how an animated
 viewport is driven without putting a clock inside the engine.
-
-ADR-0011 and ADR-0012 together settle the *shape* of the public API: how options
-are grouped, what renderers receive, and how every exported identifier is named.
-The full identifier list is in [`../design/naming.md`](../design/naming.md).

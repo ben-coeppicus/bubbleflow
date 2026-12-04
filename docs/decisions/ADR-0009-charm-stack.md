@@ -1,5 +1,9 @@
 # ADR-0009 — Charm stack selection and dependency boundaries
 
+> **Amended by [ADR-0019](ADR-0019-the-model-and-the-engine.md).** The decision
+> stands — the Charm stack is adopted widely, and each package is bounded — but
+> the package that depends on Lip Gloss is now `model` rather than `core`.
+
 - **Status:** Accepted
 - **Date:** 2026-11-30
 - **Deciders:** ben-coeppicus

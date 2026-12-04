@@ -2,13 +2,28 @@
 
 **A node-based editor, workflow editor and diagram library for the terminal.**
 
+[![CI](https://github.com/ben-coeppicus/bubbleflow/actions/workflows/ci.yml/badge.svg)](https://github.com/ben-coeppicus/bubbleflow/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/ben-coeppicus/bubbleflow.svg)](https://pkg.go.dev/github.com/ben-coeppicus/bubbleflow)
+[![Go version](https://img.shields.io/badge/go-1.27%2B-blue.svg)](https://go.dev)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 `bubbleflow` is a Go library for building node graphs inside a terminal —
 modelled on [Svelte Flow](https://svelteflow.dev), built on the
 [Charm](https://charm.sh) ecosystem, and rendering into a character-cell
 canvas rather than into a DOM.
 
+```sh
+go get github.com/ben-coeppicus/bubbleflow/model
+go get github.com/ben-coeppicus/bubbleflow/engine
+go get github.com/ben-coeppicus/bubbleflow/render
+go get github.com/ben-coeppicus/bubbleflow/panels
+go get github.com/ben-coeppicus/bubbleflow/tea
 ```
-go get github.com/ben-coeppicus/bubbleflow
+
+The command-line interface is installed on its own:
+
+```sh
+go install github.com/ben-coeppicus/bubbleflow/cmd/bubbleflow@latest
 ```
 
 ---
@@ -24,6 +39,9 @@ go get github.com/ben-coeppicus/bubbleflow
   tests possible.
 - **An adapter.** `tea` wires the two to Bubble Tea, translating keys and
   mouse events and turning frames into views.
+- **A file format.** `flowfile` reads and writes the JSON the CLI reads: a
+  plain description of a graph, deliberately not a save file, so two files
+  that describe the same graph are byte-identical.
 - **A CLI.** `bubbleflow demo`, `bubbleflow render <file>` and
   `bubbleflow serve` — the last one serves the editor over SSH.
 - **A stable API.** `model`, `engine` and `render` follow semantic versioning,
@@ -218,10 +236,25 @@ The full policy, including what a host may and may not rely on, is in
 | [`docs/requirements/`](docs/requirements/) | What it shall do, batch by batch |
 | [`docs/design/`](docs/design/) | How it works |
 | [`docs/design/api-stability.md`](docs/design/api-stability.md) | What may change, and what may not |
+| [`docs/design/development.md`](docs/design/development.md) | The development loop, and the hot reload |
 | [`docs/decisions/`](docs/decisions/) | The decisions, and why they were taken |
 | [`docs/recordings.md`](docs/recordings.md) | Every feature area, with its recording and its transcript |
 | [`docs/porting-from-svelteflow.md`](docs/porting-from-svelteflow.md) | Coming from Svelte Flow? |
 | [`examples/README.md`](examples/README.md) | The examples, and what each one shows |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to contribute |
+
+## Versions
+
+The library follows [semantic versioning](https://semver.org). A breaking
+change to `model`, `engine` or `render` needs a major version, and CI
+compares the exported API against a committed baseline to make sure of it.
+
+| | |
+| --- | --- |
+| **Go** | 1.27 or newer. |
+| **The library** | `go get github.com/ben-coeppicus/bubbleflow/model` and the other packages. |
+| **The CLI** | `go install github.com/ben-coeppicus/bubbleflow/cmd/bubbleflow@latest`, or a binary from the [releases](https://github.com/ben-coeppicus/bubbleflow/releases). |
+| **The changelog** | [`CHANGELOG.md`](CHANGELOG.md). |
 
 ## Development
 
@@ -258,4 +291,4 @@ go run ./internal/apidiff --check  # fail if the API changed
 
 ## License
 
-MIT.
+[MIT](LICENSE) © 2026 Ben Cöppicus.

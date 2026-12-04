@@ -75,11 +75,11 @@ build the gap ourselves.
 ### Our use
 | Capability | Use in bubbleflow |
 | --- | --- |
-| `tea.Model` | The `tea` package's `Model` wraps a `core.Store` + `render.Renderer`. |
+| `tea.Model` | The `tea` package's `Model` wraps an `engine.Store` + `render.Renderer`. |
 | `tea.View` | Built from `lipgloss.Canvas.Render()`. `MouseMode` set to `MouseModeCellMotion` so we get motion events while dragging. |
 | `tea.WindowSizeMsg` | Resizes the canvas; triggers a re-render and a `fitView` if requested. |
-| `tea.KeyPressMsg` | Dispatched through the `core.KeyMap`. Unbound keys are *not* consumed. |
-| `tea.Mouse*Msg` | Translated into `core.PointerEvent` and fed to the interaction state machine. |
+| `tea.KeyPressMsg` | Dispatched through the `model.KeyMap`. Unbound keys are *not* consumed. |
+| `tea.Mouse*Msg` | Translated into `model.PointerEvent` and fed to the interaction state machine. |
 | `tea.Tick` / `tea.Every` | Drive viewport animations and animated edges. |
 | `tea.Sequence` | Order the "start drag → move → end" event processing deterministically. |
 | `tea.Program` opts | The adapter asks for alt screen + mouse; the host can override. |
@@ -543,16 +543,16 @@ This is the important half of the audit. Everything below we build ourselves.
 
 | Missing piece | Why nothing in Charm provides it | What we build |
 | --- | --- | --- |
-| **Graph model** (nodes, edges, handles, subflows) | No graph library in the Charm set | `core.Node`, `core.Edge`, `core.Handle`, `core.Store` |
-| **Edge routing geometry** (orthogonal / straight / smoothstep / bezier control points) | Pure geometry, not a terminal concern | `core/path.go`, ported from `@xyflow/system` |
-| **Flow-space ↔ screen-space transform** | Specific to graph editors | `core.Viewport.Project/Unproject` |
+| **Graph model** (nodes, edges, handles, subflows) | No graph library in the Charm set | `model.Node`, `model.Edge`, `model.Handle`, `engine.Store` |
+| **Edge routing geometry** (orthogonal / straight / smoothstep / bezier control points) | Pure geometry, not a terminal concern | `model/path.go`, ported from `@xyflow/system` |
+| **Flow-space ↔ screen-space transform** | Specific to graph editors | `model.Viewport.Project/Unproject` |
 | **Direction-aware line rasterisation into cells** | `cellbuf` has cells but no line drawing | `render/edges.go` — our glyph-selection rasteriser |
-| **Node/edge hit-testing** | `Compositor.Hit` is layer-bounding-box only; edges need distance-based hit-testing | `core` geometric hit-testing |
-| **Subflow semantics** (relative positions, clipping, expand-parent) | Graph-specific | `core` |
-| **Interaction state machine** | Bubble Tea delivers events but has no gesture semantics | `core/interaction.go` |
+| **Node/edge hit-testing** | `Compositor.Hit` is layer-bounding-box only; edges need distance-based hit-testing | `engine` geometric hit-testing |
+| **Subflow semantics** (relative positions, clipping, expand-parent) | Graph-specific | `model` and `engine` |
+| **Interaction state machine** | Bubble Tea delivers events but has no gesture semantics | `engine/interaction.go` |
 | **Culling / viewport-aware rendering** | Graph-specific | `render` |
 | **Minimap** | Graph-specific | *(removed from our feature set — REQ-OUT-011)* |
-| **Layout algorithms** | dagre/ELK are separate projects; `uv/layout` is a *box* layout engine, not a graph layout | `core.Layout` interface + optional implementations |
+| **Layout algorithms** | dagre/ELK are separate projects; `uv/layout` is a *box* layout engine, not a graph layout | `model.Layout` interface + optional implementations |
 
 ### The one gap in Lip Gloss we must bridge
 `lipgloss.Style` and `uv.Style` are different types with no public converter.
@@ -569,7 +569,7 @@ converter for the properties we support.
 ```
 github.com/ben-coeppicus/bubbleflow
 ├── charm.land/bubbletea/v2        (tea package)
-├── charm.land/lipgloss/v2         (core + render packages)
+├── charm.land/lipgloss/v2         (model + render packages)
 ├── charm.land/ultraviolet         (render package — cells, borders, layout)
 ├── charm.land/x/ansi              (render package — styles, truncation)
 ├── github.com/charmbracelet/x/exp/golden     (test only)
@@ -597,6 +597,6 @@ charm.land/log/v2                 (diagnostics)
 charm.land/x/exp/charmtone        (procedural themes)
 ```
 
-**Rule:** `core` and `render` depend only on Lip Gloss, Ultraviolet and `x/ansi`.
+**Rule:** `model` and `render` depend only on Lip Gloss, Ultraviolet and `x/ansi`.
 Everything that ties us to Bubble Tea, an SSH server, a CLI framework or a test
 harness lives in `tea`, `examples` or `cmd`.

@@ -1,5 +1,11 @@
 # ADR-0018 — Viewport animation: duration and easing, driven by the adapter
 
+> **Amended by [ADR-0019](ADR-0019-the-model-and-the-engine.md).** The decision
+> stands — the animation is driven by the adapter, and the engine holds no clock
+> — but the package that holds the animation state is now `engine`, and
+> `core.AdvanceAnimation`, `core.CancelAnimation` and `core.Animation` are methods
+> on `engine.Store`.
+
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Deciders:** ben-coeppicus

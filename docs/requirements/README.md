@@ -24,6 +24,11 @@ change is noted in the batch's revision log.
 | 10 | Explicit non-goals | [10-out-of-scope.md](10-out-of-scope.md) | Full | Agreed |
 | 11 | Recordings & visual regression | [11-recording-and-visual-testing.md](11-recording-and-visual-testing.md) | Full | Agreed |
 
+Next to the batches sits one generated file: [map.md](map.md) is the reverse
+index — which source file answers which requirement. It is written by
+`go run ./internal/reqmap --write`, and it is committed with the change that
+moved it.
+
 All eleven batches are written to full depth, their **defaults are confirmed**,
 and **no blocking questions remain**. Every batch ends with a *Confirmed defaults*
 table and a list of the questions that touched it.
@@ -59,8 +64,7 @@ Two requirements could not both be true, and were reconciled by an ADR:
   [ADR-0018](../decisions/ADR-0018-viewport-animation.md).
 
 The questions raised during research, requirements and design were all answered
-by 2026-11-30 and are recorded in
-[`../planning/open-questions.md`](../planning/open-questions.md):
+by 2026-11-30, and each one is recorded in the table below:
 
 | Area | Question | Resolution |
 | --- | --- | --- |
@@ -151,9 +155,10 @@ A requirement is *done* when:
 
 ### To Svelte Flow
 
-Every requirement traces back to a Svelte Flow feature. The authoritative
-mapping is in [`reference/svelteflow.md`](../reference/svelteflow.md); the
-per-requirement mapping is recorded in each batch's traceability table.
+Every requirement traces back to a Svelte Flow feature. The per-requirement
+mapping is recorded in each batch's traceability table, and the guide for
+coming from Svelte Flow is in
+[`../porting-from-svelteflow.md`](../porting-from-svelteflow.md).
 
 ### To decisions
 
@@ -171,5 +176,7 @@ index is in [`../decisions/README.md`](../decisions/README.md).
 ## Open questions
 
 Requirements that depend on an unresolved decision are marked **[BLOCKED: Q-nn]**
-and list the question they are waiting on. See
-[`../planning/open-questions.md`](../planning/open-questions.md).
+and list the question they are waiting on. There are none: every question
+raised during the research, the requirements and the design phases has been
+answered, and each answer is recorded in the table above or in
+[`../decisions/`](../decisions/README.md).

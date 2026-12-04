@@ -1,5 +1,9 @@
 # ADR-0017 — Dangling edges are kept and reported
 
+> **Amended by [ADR-0019](ADR-0019-the-model-and-the-engine.md).** The decision
+> stands — a dangling edge is kept and reported — but the property test it names
+> has moved with the package: `core/quality_test.go` is `engine/quality_test.go`.
+
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Deciders:** ben-coeppicus

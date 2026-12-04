@@ -1,5 +1,10 @@
 # ADR-0011 — API shape: nested options, immutable snapshots, a Frame wrapper, a panels package
 
+> **Amended by [ADR-0019](ADR-0019-the-model-and-the-engine.md).** The decision
+> stands — nested options, an immutable snapshot, a `Frame` wrapper and a panels
+> package — but `core.Snapshot` is `engine.Snapshot`, and the package graph now
+> reads `model` → `engine` → `render` → `panels` → `tea`.
+
 - **Status:** Accepted
 - **Date:** 2026-11-30
 - **Deciders:** ben-coeppicus
