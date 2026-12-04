@@ -2,4 +2,4 @@
 #
 # The commit named below is the tree the public API is compared against.
 # Update it with: go run ./internal/apidiff --accept
-commit f7c0eca71e92d8a80edc410e68064dddc9c7307d
+commit aa822cbd57cb531b300d56e8314ced234603c058
