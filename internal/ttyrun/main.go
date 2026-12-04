@@ -31,6 +31,14 @@ import (
 	"syscall"
 )
 
+// errUnsupported says that this platform cannot hand the foreground of a
+// terminal to a process group.
+//
+// It is not a failure: there is no portable way to do it, so the program
+// runs with the terminal it inherited, which is what a program run from a
+// shell needs anyway.
+var errUnsupported = errors.New("not supported on this platform")
+
 func main() {
 	tty, err := os.OpenFile("/dev/tty", os.O_RDWR, 0)
 	if err != nil {
@@ -59,7 +67,7 @@ func run(argv []string, tty *os.File) int {
 
 	// Taking the foreground from a background group raises SIGTTOU, which
 	// stops the process that does it. Ignoring it is the whole point.
-	signal.Ignore(syscall.SIGTTOU)
+	ignoreBackgroundIO()
 
 	// The signals that stop the program must not stop us: we are the one
 	// that gives the terminal back when the program is done.
@@ -72,7 +80,7 @@ func run(argv []string, tty *os.File) int {
 	defer signal.Stop(stopped)
 
 	restore, took, err := takeForeground(tty)
-	if err != nil {
+	if err != nil && !errors.Is(err, errUnsupported) {
 		fmt.Fprintf(os.Stderr, "ttyrun: cannot take the foreground: %v\n", err)
 	}
 	if took {
@@ -105,14 +113,8 @@ func start(argv []string, tty *os.File) int {
 		return 0
 	}
 
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		if status, ok := exit.Sys().(syscall.WaitStatus); ok && status.Signaled() {
-			// The shell reads 128 + the signal number as the exit code of
-			// a program that was killed by a signal.
-			return 128 + int(status.Signal())
-		}
-		return exit.ExitCode()
+	if code, ok := exitCode(err); ok {
+		return code
 	}
 
 	fmt.Fprintf(os.Stderr, "ttyrun: %v\n", err)
@@ -134,3 +136,11 @@ func resetTerminal(tty *os.File) {
 	stty.Stdin = tty
 	_ = stty.Run()
 }
+
+// touch
+
+// touch
+
+// touch
+
+// touch

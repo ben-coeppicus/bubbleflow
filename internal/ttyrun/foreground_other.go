@@ -3,7 +3,6 @@
 package main
 
 import (
-	"errors"
 	"os"
 )
 
@@ -13,5 +12,5 @@ import (
 // The program still runs, with the terminal it inherited, which is what a
 // program run from a shell needs anyway.
 func takeForeground(_ *os.File) (restore func(), took bool, err error) {
-	return nil, false, errors.New("not supported on this platform")
+	return nil, false, errUnsupported
 }

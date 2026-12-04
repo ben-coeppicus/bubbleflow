@@ -161,7 +161,9 @@ tasks:
       # There is no editor to run in this mode: the editor is started by
       # hand, in a second terminal. Air runs the version command instead,
       # so that every rebuild shows that the new binary works.
-      BUBBLEFLOW_DEV_ARGS: "./tmp/bubbleflow --version"
+      #
+      # The variable is the whole command line, because the shell splits it.
+      BUBBLEFLOW_DEV_RUN: "./tmp/bubbleflow --version"
     cmds:
       - 'echo "bubbleflow: rebuilding ./tmp/bubbleflow on save - run the editor in another terminal"'
       - air

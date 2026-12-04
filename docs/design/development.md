@@ -1,184 +1,151 @@
-# The development loop — how it works
+# 08 — The development loop
 
 **Status:** Agreed v1.0
 
-This is the working guide: how to run the editor while you change it, why the
-hot reload needs a helper program, and what the loop does and does not do.
+This document describes how the library is worked on: what each command does,
+and why the loop is shaped the way it is.
+
+The requirements live in [`../requirements/`](../requirements/); the shape of
+the code lives in [`architecture.md`](architecture.md).
 
 ---
 
-## 1. The idea
+## 1. The commands
 
-The editor is a terminal program, so the hot reload is a **process restart**:
-the binary is rebuilt, the old process is stopped, and the new one starts.
-
-Air does the watching and the rebuilding. It is the tool for the job, and it
-is the one the rest of the Go world uses.
+Everything is driven by [Task](https://taskfile.dev). There is no Makefile:
+Task reads the YAML, and the tasks below are the ones that matter.
 
 ```sh
-task dev         # the editor, in this terminal, restarted on every save
+task build            # build every package
+task test             # run the tests
+task test-race        # run the tests with the race detector
+task lint             # gofmt, go vet and staticcheck
+task coverage         # the coverage of the whole module
+task check-coverage   # fail if the core packages are below the floor
+task bench            # the benchmarks
+task tidy             # tidy go.mod
 ```
 
-There is a second mode, for the times when the editor should not have the
-terminal:
+The recording tasks are separate, because they need Docker:
 
 ```sh
-task dev:watch   # air rebuilds; the editor is run in a second terminal
-task dev:run     # the editor, built by the watch mode
+task tapes              # record every tape (GIF + .ascii transcript)
+task check-tapes        # fail if the manifest and the tapes directory disagree
+task check-snapshots    # fail if a tape has no screen snapshot, or runs too long
+task check-transcripts  # record, and compare the transcripts with the committed ones
+task check-recordings   # fail if a recording is not committed
+task check-recordings-page # fail if the recordings page is out of date
 ```
+
+See [`recording.md`](recording.md) for the recording pipeline, and
+[`../recordings.md`](../recordings.md) for the recordings themselves.
 
 ---
 
-## 2. Why the editor needs a helper
+## 2. The hot reload
 
-Air starts the program it runs in a **process group of its own**, and that
-group is in the *background* of the terminal: the terminal belongs to whoever
-started air.
+Editing a Bubble Tea program means restarting it: the program owns the
+terminal, and there is no way to swap the code underneath it. That makes the
+edit-build-run loop slow, and it makes the library feel harder to work on
+than it is.
 
-A terminal has one **foreground** process group. Its members may read the
-keys. The others are stopped by the kernel the moment they try:
+`task dev` runs the demo editor under
+[air](https://github.com/air-verse/air), which rebuilds the editor on every
+save and starts it again in the same terminal:
 
-```
-$ ps -o pid,pgid,tpgid,stat,command -ax
-  89321  89316  88803 T    ./tmp/bubbleflow demo
-                        ↑ stopped: SIGTTIN
-```
-
-`T` is a stopped process. The editor is not slow, and it is not waiting for
-anything: it is waiting for the kernel to let it read the terminal. No key
-ever arrives, and the editor looks like it hangs.
-
-The fix is to take the foreground before the editor starts. That is what
-[`internal/ttyrun`](../../internal/ttyrun) is for:
-
-```
-air ──▶ sh -c "./tmp/ttyrun ./tmp/bubbleflow demo"
-                 │
-                 ├── tcsetpgrp: the process group of ttyrun becomes the
-                 │               foreground group of the terminal
-                 │
-                 └── the editor inherits that group, and reads the keys
+```sh
+task dev          # rebuild and run, in this terminal
+task dev:watch    # rebuild only; run the editor in another terminal
+task dev:run      # run the built editor, in a second terminal
 ```
 
-`ttyrun` does three things:
+`task dev:watch` is the comfortable one: it only rebuilds, and prints the
+version of the new binary so that a broken build is obvious. The editor is
+then started by hand in a second terminal with `task dev:run`.
 
-1. **It takes the foreground.** `tcsetpgrp` (the `TIOCSPGRP` ioctl) gives
-   the terminal to the process group of `ttyrun`. The editor inherits that
-   group, so it is in the foreground and may read the keys. The `SIGTTOU`
-   that the kernel raises for a background process that does this is
-   ignored — stopping is exactly what must not happen.
-2. **It hands the terminal over.** The editor gets the terminal as its
-   standard input, output and error, so Bubble Tea sees a terminal and not a
-   pipe.
-3. **It gives the terminal back.** When the editor ends, the foreground goes
-   back to the group that had it, so the shell is usable again.
+The editor is left with `q` or `ctrl+c`. Both are ordinary key bindings
+(`KeyMap.Quit`), so the editor can always be left from the keyboard — see
+[REQ-KEYS-014](../requirements/05-interaction.md). A rebuild is a restart:
+the editor comes back with the graph it started with, not with the one that
+was on the screen.
 
-It also puts the terminal back into a sane state before the editor starts: a
-program that was killed leaves the alternate screen up and the input raw,
-and `stty sane` plus a reset of the screen is what undoes that.
+### 2.1 Why `ttyrun` exists
 
-`ttyrun` is a **development tool**. It is not part of the library, and the
-library does not depend on it: a program that runs in the foreground — from
-a shell, or from a terminal multiplexer — needs none of this.
+Air starts the program it runs in a process group of its own, and that group
+is in the **background** of the terminal: the terminal belongs to whoever
+started air. The kernel stops a process that reads the terminal from a
+background process group, with `SIGTTIN`, and the program never sees a key.
+
+`internal/ttyrun` takes the foreground of the terminal for its own process
+group before it starts the program, hands the terminal to the program as its
+standard input, output and error, and gives the foreground back when the
+program ends:
+
+```sh
+ttyrun <program> [args...]
+```
+
+It is a development tool. It is not part of the library, and the library does
+not depend on it: a program run from a shell — or from a terminal
+multiplexer — is already in the foreground and needs none of this. The
+package is `internal`, so it cannot be imported by accident.
+
+Two details matter:
+
+- **The foreground is given back.** The program is killed on every rebuild,
+  and a killed program leaves the terminal in the alternate screen, in raw
+  mode, with the cursor hidden. `ttyrun` puts the terminal back before it
+  starts the next one.
+- **The signals are handled.** `SIGINT` and `SIGTERM` are caught, so that
+  `ttyrun` — and not the program — decides when the terminal comes back. The
+  program still sees the default disposition of `SIGINT`, because a Go signal
+  handler is reset to the default in the child.
+
+The foreground handling is a Unix thing: on other platforms `ttyrun` runs the
+program with the terminal it inherited, which is what a program run from a
+shell needs anyway.
 
 ---
 
-## 3. The configuration
+## 3. The gates
 
-[`.air.toml`](../../.air.toml) is the whole configuration.
+Four gates stand between a commit and the repository, and CI runs all four.
 
-| Setting | What it does |
-| --- | --- |
-| `build.cmd` | Builds the editor and `ttyrun` into `tmp/`. |
-| `build.entrypoint` | What air runs. The shell expands it, so the watch mode can change it. |
-| `build.include_ext` | Only a Go file is worth a rebuild. |
-| `build.exclude_dir` | The directories that hold nothing that is compiled into the editor. |
-| `build.exclude_regex` | A test file does not change what runs. |
-| `build.send_interrupt` | The editor is interrupted before it is killed, so that it can put the terminal back. |
-| `build.kill_delay` | How long the editor has to leave the terminal in order. |
-| `build.stop_on_error` | A build that fails restarts the editor with the build before it. |
-
-Two of these carry the weight:
-
-- **`send_interrupt = true`.** Without it air kills the editor with
-  `SIGKILL`, and a killed editor cannot restore the terminal: the shell comes
-  back in raw mode, in the alternate screen, and is unusable.
-- **`stop_on_error = false`.** A build that fails does not take the editor
-  down: air starts the build that worked, so the editor stays on the screen
-  and the error is printed over it.
-
-### The two modes
-
-The entrypoint is expanded by the shell, so the mode is a variable:
-
-```toml
-entrypoint = [
-  "${BUBBLEFLOW_DEV_BIN:-./tmp/ttyrun}",
-  "${BUBBLEFLOW_DEV_ARGS:-./tmp/bubbleflow demo}",
-]
-```
-
-| Mode | The variables | What runs |
+| Gate | What it checks | How |
 | --- | --- | --- |
-| `task dev` | the defaults | `ttyrun ./tmp/bubbleflow demo` |
-| `task dev:watch` | `BUBBLEFLOW_DEV_ARGS=./tmp/bubbleflow --version` | the version command |
+| **The build** | Every package compiles. | `go build ./...` |
+| **The tests** | The behaviour matches the requirements. | `go test ./...`, `go test -race ./...` |
+| **The coverage** | `model`, `engine` and `render` are at least 80 % covered (REQ-QUAL-025). | `task check-coverage` |
+| **The API** | The exported API has not changed without the baseline being updated (REQ-QUAL-060). | `go run ./internal/apidiff --check` |
 
-The watch mode has no editor to run — the editor is started by hand in a
-second terminal — so air runs the version command instead. Every rebuild
-prints the version, which is the proof that the new binary works.
+The API gate is the unusual one. It compares the working tree with a
+**committed baseline**, so:
 
----
+- the baseline commit must be in the history — do not squash-merge;
+- an intentional change is accepted in two steps:
 
-## 4. What the loop does, and what it does not
-
-**It does:**
-
-- rebuild the editor on every save, in about a second;
-- restart the editor in the same terminal, with the terminal intact;
-- keep the editor on the screen when the build fails.
-
-**It does not:**
-
-- **keep the state.** The editor comes back with the demo graph as it was at
-  startup. A reload is a new process, and a new process has nothing to
-  remember.
-- **run the new code when the build fails.** The editor is restarted with the
-  build that worked, so it stays on the screen with the error printed over
-  it. The next save brings the new code.
-- **stop when the editor stops.** Press `q` to close the editor; air keeps
-  watching, and `Ctrl-C` stops the loop.
-
-### The keys
-
-The editor is in raw mode, so `Ctrl-C` is a keystroke and not a signal. The
-demo quits on `q` and on `ctrl+c`, and the terminal is put back the way it
-was found.
-
-### The other commands
-
-The loop runs any command of the CLI, not only the demo. The SSH server is
-the other one that is worth running while you change it:
-
-```sh
-BUBBLEFLOW_DEV_BIN=./tmp/bubbleflow \
-BUBBLEFLOW_DEV_ARGS="serve --addr localhost:2323" \
-task dev
-```
-
-The server has no terminal of its own — the terminal belongs to whoever
-connects to it — so it is run without `ttyrun`.
+  ```sh
+  git commit -am "the change"              # the API change
+  go run ./internal/apidiff --accept       # record that commit
+  git commit -am "chore: accept the new baseline"
+  ```
 
 ---
 
-## 5. The other tools
+## 4. The conventions
 
-| Command | What it does |
-| --- | --- |
-| `task build` | Build every package. |
-| `task test` | Run the tests. |
-| `task lint` | `gofmt`, `go vet` and `staticcheck`. |
-| `task coverage` | The coverage report. |
-| `task check-coverage` | The coverage floor. |
-| `task tapes` | Record the tapes. |
-| `go run ./internal/apidiff --check` | The API gate. |
-| `go run ./internal/reqmap --write` | Regenerate the requirement map. |
+The rules that a change has to follow are in [`../../AGENTS.md`](../../AGENTS.md).
+The two that surprise people most:
+
+1. **Every exported identifier has a doc comment**, and every requirement the
+   code implements is cited by its `REQ-…` id in the comment above it. The
+   citation is what makes the specification and the code checkable against
+   each other.
+2. **The map is generated.** After a change that cites a requirement, run
+
+   ```sh
+   go run ./internal/reqmap --write
+   ```
+
+   and commit `docs/requirements/map.md` with it. CI does not check that the
+   map is current — it is a reviewer's job — but a stale map is a lie.

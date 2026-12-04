@@ -21,18 +21,21 @@ tmp_dir = "tmp"
   # The application, and the tool that gives it the terminal.
   cmd = "go build -o ./tmp/bubbleflow ./cmd/bubbleflow && go build -o ./tmp/ttyrun ./internal/ttyrun"
 
-  # What air runs. The shell expands these, so the watch mode can change
-  # them without a second configuration file:
+  # What air runs. The shell expands this, so the watch mode can put
+  # something else in front of the program without a second configuration
+  # file:
   #
-  #	BUBBLEFLOW_DEV_BIN   the program air runs   (./tmp/ttyrun)
-  #	BUBBLEFLOW_DEV_ARGS  what that program runs (./tmp/bubbleflow demo)
+  #	BUBBLEFLOW_DEV_RUN   the whole command line air runs
+  #	                     (./tmp/ttyrun ./tmp/bubbleflow demo)
   #
-  # The program is a relative path, because air resolves it against the
-  # root of the repository.
-  entrypoint = [
-    "${BUBBLEFLOW_DEV_BIN:-./tmp/ttyrun}",
-    "${BUBBLEFLOW_DEV_ARGS:-./tmp/bubbleflow demo}",
-  ]
+  # The command line is one string, because the shell has to split it: the
+  # program is a relative path, as air resolves it against the root of the
+  # repository.
+  #
+  # The quotes matter: without them the shell splits the command line into
+  # words, and `sh -c` would run the first word as the script and pass the
+  # rest as its arguments.
+  entrypoint = ["sh", "-c", "\"${BUBBLEFLOW_DEV_RUN:-./tmp/ttyrun ./tmp/bubbleflow demo}\""]
 
   # Only a Go file is worth a rebuild.
   include_ext = ["go"]
