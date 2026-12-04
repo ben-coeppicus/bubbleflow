@@ -641,6 +641,12 @@ func (n Node) contentLines() []string {
 	return lines
 }
 
+// Clamp returns the value v, limited to the range [lo, hi].
+//
+// A value inside the range is returned unchanged, a value below it becomes
+// lo, and a value above it becomes hi. It is the one place the library moves
+// a number into a range, so that the zoom limits and the extents behave the
+// same way.
 func Clamp(v, lo, hi float64) float64 {
 	if v < lo {
 		return lo
