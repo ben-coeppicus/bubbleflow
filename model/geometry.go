@@ -3,6 +3,8 @@ package model
 import "math"
 
 // Point is a position in flow space or screen space.
+//
+// The coordinates are in cells, never in pixels (REQ-MODEL-002).
 type Point struct {
 	X, Y float64
 }
@@ -23,11 +25,16 @@ func (p Point) Distance(q Point) float64 {
 }
 
 // Dimensions is a width and a height, in cells.
+//
+// The size is in cells, never in pixels (REQ-MODEL-002).
 type Dimensions struct {
 	Width, Height float64
 }
 
 // Rect is an axis-aligned rectangle, in cells, with its origin at the top left.
+//
+// The rectangle is one of the library's core geometry types, and its
+// coordinates are in cells (REQ-MODEL-001, REQ-MODEL-002).
 type Rect struct {
 	X, Y, Width, Height float64
 }
@@ -91,11 +98,16 @@ func (r Rect) IsEmpty() bool {
 
 // Origin is the anchor point of a node, as a fraction of its box. The zero
 // value {0, 0} means "the top left corner"; {0.5, 0.5} means "the centre".
+//
+// It is one of the library's core geometry types (REQ-MODEL-001).
 type Origin struct {
 	X, Y float64
 }
 
 // Extent bounds the region of flow space a node may be moved within.
+//
+// It is one of the library's core geometry types (REQ-MODEL-001), and its
+// bounds are in cells (REQ-MODEL-002).
 //
 // The Parent field selects a different meaning: when true, the node is
 // constrained to its parent node's box and the numeric bounds are ignored.
@@ -131,17 +143,30 @@ func (e Extent) Clamp(p Point) Point {
 // Viewport is the affine transform that maps flow space to screen space.
 //
 //	screen = flow * Zoom + (X, Y)
+//
+// The viewport is the library's transform type (REQ-MODEL-004), and its
+// translation and its zoom are in cells (REQ-MODEL-002).
 type Viewport struct {
 	X, Y, Zoom float64
 }
 
 // Project maps a flow-space point to screen space.
+//
+//	screen = flow * Zoom + (X, Y)
+//
+// The result is a float; the rounding to whole cells happens in the renderer,
+// not here (REQ-VIEW-001).
 func (v Viewport) Project(p Point) Point {
 	return Point{X: p.X*v.Zoom + v.X, Y: p.Y*v.Zoom + v.Y}
 }
 
 // Unproject maps a screen-space point to flow space. It is the exact inverse
 // of [Viewport.Project].
+//
+//	flow = (screen - (X, Y)) / Zoom
+//
+// A viewport with no zoom has no inverse, so it maps every point to the
+// origin (REQ-VIEW-002).
 func (v Viewport) Unproject(p Point) Point {
 	if v.Zoom == 0 {
 		return Point{}

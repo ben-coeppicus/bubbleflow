@@ -1,21 +1,3 @@
-// Package render draws a bubbleflow graph into a cell canvas.
-//
-// The renderer is a pure function of a [engine.Snapshot], a canvas size and a
-// [Theme]: the same inputs always produce the same output. That is what makes
-// the golden-file tests possible, and it is why the renderer never reads the
-// clock or any global state.
-//
-// # Layers
-//
-// The graph is drawn in the order Svelte Flow uses: the background pattern, then
-// the edges, then the nodes, then the overlays, and finally the chrome. Edges
-// therefore pass beneath the nodes, exactly as they do in the browser.
-//
-// The chrome — the panels, the toolbars and the controls — is composited as
-// [lipgloss.Layer] values in a [lipgloss.Compositor]. The compositor knows
-// where every piece of chrome is, so a pointer event can be resolved against
-// it: that is how a click on a toolbar button reaches the host instead of
-// starting a node drag.
 package render
 
 import (
@@ -84,6 +66,9 @@ type Renderer struct {
 	bgVariant BackgroundVariant
 	bgGap     int
 	bgStyle   uv.Style
+
+	// paths caches the flow-space path of every edge (REQ-RENDER-081).
+	paths pathCache
 }
 
 // Options configures a renderer.
@@ -93,6 +78,9 @@ type Options struct {
 
 	// GlyphSet is the set of glyphs to draw with. Defaults to
 	// [GlyphSetUnicode].
+	//
+	// The three sets are interchangeable: ASCII, Unicode and Nerd Font
+	// (REQ-RENDER-044).
 	GlyphSet GlyphSet
 
 	// Panels are the blocks of content drawn on top of the graph.
@@ -155,6 +143,10 @@ func (r *Renderer) RegisterNodeType(name string, fn NodeRenderer) {
 //
 // The renderer returns the edge's geometry: a polyline in flow space and the
 // position of its label.
+//
+// The registry maps an edge type to the renderer that draws it, and the
+// renderer is invoked with the edge, its computed path and the theme
+// (REQ-RENDER-040).
 func (r *Renderer) RegisterEdgeType(name string, fn EdgeRenderer) {
 	if fn == nil {
 		delete(r.edgeRenderers, name)
@@ -302,6 +294,10 @@ type EdgeGeometry struct {
 }
 
 // Frame is the result of a render pass.
+//
+// It is a wrapper rather than a bare [lipgloss.Canvas], so that the Charm
+// type stays out of the headline API and the substrate can be swapped later
+// without a breaking change (REQ-RENDER-006).
 type Frame struct {
 	canvas *lipgloss.Canvas
 
@@ -311,6 +307,8 @@ type Frame struct {
 }
 
 // String returns the frame as a styled string, ready for tea.NewView.
+//
+// It is the styled string form of the canvas (REQ-RENDER-003).
 func (f *Frame) String() string {
 	if f == nil || f.canvas == nil {
 		return ""
@@ -371,16 +369,30 @@ func (f *Frame) ChromeHit(x, y int) (string, bool) {
 
 // Render draws a snapshot into a canvas of the given size.
 //
-// The drawing is a pure function of the snapshot, the size and the theme.
+// The canvas is exactly `width × height` cells, and the result is a
+// [Frame] (REQ-RENDER-001).
+//
+// The drawing is a pure function of the snapshot, the size and the theme: it
+// reads no clock, uses no randomness, and mutates nothing
+// (REQ-RENDER-002, REQ-QUAL-003).
 func (r *Renderer) Render(snapshot engine.Snapshot, width, height int) *Frame {
 	return r.RenderFrame(snapshot, width, height, 0)
 }
 
 // RenderFrame draws a snapshot at a given dash phase.
 //
+// The frame is exactly `width × height` cells, and the renderer accepts a
+// changed canvas size: the content is re-rendered from the snapshot
+// (REQ-RENDER-005).
+//
 // The phase shifts the dash pattern of an animated edge along its path, so
 // drawing the same snapshot at successive phases is what makes the animation
 // move. Render is RenderFrame with a phase of zero.
+//
+// The layers are drawn from bottom to top: the background pattern, the
+// edges, the nodes, the overlays — the selection rectangle and the connection
+// line — the handles, and finally the chrome. The chrome is composited on
+// top and never moves with the viewport (REQ-RENDER-010, REQ-RENDER-013).
 func (r *Renderer) RenderFrame(snapshot engine.Snapshot, width, height int, phase int) *Frame {
 	if width <= 0 || height <= 0 {
 		return &Frame{canvas: lipgloss.NewCanvas(0, 0)}
@@ -464,6 +476,13 @@ func (r *Renderer) visible(rect model.Rect) bool {
 }
 
 // drawBackground fills the canvas with the background pattern.
+//
+// The pattern is drawn in screen space, so its density stays constant as the
+// viewport zooms (REQ-CHROME-002). It is configurable with a variant, a gap,
+// a glyph size and a colour (REQ-CHROME-003).
+//
+// With no background configured, the background layer draws nothing
+// (REQ-CHROME-004).
 func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot engine.Snapshot, width, height int) {
 	r.canvasWidth = width
 	r.canvasHeight = height
@@ -499,6 +518,9 @@ func (r *Renderer) drawBackground(canvas *lipgloss.Canvas, snapshot engine.Snaps
 
 // drawBackgroundCell draws the background pattern's mark at a position, if
 // there is one.
+//
+// The pattern comes in three variants — dots, lines and cross — and each one
+// marks the cells its own gap gives it (REQ-CHROME-001).
 func (r *Renderer) drawBackgroundCell(canvas *lipgloss.Canvas, x, y int) {
 	switch r.bgVariant {
 	case BackgroundDots:
@@ -531,7 +553,7 @@ func (r *Renderer) eraseCell(canvas *lipgloss.Canvas, x, y int) {
 // drawEdges draws every visible edge.
 //
 // Edges are drawn before the nodes, so a node covers the edges that pass
-// beneath it.
+// beneath it (REQ-RENDER-011).
 //
 // The paths are drawn first and the labels afterwards. A label belongs to one
 // edge, but it may lie across another edge's path — and a label is text, so
@@ -547,7 +569,14 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot engine.Snapshot) 
 
 	var labelled []labelledEdge
 
+	// The edges of this frame are the ones the cache keeps: the entries of
+	// the edges that are gone are dropped at the end of the frame, so that
+	// the cache does not grow for ever (REQ-RENDER-081).
+	live := map[string]bool{}
+
 	for _, edge := range r.orderedEdges(snapshot) {
+		live[edge.ID] = true
+
 		if edge.Hidden {
 			continue
 		}
@@ -563,12 +592,14 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot engine.Snapshot) 
 			continue
 		}
 
+		// The edge is drawn with the theme's edge style, the selected
+		// style when it is selected, and its own style when it has one
+		// (REQ-RENDER-035).
 		style := r.theme.Edge
 		if edge.Selected {
 			style = inherit(style, r.theme.EdgeSelected)
 		}
 		style = inherit(style, edge.Style)
-
 		// An animated edge's dash pattern shifts along the path, which is
 		// what makes it look like it is moving. The phase is a render
 		// parameter, so the animation is deterministic under test.
@@ -599,6 +630,8 @@ func (r *Renderer) drawEdges(canvas *lipgloss.Canvas, snapshot engine.Snapshot) 
 	for _, l := range labelled {
 		r.drawEdgeLabel(canvas, l.edge, l.geometry)
 	}
+
+	r.paths.prune(live)
 }
 
 // orderedEdges returns the edges in the order they are drawn: by z-index,
@@ -623,6 +656,9 @@ func (r *Renderer) orderedEdges(snapshot engine.Snapshot) []model.Edge {
 }
 
 // drawEdgeLabel draws an edge's label at the middle of its path.
+//
+// The label is drawn centred on the edge's label position, in the theme's
+// label style, over an opaque background (REQ-RENDER-037).
 //
 // The label sits on top of the path, so the path is cleared under it first:
 // the text has to be readable, not sit on a line.
@@ -650,6 +686,9 @@ func (r *Renderer) drawEdgeLabel(canvas *lipgloss.Canvas, edge model.Edge, geome
 // drawNodes draws every visible node.
 func (r *Renderer) drawNodes(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	focused := snapshot.FocusedID()
+
+	// The threshold is compared against the viewport's zoom, not against a
+	// node's size on the screen (REQ-RENDER-072).
 	showText := snapshot.Viewport().Zoom >= r.opts.Rendering.TextZoomThreshold && !r.reduced
 
 	nodes := snapshot.Nodes()
@@ -853,7 +892,13 @@ func (r *Renderer) edgePath(snapshot engine.Snapshot, edge model.Edge) (model.Pa
 		return model.Path{}, false
 	}
 
-	defaultPath := model.EdgePath(edge.Type, params)
+	// The path is computed in flow space, so it is cached: a pan re-projects
+	// the cached path instead of re-sampling the curve (REQ-RENDER-081).
+	defaultPath, cached := r.paths.get(edge.ID, edge.Type, sourcePoint, targetPoint, params.SourcePosition, params.TargetPosition)
+	if !cached {
+		defaultPath = model.EdgePath(edge.Type, params)
+		r.paths.put(edge.ID, edge.Type, sourcePoint, targetPoint, params.SourcePosition, params.TargetPosition, defaultPath)
+	}
 
 	if custom, ok := r.edgeRenderers[edge.Type]; ok {
 		geometry := custom(EdgeRenderContext{
@@ -872,6 +917,78 @@ func (r *Renderer) edgePath(snapshot engine.Snapshot, edge model.Edge) (model.Pa
 	}
 
 	return defaultPath, true
+}
+
+// pathCache holds the flow-space path of every edge the renderer has drawn.
+//
+// The path is computed in flow space, so it does not change when the
+// viewport moves: panning re-projects the cached path instead of re-sampling
+// the curve (REQ-RENDER-081).
+//
+// An entry is dropped when the edge's endpoints or its type change, because
+// those are what the path is computed from.
+type pathCache struct {
+	entries map[string]cachedPath
+
+	// hits and misses count the cache's use. They are here for the tests,
+	// which assert that a pan does not re-sample the paths.
+	hits   int
+	misses int
+}
+
+// cachedPath is one cached path and the inputs it was computed from.
+type cachedPath struct {
+	typ    string
+	source model.Point
+	target model.Point
+	// sourceSide and targetSide are the sides the handles sit on: they
+	// decide the shape of the path, not only where it starts and ends.
+	sourceSide model.Position
+	targetSide model.Position
+	path       model.Path
+}
+
+// get returns the cached path for an edge, if it is still valid.
+func (c *pathCache) get(id, typ string, source, target model.Point, sourceSide, targetSide model.Position) (model.Path, bool) {
+	entry, ok := c.entries[id]
+	if !ok {
+		c.misses++
+		return model.Path{}, false
+	}
+	if entry.typ != typ || entry.source != source || entry.target != target ||
+		entry.sourceSide != sourceSide || entry.targetSide != targetSide {
+		c.misses++
+		return model.Path{}, false
+	}
+	c.hits++
+	return entry.path, true
+}
+
+// put caches the path of an edge.
+func (c *pathCache) put(id, typ string, source, target model.Point, sourceSide, targetSide model.Position, path model.Path) {
+	if c.entries == nil {
+		c.entries = map[string]cachedPath{}
+	}
+	c.entries[id] = cachedPath{
+		typ:        typ,
+		source:     source,
+		target:     target,
+		sourceSide: sourceSide,
+		targetSide: targetSide,
+		path:       path,
+	}
+}
+
+// prune drops the entries of the edges that are no longer in the graph.
+//
+// The cache is keyed by the edge's id, so an edge that is removed would
+// otherwise stay in it for ever.
+func (c *pathCache) prune(live map[string]bool) {
+	for id := range c.entries {
+		if !live[id] {
+			delete(c.entries, id)
+		}
+	}
 }
 
 // warnOnce reports an unregistered type, once per type.

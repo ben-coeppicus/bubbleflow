@@ -11,6 +11,10 @@ import "github.com/ben-coeppicus/bubbleflow/model"
 
 // panePressLocked handles a press on empty canvas.
 //
+// A left-button drag on empty canvas pans the viewport, unless the
+// additive-selection modifier is held, in which case it starts a rubber-band
+// selection (REQ-INPUT-040, REQ-INPUT-043).
+//
 // The caller holds the lock.
 func (s *Store) panePressLocked(ev model.PointerEvent, d *deferred) bool {
 	// The selection modifier turns a pane press into a rubber band.
@@ -56,6 +60,8 @@ func (s *Store) buttonPanStartLocked(ev model.PointerEvent) bool {
 // The pan only starts once the pointer has moved past the pane's drag
 // threshold, so that a click on the canvas is a click and not a pan
 // (REQ-INPUT-041).
+//
+// The pan never changes the zoom (REQ-VIEW-032).
 //
 // The caller holds the lock.
 func (s *Store) panMoveLocked(ev model.PointerEvent) {

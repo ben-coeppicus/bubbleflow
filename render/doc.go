@@ -17,6 +17,11 @@
 // it: that is how a click on a toolbar button reaches the host instead of
 // starting a node drag.
 //
+// # The outer layout
+//
+// The library draws the canvas and nothing else: no header, no footer and no
+// status bar. The host composes those around the flow (REQ-CHROME-042).
+//
 // # The options
 //
 // The renderer is configured on its own, with [Options]. The knobs that only

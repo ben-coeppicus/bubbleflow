@@ -17,6 +17,9 @@ func (r *Renderer) drawOverlays(canvas *lipgloss.Canvas, snapshot engine.Snapsho
 
 // drawSelectionRect draws the rubber-band rectangle.
 //
+// The rectangle is drawn with the theme's selection-rectangle style, while
+// the rubber band is in progress (REQ-RENDER-060).
+//
 // The rectangle is in flow space, so it is projected before it is drawn.
 func (r *Renderer) drawSelectionRect(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	rect, ok := snapshot.SelectionRect()
@@ -45,6 +48,11 @@ func (r *Renderer) drawSelectionRect(canvas *lipgloss.Canvas, snapshot engine.Sn
 }
 
 // drawConnectionLine draws the live connection preview.
+//
+// While a connection is in progress a line is drawn from the source handle to
+// the current pointer position, with the theme's connection style: the valid
+// style over a target that would be accepted, and the invalid style over one
+// that would be refused (REQ-RENDER-061).
 func (r *Renderer) drawConnectionLine(canvas *lipgloss.Canvas, snapshot engine.Snapshot) {
 	state := snapshot.ConnectionState()
 	if !state.InProgress {

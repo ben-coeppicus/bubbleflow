@@ -43,6 +43,9 @@ func (s *Store) resizeStartLocked(target hit, ev model.PointerEvent) bool {
 // The size always changes in whole cells: a terminal cannot lay out a
 // fraction of a cell (REQ-INPUT-101).
 //
+// The size never falls below the node's minimum width and height, which
+// default to two cells — the frame alone (REQ-INPUT-102).
+//
 // The caller holds the lock.
 func (s *Store) resizeMoveLocked(ev model.PointerEvent, d *deferred) {
 	node, ok := s.nodes[s.state.resizeNode]
@@ -125,6 +128,9 @@ func (s *Store) resizeMoveLocked(ev model.PointerEvent, d *deferred) {
 }
 
 // resizeEndLocked finishes a resize.
+//
+// The node's declared width and height are the ones the resize produced, and
+// the change set says so (REQ-INPUT-103).
 //
 // The caller holds the lock.
 func (s *Store) resizeEndLocked(ev model.PointerEvent, d *deferred) {

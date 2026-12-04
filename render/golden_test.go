@@ -9,6 +9,9 @@ import (
 )
 
 // golden_test.go — the golden files: one per drawing.
+//
+// The golden files are the rendering regression tests: every built-in node
+// type, edge type, theme and overlay has one (REQ-QUAL-021).
 
 // goldenStore builds a store with the given nodes and edges.
 func goldenStore(t *testing.T, width, height int, nodes []model.Node, edges []model.Edge) *engine.Store {

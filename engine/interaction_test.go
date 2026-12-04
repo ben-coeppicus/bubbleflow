@@ -8,6 +8,9 @@ import (
 )
 
 // interaction_test.go — the interaction machine: the dispatch and the lifecycle of a gesture.
+//
+// The gesture state machine is unit-tested here: it is driven with synthetic
+// pointer events, and no terminal is involved (REQ-QUAL-020).
 
 func TestPointerDownOnANodeSelectsIt(t *testing.T) {
 	store := testStore(t)

@@ -13,12 +13,15 @@ import (
 // screen (REQ-INPUT-140).
 //
 // The engine does not run a timer of its own: the adapter calls [Store.Tick]
-// from its own tick, so that the pacing belongs to the host.
+// from its own tick, so that the pacing belongs to the host (REQ-INPUT-142).
 
 // Tick advances the engine's time-dependent state.
 //
 // The adapter calls it from a timer while a gesture is in progress. It
 // reports whether anything changed.
+//
+// The tick comes from the adapter, not from a timer inside the engine, so
+// that the engine holds no clock (REQ-INPUT-142, REQ-VIEW-063).
 func (s *Store) Tick(dt time.Duration) bool {
 	if dt <= 0 {
 		return false

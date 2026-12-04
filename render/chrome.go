@@ -33,7 +33,8 @@ type PanelContent interface {
 // Toolbar is a block of content anchored to an element.
 //
 // A toolbar is drawn next to the node or edge it belongs to, and is flipped so
-// that it stays within the canvas.
+// that it stays within the canvas (REQ-CHROME-030, REQ-CHROME-031,
+// REQ-CHROME-032, REQ-RENDER-062).
 type Toolbar struct {
 	// ID identifies the toolbar. It is what a pointer event is resolved
 	// against, so that the host knows which button was clicked.
@@ -194,6 +195,8 @@ func overlapsAny(boxes []model.Rect, box model.Rect) bool {
 // A toolbar is anchored above its element, and centred on it. When there is
 // no room above, it is drawn below instead; and when it would hang off the
 // right of the canvas, it is flipped to the left of its element.
+//
+// The flip is what keeps a toolbar within the canvas (REQ-CHROME-032).
 func (r *Renderer) toolbarLayers(snapshot engine.Snapshot) []*lipgloss.Layer {
 	if r.toolbars == nil {
 		return nil

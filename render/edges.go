@@ -16,6 +16,9 @@ import (
 // becomes a row of `─`, a turn becomes `┌`, and so on.
 
 // edgeMask records, for each cell, the directions a line passes through.
+//
+// The renderer tracks the directions per cell and selects the glyph from a
+// lookup table keyed by that set (REQ-RENDER-033).
 type edgeMask struct {
 	// cardinal holds the north, east, south and west connections.
 	cardinal map[[2]int]dirMask
@@ -81,6 +84,10 @@ func stepDirections(x0, y0, x1, y1 int) (forward, backward dirMask) {
 }
 
 // glyphFor returns the glyph for a cell.
+//
+// The glyph is the box-drawing character that matches the cell's directions,
+// and a joint combines the incoming and the outgoing direction
+// (REQ-RENDER-031, REQ-RENDER-032).
 func (m *edgeMask) glyphFor(x, y int, g glyphs) (rune, bool) {
 	key := [2]int{x, y}
 
@@ -218,7 +225,8 @@ const (
 // the one drawn later wins.
 //
 // An animated edge is drawn with a dash pattern; the phase shifts the pattern
-// along the path, which is what makes an animation look like it is moving.
+// along the path, which is what makes an animation look like it is moving
+// (REQ-RENDER-038).
 func (r *Renderer) drawEdge(canvas *lipgloss.Canvas, geom edgeGeometry, style uv.Style, g glyphs, animated bool, phase int) {
 	mask := newEdgeMask()
 	mask.walkPath(geom.Points)
@@ -259,6 +267,9 @@ func (r *Renderer) drawEdge(canvas *lipgloss.Canvas, geom edgeGeometry, style uv
 }
 
 // drawMarker draws a marker at one end of an edge.
+//
+// The marker is drawn at the corresponding end of the path, with a glyph per
+// marker type (REQ-RENDER-036).
 //
 // The marker sits one cell *outside* the node it points at, so that the node's
 // border does not cover it.

@@ -16,6 +16,9 @@ import (
 // nodePressLocked handles a press on a node: it updates the selection and
 // starts a drag.
 //
+// The press selects the node, replacing the selection unless the additive or
+// the toggle modifier is held (REQ-INPUT-020).
+//
 // The caller holds the lock.
 func (s *Store) nodePressLocked(target hit, ev model.PointerEvent, d *deferred) bool {
 	node, ok := s.nodes[target.nodeID]
@@ -221,6 +224,9 @@ func (s *Store) collapseSelectionLocked(id string, ev model.PointerEvent) {
 
 // dragMoveLocked moves the dragged nodes.
 //
+// The nodes move by the pointer's delta in flow space, so a drag of ten cells
+// moves the node ten flow-space cells, scaled by the zoom (REQ-INPUT-021).
+//
 // The caller holds the lock.
 func (s *Store) dragMoveLocked(ev model.PointerEvent, d *deferred) {
 	flow := s.viewport.Unproject(model.Point{X: ev.X, Y: ev.Y})
@@ -257,9 +263,11 @@ func (s *Store) dragMoveLocked(ev model.PointerEvent, d *deferred) {
 	target := origin.Add(delta.X, delta.Y)
 	if !ev.Mods.Has(model.ModAlt) {
 		// The alt modifier suppresses the snap, for a precise placement
-		// (REQ-INPUT-004).
+		// (REQ-INPUT-004, REQ-VIEW-052).
 		target = s.snapPositionLocked(target)
 	}
+	// The snapping is applied before the extent clamp, so that the node
+	// never ends up outside its extent (REQ-VIEW-051).
 	target = s.clampPositionLocked(primary, target)
 	adjusted := target.Sub(origin.X, origin.Y)
 
@@ -351,6 +359,9 @@ func (s *Store) dragEndLocked(ev model.PointerEvent, d *deferred) {
 
 // snapPositionLocked snaps a position to the grid, if one is configured.
 //
+// The grid is in flow-space cells, and a position snaps to the nearest cell
+// of the grid (REQ-VIEW-050).
+//
 // The caller holds the lock.
 func (s *Store) snapPositionLocked(p model.Point) model.Point {
 	grid := s.opts.Viewport.SnapGrid
@@ -373,6 +384,9 @@ func (s *Store) snapPositionLocked(p model.Point) model.Point {
 // The position is the node's own `Position`, which is relative to its parent
 // when it has one. The extent is in flow space, so the position is converted
 // to absolute, clamped there, and converted back.
+//
+// A dragged node is clamped so that its box stays within its own `Extent`
+// and within `Options.NodeExtent` when one is set (REQ-INPUT-024).
 //
 // When the extent is narrower than the node, the extent wins and the node is
 // placed at the extent's origin (REQ-MODEL-023).

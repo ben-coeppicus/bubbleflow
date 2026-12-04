@@ -10,6 +10,9 @@ import "github.com/ben-coeppicus/bubbleflow/model"
 
 // connectStartLocked begins a connection from a handle.
 //
+// A press on a source handle starts a connection; in loose mode a target
+// handle may start one too (REQ-INPUT-060, REQ-INPUT-062).
+//
 // The caller holds the lock.
 func (s *Store) connectStartLocked(target hit, ev model.PointerEvent, d *deferred) bool {
 	node, ok := s.nodes[target.nodeID]
@@ -175,6 +178,9 @@ func (s *Store) connectMoveLocked(ev model.PointerEvent, d *deferred) {
 
 // validateConnectionLocked asks the host whether a connection is allowed.
 //
+// The validator is consulted whenever the gesture hovers a candidate target
+// (REQ-EVENT-100).
+//
 // The answer arrives in the prepare phase, so it is not available
 // synchronously: the caller either waits for the state to be filled in, or
 // applies the answer itself.
@@ -220,6 +226,10 @@ func (s *Store) connectEndLocked(ev model.PointerEvent, d *deferred) {
 // The host's `OnBeforeConnect` handler is consulted in the prepare phase, so
 // that it runs outside the lock and may modify the connection or veto it
 // (REQ-EVENT-041).
+//
+// The host's validator is consulted too, and a veto cancels the connection
+// (REQ-INPUT-063). A self-connection is subject to the same rules as any
+// other connection (REQ-INPUT-066).
 //
 // The caller holds the lock.
 func (s *Store) finishConnectLocked(state model.ConnectionState, ev model.PointerEvent, d *deferred) {
@@ -283,6 +293,9 @@ func (s *Store) reportConnectEnd(state model.ConnectionState, d *deferred) {
 
 // createEdgeLocked adds the edge for a connection.
 //
+// The edge's endpoints come from the gesture, and the edge's other fields
+// come from the default edge options (REQ-INPUT-068).
+//
 // The caller holds the lock.
 func (s *Store) createEdgeLocked(connection model.Connection) {
 	edge := s.opts.Edges.Default
@@ -300,6 +313,10 @@ func (s *Store) createEdgeLocked(connection model.Connection) {
 // The end that is re-attached is the one the gesture started from, so
 // dragging the target anchor moves the target and dragging the source anchor
 // moves the source (REQ-INPUT-080).
+//
+// The host's `OnBeforeReconnect` handler is consulted in the prepare phase,
+// and may veto the reconnect, which leaves the edge unchanged
+// (REQ-INPUT-082, REQ-EVENT-051).
 //
 // The caller holds the lock.
 func (s *Store) finishReconnectLocked(state model.ConnectionState, edgeID, reconnectEnd string, ev model.PointerEvent, d *deferred) {
@@ -374,6 +391,9 @@ func (s *Store) reportReconnectEnd(edge model.Edge, ev model.PointerEvent, d *de
 }
 
 // updateEdgeLocked rewires an edge.
+//
+// The edge keeps its identity: only its endpoints change, so its label, its
+// data and its id survive the reconnect (REQ-INPUT-081).
 //
 // The caller holds the lock.
 func (s *Store) updateEdgeLocked(edgeID string, connection model.Connection) {

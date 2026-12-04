@@ -6,6 +6,8 @@ import (
 )
 
 // path_test.go — the edge path geometry.
+//
+// The path maths is unit-tested here (REQ-QUAL-020).
 
 func approx(t *testing.T, got, want float64, what string) {
 	t.Helper()

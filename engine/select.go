@@ -15,6 +15,10 @@ import (
 
 // selectStartLocked begins a rubber-band selection.
 //
+// The drag started on empty canvas with the additive-selection modifier held,
+// and it draws the selection rectangle and selects the nodes as it moves
+// (REQ-INPUT-043).
+//
 // The caller holds the lock.
 func (s *Store) selectStartLocked(ev model.PointerEvent, d *deferred) bool {
 	s.state = interactionState{
@@ -31,6 +35,9 @@ func (s *Store) selectStartLocked(ev model.PointerEvent, d *deferred) bool {
 }
 
 // selectMoveLocked updates the selection as the rectangle grows.
+//
+// The rubber band replaces the node selection, unless the toggle modifier is
+// held as well, in which case it adds to it (REQ-INPUT-045).
 //
 // The caller holds the lock.
 func (s *Store) selectMoveLocked(ev model.PointerEvent, d *deferred) {

@@ -14,6 +14,9 @@ import (
 
 // HandleKey feeds a key event to the flow. It reports whether the flow
 // consumed the key.
+//
+// A key the flow does not bind is never consumed, so that the host keeps its
+// own shortcuts (REQ-KEYS-002).
 func (s *Store) HandleKey(ev model.KeyEvent) bool {
 	handled := false
 	s.withLock(func(d *deferred) {
@@ -289,6 +292,9 @@ func (s *Store) handleSelectAllLocked(ev model.KeyEvent) bool {
 
 // handleConfirmLocked selects the focused element.
 //
+// Enter or Space selects the focused element, replacing the selection
+// (REQ-KEYS-005).
+//
 // The caller holds the lock.
 func (s *Store) handleConfirmLocked(ev model.KeyEvent, d *deferred) bool {
 	// The chrome has the focus: activating it performs its action.
@@ -312,6 +318,9 @@ func (s *Store) handleConfirmLocked(ev model.KeyEvent, d *deferred) bool {
 }
 
 // handleToggleSelectLocked toggles the focused element's membership.
+//
+// With the toggle modifier, the focused element's membership in the
+// selection is toggled rather than replaced (REQ-KEYS-005).
 //
 // The caller holds the lock.
 func (s *Store) handleToggleSelectLocked(ev model.KeyEvent) bool {

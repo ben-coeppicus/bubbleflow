@@ -20,6 +20,8 @@ import (
 //
 // The mode belongs to the store rather than to the pointer machine, because it
 // has to survive the focus moving from one element to the next.
+//
+// Every pointer gesture has a keyboard equivalent (REQ-KEYS-011a).
 
 // keyboardModeKind is the kind of keyboard gesture in progress.
 type keyboardModeKind int
@@ -62,6 +64,10 @@ type keyboardMode struct {
 func (m keyboardMode) active() bool { return m.kind != keyboardModeNone }
 
 // handleConnectLocked starts or completes a keyboard connection.
+//
+// The connect key on a focused source node starts the mode; the focus then
+// moves to the target node, and the same key completes it
+// (REQ-KEYS-011a).
 //
 // The caller holds the lock.
 func (s *Store) handleConnectLocked(ev model.KeyEvent, d *deferred) bool {

@@ -64,6 +64,9 @@ type Options struct {
 	Chrome ChromeOptions
 
 	// Events holds the host's callbacks.
+	//
+	// Every event is one settable function field, so a host registers at
+	// most one handler per event type (REQ-EVENT-001).
 	Events model.EventHandlers
 
 	// Warn receives a message when the engine notices a configuration that
@@ -75,10 +78,15 @@ type Options struct {
 // ViewportOptions configures the camera.
 type ViewportOptions struct {
 	// MinZoom and MaxZoom bound the zoom. Defaults are 0.2 and 5.
+	//
+	// Every operation that sets a viewport clamps into this range
+	// (REQ-VIEW-014, REQ-VIEW-003).
 	MinZoom, MaxZoom float64
 
 	// InitialViewport is the viewport a new store starts with.
 	// Defaults to {Zoom: 1}.
+	//
+	// Its zoom is clamped to the zoom limits (REQ-VIEW-006).
 	InitialViewport model.Viewport
 
 	// TranslateExtent bounds the region of flow space the viewport may show.
@@ -87,6 +95,9 @@ type ViewportOptions struct {
 
 	// SnapGrid is the grid, in cells, that dragged nodes snap to.
 	// Nil means no snapping.
+	//
+	// A node's position snaps to the nearest cell of the grid while it is
+	// dragged (REQ-VIEW-050).
 	SnapGrid *model.Point
 
 	// NodeOrigin is the anchor point of a node within its box.
@@ -95,10 +106,16 @@ type ViewportOptions struct {
 
 	// ZoomStep is the multiplicative step of the zoom-in and zoom-out
 	// operations. Defaults to 1.2.
+	//
+	// The step is a multiplier greater than 1, not an additive increment
+	// (REQ-VIEW-013).
 	ZoomStep float64
 
 	// WheelZoomStep is the multiplicative step of one wheel notch.
 	// Defaults to 1.1.
+	//
+	// It is a multiplier too, and it is smaller than the discrete step
+	// (REQ-VIEW-013).
 	WheelZoomStep float64
 }
 
@@ -151,6 +168,9 @@ type InteractionOptions struct {
 
 	// ConnectionMode says which handles may connect to which. Defaults to
 	// [ConnectionStrict].
+	//
+	// In strict mode a source handle connects only to a target handle; in
+	// loose mode any handle connects to any handle (REQ-INPUT-062).
 	ConnectionMode model.ConnectionMode
 
 	// ConnectionRadius is the hit radius around a handle, in cells.
@@ -182,6 +202,9 @@ type InteractionOptions struct {
 
 	// ZoomOnDoubleClick makes a double click on the pane zoom in.
 	// Defaults to true.
+	//
+	// The zoom is anchored at the click position, and the click count comes
+	// from the adapter (REQ-INPUT-121, REQ-INPUT-122).
 	ZoomOnDoubleClick bool
 
 	// NodeDragThreshold is how far the pointer must move before a node
@@ -190,6 +213,9 @@ type InteractionOptions struct {
 
 	// NodeExtent constrains every node to a region of flow space. Nil means
 	// unbounded. A node's own extent narrows it further.
+	//
+	// A dragged node is clamped to it, after the node's own extent
+	// (REQ-INPUT-024).
 	NodeExtent *model.Extent
 
 	// DragHandleLookup resolves the content token at a screen position

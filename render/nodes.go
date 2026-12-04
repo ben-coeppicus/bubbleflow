@@ -17,6 +17,9 @@ import (
 
 // nodeContent builds the text inside a node's frame.
 //
+// The content is a title line followed by the body lines, drawn inside the
+// border (REQ-RENDER-022).
+//
 // The title is the node's label; the body lines follow. Everything is truncated
 // to the interior width, because a terminal layout cannot afford to grow.
 //
@@ -62,6 +65,13 @@ func isGroupNode(node model.Node) bool {
 //
 // The node's rect is in screen space. A node type with a registered renderer
 // draws itself; everything else uses the standard frame.
+//
+// The node is drawn as a rectangle of its effective size, with the border its
+// type asks for (REQ-RENDER-020, REQ-RENDER-021).
+//
+// The node's own style wins; the type's style and the theme fill in the rest
+// (REQ-RENDER-025). A selected node takes the theme's selected style, and a
+// focused node carries the focus indicator as well (REQ-RENDER-026).
 //
 // showText says whether the node's content is drawn: below the text zoom
 // threshold only the frame is drawn (REQ-RENDER-070).
@@ -179,6 +189,9 @@ func withoutBorder(style lipgloss.Style) lipgloss.Style {
 
 // borderFor returns the frame a node type is drawn with.
 //
+// The built-in types use rounded corners, and a group uses square corners and
+// a lighter border (REQ-RENDER-021).
+//
 // The ASCII glyph set cannot draw box-drawing characters, so it uses its own
 // frame (REQ-QUAL-043).
 func (r *Renderer) borderFor(entry NodeTheme) lipgloss.Border {
@@ -228,10 +241,14 @@ func styleLines(lines []string, node model.Node, interiorWidth, maxRows int, the
 	return styled
 }
 
-// drawHandles draws a node's handles.
+// drawHandlesFor draws a node's handles.
 //
 // Handles are only drawn when they are relevant: the node is hovered, selected
-// or focused, or a connection is in progress.
+// or focused, or a connection is in progress (REQ-RENDER-051).
+//
+// A handle is drawn on the cell of the node's border at the position its side
+// and offset give (REQ-RENDER-052), with the source and target styles
+// (REQ-RENDER-053).
 func (r *Renderer) drawHandlesFor(canvas *lipgloss.Canvas, node model.Node, rect model.Rect, theme Theme, g glyphs, visible bool) {
 	if !visible {
 		return

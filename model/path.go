@@ -133,7 +133,8 @@ func EdgeCenter(p Path) Point { return p.LabelPos }
 //
 // The built-in types are the ones named by the [EdgeType…] constants. The
 // empty type, "default" and any unregistered type all mean the built-in
-// default, which is orthogonal routing with sharp ninety-degree corners.
+// default, which is orthogonal routing with sharp ninety-degree corners
+// (REQ-RENDER-031a).
 //
 // The renderer and the hit-tester both go through this function, so the path
 // that is drawn is always the path that is hit-tested.

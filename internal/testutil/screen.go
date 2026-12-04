@@ -38,6 +38,11 @@ const DefaultWait = 5 * time.Second
 // resulting screen. Assertions are made on cells — "cell (10, 5) contains
 // ┐" — which is exact and independent of the font metrics of the machine
 // running the test (REQ-REC-031).
+//
+// The screen snapshots and the tape transcripts are the two halves of the
+// visual regression suite: the snapshots assert on the *states* an
+// interaction produces, and the tapes assert on the *journeys* (REQ-QUAL-024a,
+// REQ-REC-033).
 type Screen struct {
 	*vttest.Terminal
 

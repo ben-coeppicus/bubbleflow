@@ -45,6 +45,10 @@ func (n Node) AbsolutePosition() Point {
 
 // Resolve composes the absolute position of every node from its parent chain.
 //
+// A node's position is relative to its parent's origin point, so the absolute
+// position is the parent's own absolute position plus the child's position
+// (REQ-SUB-001).
+//
 // The engine calls it whenever the graph changes. A node that the engine has
 // resolved knows its absolute position; a node built by hand is its own
 // root.

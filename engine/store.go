@@ -14,7 +14,7 @@ import (
 // selection, the keyboard focus, the viewport and the gesture in progress.
 //
 // The store is safe for concurrent use. A host may mutate the graph from a
-// background goroutine while the interface thread reads it.
+// background goroutine while the interface thread reads it (REQ-STORE-005).
 //
 // Mutations are applied through the store's methods and are published as a
 // [ChangeSet] to any subscriber. The host never has to apply them.
@@ -253,6 +253,9 @@ func (s *Store) FocusedID() string {
 }
 
 // Viewport returns the current viewport.
+//
+// The returned value is a copy; mutating it does not affect the store
+// (REQ-VIEW-005).
 func (s *Store) Viewport() model.Viewport {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -355,6 +358,9 @@ func (s *Store) OnError(fn func(id, message string)) func() {
 
 // OnInit registers the callback that fires once the flow has been rendered for
 // the first time.
+//
+// It is fired exactly once, after the first successful render, so that a host
+// can measure or fit the graph from it (REQ-STORE-061, REQ-EVENT-010).
 func (s *Store) OnInit(fn func()) func() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -369,6 +375,8 @@ func (s *Store) OnInit(fn func()) func() {
 
 // NotifyInit fires the initialisation callback, if one is registered. The
 // adapter calls it after the first render.
+//
+// The callback is cleared first, so it fires exactly once (REQ-STORE-061).
 func (s *Store) NotifyInit() {
 	s.mu.Lock()
 	fn := s.initListener
@@ -723,6 +731,9 @@ func (s *Store) SetEdges(edges []model.Edge) error {
 //
 // A node whose `ParentID` would create a cycle in the parent chain is
 // rejected (REQ-SUB-003).
+//
+// It is one of the store's incremental mutations: the graph changes by one
+// node at a time, and each change is published on its own (REQ-STORE-012).
 func (s *Store) AddNode(n model.Node) error {
 	var reports []func()
 
@@ -784,6 +795,8 @@ func (s *Store) AddNode(n model.Node) error {
 //
 // fn runs while the store's lock is held, so it may read the current state. It
 // must not retain the pointer it is given.
+//
+// It is one of the store's incremental mutations (REQ-STORE-012).
 //
 // A change of `ParentID` that would create a cycle is rejected, and the node
 // is left as it was (REQ-SUB-003).
@@ -861,6 +874,8 @@ func (s *Store) UpdateNode(id string, fn func(*model.Node)) error {
 // RemoveNode removes a node, its descendants and every edge that touches them.
 //
 // Removing a group removes its whole subtree (REQ-SUB-033).
+//
+// It is one of the store's incremental mutations (REQ-STORE-012).
 func (s *Store) RemoveNode(id string) error {
 	s.mu.Lock()
 
@@ -880,6 +895,8 @@ func (s *Store) RemoveNode(id string) error {
 }
 
 // RemoveNodes removes several nodes, their descendants and their edges.
+//
+// It is one of the store's incremental mutations (REQ-STORE-012).
 func (s *Store) RemoveNodes(ids []string) error {
 	s.mu.Lock()
 
@@ -905,6 +922,8 @@ func (s *Store) RemoveNodes(ids []string) error {
 //
 // The edge's endpoints must exist; if they do not, the edge is still added
 // but is reported as dangling.
+//
+// It is one of the store's incremental mutations (REQ-STORE-012).
 //
 // An edge with no id is given one, derived from its endpoints. A collision
 // gets a counter appended, so that the same edge can be added twice
@@ -967,6 +986,8 @@ func (s *Store) uniqueEdgeIDLocked(e model.Edge) string {
 }
 
 // UpdateEdge applies fn to the edge with the given id.
+//
+// It is one of the store's incremental mutations (REQ-STORE-012).
 func (s *Store) UpdateEdge(id string, fn func(*model.Edge)) error {
 	err := func() error {
 		s.mu.Lock()
@@ -1011,6 +1032,8 @@ func (s *Store) UpdateEdge(id string, fn func(*model.Edge)) error {
 }
 
 // RemoveEdge removes an edge from the graph.
+//
+// It is one of the store's incremental mutations (REQ-STORE-012).
 func (s *Store) RemoveEdge(id string) error {
 	err := func() error {
 		s.mu.Lock()
@@ -1120,6 +1143,9 @@ func (s *Store) deleteNodeLocked(id string) {
 // ── Selection and focus ─────────────────────────────────────────────────────
 
 // SetSelection replaces the selection.
+//
+// The selection is a pair of id sets — the node ids and the edge ids — and
+// both are replaced (REQ-STORE-020).
 func (s *Store) SetSelection(nodeIDs, edgeIDs []string) {
 	s.mu.Lock()
 
@@ -1254,6 +1280,9 @@ func (s *Store) syncSelectionLocked() {
 // ── Viewport ───────────────────────────────────────────────────────────────
 
 // SetViewport replaces the viewport, clamping the zoom.
+//
+// The zoom is clamped into the configured limits, and a viewport that is
+// already the current one is a no-op (REQ-VIEW-003, REQ-VIEW-004).
 func (s *Store) SetViewport(v model.Viewport) {
 	s.mu.Lock()
 
@@ -1277,6 +1306,8 @@ func (s *Store) SetSize(width, height int) {
 }
 
 // GetZoom returns the current zoom.
+//
+// It matches Viewport().Zoom (REQ-VIEW-015).
 func (s *Store) GetZoom() float64 {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -1284,6 +1315,9 @@ func (s *Store) GetZoom() float64 {
 }
 
 // PanBy translates the viewport.
+//
+// The delta is in flow space, and the pan never changes the zoom
+// (REQ-VIEW-030, REQ-VIEW-032).
 func (s *Store) PanBy(dx, dy float64) {
 	s.mu.Lock()
 
@@ -1304,6 +1338,9 @@ func (s *Store) PanBy(dx, dy float64) {
 
 // ZoomIn multiplies the zoom by the zoom step, anchored at the viewport
 // centre.
+//
+// The step is multiplicative, and the anchor keeps the flow point under the
+// anchor where it was (REQ-VIEW-011, REQ-VIEW-010, REQ-VIEW-013).
 func (s *Store) ZoomIn(opts ZoomOptions) {
 	s.mu.Lock()
 	s.zoomAtLocked(s.opts.Viewport.ZoomStep, s.anchorPointLocked())
@@ -1313,6 +1350,9 @@ func (s *Store) ZoomIn(opts ZoomOptions) {
 }
 
 // ZoomOut divides the zoom by the zoom step, anchored at the viewport centre.
+//
+// It is the reciprocal of the zoom-in step, and it re-anchors the same way
+// (REQ-VIEW-011, REQ-VIEW-010, REQ-VIEW-013).
 func (s *Store) ZoomOut(opts ZoomOptions) {
 	s.mu.Lock()
 	s.zoomAtLocked(1/s.opts.Viewport.ZoomStep, s.anchorPointLocked())
@@ -1322,6 +1362,9 @@ func (s *Store) ZoomOut(opts ZoomOptions) {
 }
 
 // ZoomTo sets the zoom, anchored at the viewport centre.
+//
+// The zoom is clamped into the configured limits, and the anchor is kept
+// where it was (REQ-VIEW-012, REQ-VIEW-010).
 func (s *Store) ZoomTo(zoom float64, opts ZoomOptions) {
 	s.mu.Lock()
 	s.zoomToLocked(zoom, s.anchorPointLocked())
@@ -1400,6 +1443,8 @@ func clampToExtent(start, span, min, max float64) float64 {
 // FitView frames the graph in the canvas.
 //
 // A nil Nodes list frames everything; an empty but non-nil list frames nothing.
+// The computed viewport frames the content, and centres it when it is smaller
+// than the canvas (REQ-VIEW-020, REQ-VIEW-023, REQ-VIEW-025).
 func (s *Store) FitView(opts FitViewOptions) error {
 	s.mu.Lock()
 	err := s.fitViewLocked(opts)
@@ -1451,6 +1496,9 @@ func (s *Store) fitPadding(padding model.Padding) model.Padding {
 }
 
 // FitBounds frames a rectangle of flow space in the canvas.
+//
+// The rectangle's screen projection lies within the canvas, allowing for the
+// padding (REQ-VIEW-026).
 func (s *Store) FitBounds(bounds model.Rect, opts FitBoundsOptions) error {
 	s.mu.Lock()
 	err := s.fitBoundsLocked(bounds, opts)
@@ -1474,6 +1522,9 @@ func (s *Store) fitBoundsLocked(bounds model.Rect, opts FitBoundsOptions) error 
 }
 
 // SetCenter centres the viewport on a flow-space point.
+//
+// The point lands on the canvas centre, and the zoom is applied and clamped
+// when the options ask for one (REQ-VIEW-027).
 func (s *Store) SetCenter(x, y float64, opts SetCenterOptions) error {
 	s.mu.Lock()
 	err := s.setCenterLocked(x, y, opts)
@@ -1930,6 +1981,10 @@ func (s *Store) queueSelectionChangeLocked() {
 
 // setViewportLocked replaces the viewport without publishing it. The caller
 // must hold the lock.
+//
+// Every effective viewport change is published in the change set and fires
+// the moved event, so that a change is observable however it was made
+// (REQ-STORE-031).
 //
 // A viewport change that the animation did not make cancels the animation:
 // an animation that fights the user is worse than no animation

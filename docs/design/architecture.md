@@ -96,6 +96,9 @@ Gloss. `engine` depends on `model`. `render` depends on `model` and `engine`.
 `tea` adds Bubble Tea and Harmonica. `cmd/` adds Fang and Wish. `examples/` add
 Bubbles, Glamour and Huh.
 
+The dependency graph is limited to the Charm libraries of ADR-0009, and to
+nothing else (REQ-QUAL-055).
+
 **Why the engine has no Bubble Tea dependency:** the interaction state machine
 is the hardest part to get right. Isolating it means we can drive it with
 synthetic pointer events in tests, with no terminal at all.

@@ -78,6 +78,8 @@ func (h HandleType) String() string {
 
 // HandleMode says which handles a node has when it does not declare them
 // explicitly.
+//
+// The mode is the node's derived handle set (REQ-MODEL-019).
 type HandleMode int
 
 // The handle modes.
@@ -109,6 +111,9 @@ func (h HandleMode) String() string {
 }
 
 // MarkerType is the shape drawn at the end of an edge.
+//
+// The marker types are the shapes an edge's markers may take
+// (REQ-MODEL-034).
 type MarkerType int
 
 // The marker shapes.
@@ -142,6 +147,9 @@ func (m MarkerType) String() string {
 
 // SelectionMode says how much of a node must be inside a rubber-band
 // selection for the node to be selected.
+//
+// The mode decides whether the node's whole box or any part of it has to be
+// inside the rectangle (REQ-INPUT-044).
 type SelectionMode int
 
 // The selection modes.
@@ -163,6 +171,9 @@ func (s SelectionMode) String() string {
 }
 
 // ConnectionMode says which handles may be connected to which.
+//
+// The mode decides whether a source handle may only connect to a target
+// handle, or to any handle at all (REQ-INPUT-062).
 type ConnectionMode int
 
 // The connection modes.
@@ -206,6 +217,9 @@ func (p PanScrollMode) String() string {
 }
 
 // PanelPosition is where a panel or the controls sit on the canvas.
+//
+// The nine positions are the corners, the edges and the centre of the canvas
+// (REQ-CHROME-020).
 type PanelPosition int
 
 // The nine panel positions.

@@ -6,6 +6,10 @@ import (
 )
 
 // geometry_test.go — the points, the rectangles, the extents and the viewport transform.
+//
+// The geometry is unit-tested here: the points, the rectangles and the
+// transform are the library's arithmetic, and they are checked without a
+// store and without a terminal (REQ-QUAL-020).
 
 func TestViewportProjectUnprojectAreInverses(t *testing.T) {
 	v := Viewport{X: 13, Y: -7, Zoom: 2.5}

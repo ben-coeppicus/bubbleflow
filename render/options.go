@@ -17,6 +17,9 @@ import (
 // and reach the renderer through the snapshot.
 
 // GlyphSet is a set of glyphs used to draw the graph.
+//
+// The three sets are interchangeable and are selected through
+// [Options.GlyphSet] (REQ-RENDER-044).
 type GlyphSet int
 
 // The glyph sets.

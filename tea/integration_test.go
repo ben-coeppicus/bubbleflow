@@ -12,6 +12,10 @@ import (
 )
 
 // integration_test.go — the adapter driven from the outside, through Bubble Tea's messages.
+//
+// This is the end-to-end test: a real Bubble Tea program is driven with
+// synthetic input, and the final model and the final output are asserted on
+// (REQ-QUAL-022).
 
 // pointerDown builds a mouse press message.
 func pointerDown(x, y int) tea.MouseClickMsg {

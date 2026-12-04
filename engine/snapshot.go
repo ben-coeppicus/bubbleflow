@@ -130,6 +130,8 @@ type FitViewOptions struct {
 
 	// IncludeHiddenNodes includes hidden nodes in the bounds. Defaults to
 	// false.
+	//
+	// By default a fit ignores the hidden nodes (REQ-VIEW-024).
 	IncludeHiddenNodes bool
 
 	// MinZoom and MaxZoom override the store's zoom limits for this call.

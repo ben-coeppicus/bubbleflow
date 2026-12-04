@@ -3,6 +3,8 @@ package model
 import "testing"
 
 // change_test.go — the change set: the record of what the store did.
+//
+// The change model is unit-tested here (REQ-QUAL-020).
 
 func TestAChangeSetIsEmptyWhenNothingChanged(t *testing.T) {
 	var set ChangeSet

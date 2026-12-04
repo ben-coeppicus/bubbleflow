@@ -1,6 +1,10 @@
 // Package panels provides the standard chrome panels: the key-binding help bar,
 // the node inspector and the node palette.
 //
+// The standard panels live in their own package, and not inside the renderer,
+// so that the renderer stays a pure rasteriser (REQ-CHROME-023a). They are
+// the help bar, the node inspector and the node palette (REQ-CHROME-022).
+//
 // A panel is content, not drawing: it produces the lines that belong in a block
 // of the canvas. The renderer draws them, which keeps this package free of
 // any drawing code.
@@ -42,6 +46,9 @@ type HelpOptions struct {
 }
 
 // NewHelpBar returns the key-binding help bar.
+//
+// The help bar shows the current key bindings, so that the keyboard model is
+// discoverable (REQ-CHROME-022).
 func NewHelpBar(opts HelpOptions) Panel {
 	return &helpBar{opts: opts}
 }
@@ -169,6 +176,8 @@ type InspectorOptions struct {
 }
 
 // NewInspector returns the node inspector.
+//
+// The inspector shows the focused node's properties (REQ-CHROME-022).
 func NewInspector(opts InspectorOptions) Panel {
 	return &inspector{opts: opts}
 }
@@ -270,6 +279,8 @@ type PaletteOptions struct {
 }
 
 // NewPalette returns the node palette.
+//
+// The palette lists the registered node types (REQ-CHROME-022).
 func NewPalette(opts PaletteOptions) Panel {
 	return &palette{opts: opts}
 }

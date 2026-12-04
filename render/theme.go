@@ -92,6 +92,10 @@ type NodeTheme struct {
 }
 
 // DefaultDarkTheme returns the theme used when none is given.
+//
+// Every colour is an ANSI colour, never a true-colour one: the theme
+// therefore works on a 256-colour terminal, and the writer's own profile
+// takes it down to 16 colours or to none at all (REQ-QUAL-041).
 func DefaultDarkTheme() Theme {
 	return Theme{
 		Background: lipgloss.NewStyle(),
@@ -140,6 +144,9 @@ func DefaultDarkTheme() Theme {
 }
 
 // DefaultLightTheme returns a theme for light terminals.
+//
+// It uses ANSI colours too, so that it degrades the same way
+// (REQ-QUAL-041).
 func DefaultLightTheme() Theme {
 	dark := DefaultDarkTheme()
 

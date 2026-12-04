@@ -9,6 +9,9 @@ import (
 )
 
 // store_test.go — the store: the change stream, the batching, the focus and the revision.
+//
+// The store is unit-tested here: it is driven with values, never through a
+// terminal (REQ-QUAL-020).
 
 func TestStoreUpdateThatChangesNothingEmitsNoChange(t *testing.T) {
 	store := newTestStore(t)

@@ -74,7 +74,12 @@ func (m Modifiers) Has(mod Modifiers) bool { return m&mod != 0 }
 // PointerEvent is a normalised pointer event.
 //
 // The engine speaks only this type, which is what makes it testable without a
-// terminal and portable between TUI frameworks.
+// terminal and portable between TUI stacks (REQ-INPUT-001, REQ-STORE-041).
+//
+// The event carries the pointer kind, the button, the position, the modifiers,
+// the click count and the time (REQ-INPUT-002). The click count is supplied by
+// the adapter: the engine never infers a double click from timing
+// (REQ-INPUT-122).
 type PointerEvent struct {
 	// Kind is the kind of event.
 	Kind PointerKind
@@ -83,6 +88,9 @@ type PointerEvent struct {
 	Button MouseButton
 
 	// X and Y are the pointer's position in screen cells.
+	//
+	// The engine converts them to flow space with the current viewport
+	// (REQ-INPUT-003, REQ-STORE-042).
 	X, Y float64
 
 	// Mods are the modifier keys that were held.

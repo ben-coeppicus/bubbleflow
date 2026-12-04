@@ -132,6 +132,11 @@ func (d deferred) runPrepare() {
 // It reports whether the flow consumed the event. A host that draws its own
 // chrome should resolve chrome hits first and only forward the events it did
 // not consume.
+//
+// The event is a [model.PointerEvent] and nothing else: the machine is driven
+// exclusively by that type, and the position it carries is in screen cells,
+// which the engine converts to flow space with the current viewport
+// (REQ-INPUT-001, REQ-INPUT-003, REQ-STORE-041, REQ-STORE-042).
 func (s *Store) HandlePointer(ev model.PointerEvent) bool {
 	if !s.opts.Interaction.EnableMouse {
 		return false
@@ -209,6 +214,10 @@ func (s *Store) queueEventLocked(fn func()) {
 }
 
 // pointerLocked dispatches a pointer event. The caller holds the lock.
+//
+// The event's kind decides which gesture the event feeds: a press starts one,
+// a move drives it, a release ends it, and the wheel and the double click
+// have their own handlers (REQ-INPUT-002).
 func (s *Store) pointerLocked(ev model.PointerEvent, d *deferred) bool {
 	s.pointer = model.Point{X: ev.X, Y: ev.Y}
 	s.pointerMods = ev.Mods
@@ -293,6 +302,8 @@ func (s *Store) onPointerDownLocked(ev model.PointerEvent, d *deferred) bool {
 	default:
 		// A press on the pane cancels a pending click connection.
 		s.cancelClickConnectLocked()
+		// A press that hits nothing else targets the pane: it is where
+		// panning and the rubber band start (REQ-INPUT-015).
 		return s.panePressLocked(ev, d)
 	}
 }
@@ -537,8 +548,12 @@ func (s *Store) panByWheelLocked(ev model.PointerEvent) {
 
 // onPointerDoubleClickLocked handles a double click.
 //
-// A double click on empty canvas zooms in; a double click on a node selects
-// it and reports it to the host (REQ-EVENT-021).
+// A double click on empty canvas zooms in, anchored at the click position; a
+// double click on a node selects it and reports it to the host
+// (REQ-EVENT-021).
+//
+// The engine never infers the double click from timing: the adapter supplies
+// the click count (REQ-INPUT-121, REQ-INPUT-122).
 //
 // The caller holds the lock.
 func (s *Store) onPointerDoubleClickLocked(ev model.PointerEvent, d *deferred) bool {
@@ -568,6 +583,7 @@ func (s *Store) onPointerDoubleClickLocked(ev model.PointerEvent, d *deferred) b
 		return false
 	}
 
+	// The zoom is anchored at the click position (REQ-VIEW-044).
 	s.zoomAtLocked(s.opts.Viewport.ZoomStep, model.Point{X: ev.X, Y: ev.Y})
 	return true
 }
@@ -703,6 +719,9 @@ func (s *Store) endGestureLocked() {
 // Every gesture can be cancelled: a drag puts the nodes back, a resize puts
 // the size back, a pan puts the viewport back and a rubber band puts the
 // selection back (REQ-KEYS-009).
+//
+// A cancelled drag restores the node's original position exactly, and the
+// change set says so (REQ-INPUT-026).
 func (s *Store) cancelGestureLocked(d *deferred) {
 	switch s.state.gesture.Kind {
 	case model.GestureDragNodes:

@@ -170,6 +170,9 @@ func (s *Store) expandParentLocked(childID string) {
 // The size is measured from the group's anchor, which is where the children's
 // positions are measured from too.
 //
+// A group whose size is not declared is sized to the bounding box of its
+// children; a group with a declared size keeps it (REQ-SUB-022).
+//
 // The caller holds the lock.
 func (s *Store) sizeGroupLocked(id string) {
 	group, ok := s.nodes[id]

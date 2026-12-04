@@ -14,10 +14,16 @@ import (
 // content and type.
 type Node struct {
 	// ID uniquely identifies the node within its store.
+	//
+	// The id is the node's identity: it is unique within its store, and it
+	// selects the renderer through Type (REQ-MODEL-010).
 	ID string
 
 	// Type selects the renderer used to draw the node. The empty string and
 	// "default" both mean the built-in default renderer.
+	//
+	// The type is part of the node's identity as well: it names the
+	// registered renderer that draws it (REQ-MODEL-010).
 	Type string
 
 	// Position is the node's anchor point, in flow space. Its meaning
@@ -52,6 +58,9 @@ type Node struct {
 	TargetPosition Position
 
 	// HandleMode says which handles the node has when it declares none.
+	//
+	// The mode is the node's *derived* handle set: a node that declares no
+	// handles gets the ones its mode asks for (REQ-MODEL-019).
 	HandleMode HandleMode
 
 	// Handles are the node's explicitly declared handles.
@@ -302,10 +311,17 @@ type Edge struct {
 	Deletable, Selectable *bool
 
 	// MarkerStart and MarkerEnd are the shapes drawn at the ends.
+	//
+	// A marker names its shape, its colour and its size; nil means the
+	// edge has no marker at that end (REQ-MODEL-034).
 	MarkerStart, MarkerEnd *Marker
 
 	// InteractionWidth is the hit radius around the edge's path, in cells.
 	// Zero means the default.
+	//
+	// The radius is what makes a thin edge clickable: an edge is hit when
+	// the pointer is within this many cells of its path (REQ-MODEL-035,
+	// REQ-INPUT-013).
 	InteractionWidth float64
 
 	// Data is an arbitrary payload. The library never inspects it.

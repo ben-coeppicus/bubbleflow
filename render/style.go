@@ -63,7 +63,11 @@ func cell(r rune, style uv.Style) *uv.Cell {
 	}
 }
 
-// setCell writes a rune at a position, if the position is on the canvas.
+// setCell writes a glyph into the canvas.
+//
+// The write is clipped to the canvas bounds: a cell outside the canvas is
+// dropped rather than written, so a node dragged off the screen cannot
+// corrupt the buffer (REQ-RENDER-004).
 func setCell(canvas *lipgloss.Canvas, x, y int, r rune, style uv.Style) {
 	if x < 0 || y < 0 || x >= canvas.Width() || y >= canvas.Height() {
 		return

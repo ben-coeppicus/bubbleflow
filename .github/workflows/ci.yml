@@ -13,6 +13,8 @@ jobs:
     name: build, test and analyse
     runs-on: ubuntu-latest
 
+    # The tests, the benchmarks and the static analysis run on every change
+    # (REQ-QUAL-053).
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,12 +33,16 @@ jobs:
         run: go test ./...
 
       - name: Test with the race detector
+        # The race detector runs on every change, so that a data race in the
+        # store is caught here and not by a user (REQ-QUAL-054).
         run: go test -race ./...
 
       - name: Vet
         run: go vet ./...
 
       - name: Check the formatting
+        # gofmt, go vet and staticcheck all report no issues
+        # (REQ-QUAL-050).
         run: |
           unformatted=$(gofmt -l .)
           if [ -n "$unformatted" ]; then
@@ -46,6 +52,9 @@ jobs:
           fi
 
       - name: Staticcheck
+        # Staticcheck also carries the style rules: an exported identifier
+        # without a doc comment, or a package without a package comment,
+        # fails here (REQ-QUAL-052).
         run: go run honnef.co/go/tools/cmd/staticcheck@latest ./...
 
       - name: Smoke-test the examples and the CLI
@@ -82,6 +91,13 @@ jobs:
 
       - name: Check the public API has not broken
         run: go run ./internal/apidiff --check
+
+      - name: Check the requirement map is up to date
+        # The map is the reverse index of the requirements: every
+        # requirement the code implements has to be cited in the code. A
+        # requirement that is not cited is a requirement that is not
+        # implemented, or one that is implemented without saying so.
+        run: go run ./internal/reqmap --check
 
   bench:
     name: benchmark

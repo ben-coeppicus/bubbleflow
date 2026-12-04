@@ -121,6 +121,10 @@ var asciiBorder = lipgloss.Border{
 }
 
 // unicodeGlyphs is the default set: Unicode box-drawing characters.
+//
+// The vocabulary is the one the requirements name: rounded corners `╭╮╰╯`
+// for the default, input and output nodes, the edge glyphs `─│┌┐└┘├┤┬┴┼`,
+// and the handle glyphs `●` `○` `◉` `×` (REQ-RENDER-045, REQ-RENDER-050).
 func unicodeGlyphs() glyphs {
 	return glyphs{
 		junction: map[dirMask]rune{

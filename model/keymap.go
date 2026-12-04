@@ -2,12 +2,15 @@ package model
 
 // KeyMap binds the keyboard actions.
 //
+// Every binding in the library lives in this one value, and there is one
+// field per action (REQ-KEYS-001).
+//
 // Every action holds a list of key names, so an action can have several
 // bindings. An empty list disables the action, which is how a host claims a
 // key for itself.
 //
 // Key names use Bubble Tea's canonical form: "ctrl+a", "shift+tab", "+",
-// "esc", "backspace".
+// "esc", "backspace" (REQ-KEYS-011).
 type KeyMap struct {
 	// Delete deletes the selection. Defaults to "delete" and "backspace".
 	Delete []string
@@ -62,14 +65,23 @@ type KeyMap struct {
 
 	// Connect starts a connection from the focused node and completes it on
 	// the next focused node. Defaults to "c".
+	//
+	// It is the keyboard equivalent of the pointer's connection drag
+	// (REQ-KEYS-011a).
 	Connect []string
 
 	// Reconnect detaches the focused edge's target end and re-attaches it to
 	// the next focused node. Defaults to "r".
+	//
+	// It is the keyboard equivalent of the pointer's reconnect drag
+	// (REQ-KEYS-011a).
 	Reconnect []string
 
 	// Resize turns the arrow keys into a resize of the focused node, and
 	// back again. Defaults to "s".
+	//
+	// It is the keyboard equivalent of the pointer's resize drag
+	// (REQ-KEYS-011a).
 	Resize []string
 
 	// ZoomIn and ZoomOut change the zoom. Defaults to "+" and "-".
@@ -90,6 +102,9 @@ type KeyMap struct {
 }
 
 // DefaultKeyMap returns the default key bindings.
+//
+// The map is the single place every binding is defined (REQ-KEYS-001), and
+// the bindings it returns are the ones REQ-KEYS-003 lists.
 //
 // The modifier names are the canonical ones the terminal reports: "ctrl",
 // "alt", "shift", "meta" and "super". The "meta" and "super" bindings are

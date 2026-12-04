@@ -103,6 +103,16 @@ func TestHandleSchedulesATick(t *testing.T) {
 	}
 }
 
+// TestInitSchedulesNothing checks that the adapter has nothing to do before
+// the first message: the flow draws itself, and nothing else is needed.
+func TestInitSchedulesNothing(t *testing.T) {
+	m := testModel(t)
+
+	if cmd := m.Init(); cmd != nil {
+		t.Error("Init scheduled a command")
+	}
+}
+
 func TestTheFrameCounterAdvances(t *testing.T) {
 	m := newModelWithEdge(t, true)
 

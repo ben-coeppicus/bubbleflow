@@ -25,12 +25,16 @@ jobs:
           version: 3.x
 
       - name: Check that every feature has a tape
+        # Every entry in the manifest has a tape file, and every tape file is
+        # in the manifest (REQ-REC-010).
         run: task check-tapes
 
       - name: Check that every tape has a screen snapshot
         run: task check-snapshots
 
       - name: Record the tapes and check the transcripts
+        # The tapes are re-recorded and the transcripts are compared with the
+        # committed ones; a difference fails the build (REQ-REC-021).
         run: task check-transcripts
 
       - name: Check that the recordings are committed

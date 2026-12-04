@@ -9,6 +9,10 @@ import (
 )
 
 // chrome_test.go — the chrome: the panels, the toolbars and the controls.
+//
+// The assertions are made on cells — "cell (10, 5) contains ┐" — rather than
+// on a golden string, so that they say what is on the screen and not how it
+// is styled (REQ-QUAL-023).
 
 func TestTheStaticPanelIsAPanel(t *testing.T) {
 	panel := NewStaticPanel("mine", model.PanelTopLeft, []string{"hello"})

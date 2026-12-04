@@ -62,6 +62,17 @@ tasks:
       - task: fmt-check
       - task: vet
       - go run honnef.co/go/tools/cmd/staticcheck@latest ./...
+      - task: reqmap-check
+
+  reqmap:
+    desc: Rewrite the map from source file to requirement
+    cmds:
+      - go run ./internal/reqmap --write
+
+  reqmap-check:
+    desc: Fail if the map is out of date
+    cmds:
+      - go run ./internal/reqmap --check
 
   fmt-check:
     desc: Fail if anything is unformatted
@@ -135,6 +146,45 @@ tasks:
         rm -f coverage-engine.out coverage-render.out coverage-model.out
         exit $status
 
+  # ── Development ──────────────────────────────────────────────────────────
+
+  dev:
+    desc: Run the demo editor with hot reload (needs air)
+    deps: [check-air]
+    cmds:
+      - air
+
+  dev:watch:
+    desc: Rebuild on save, without running the editor
+    deps: [check-air]
+    env:
+      # There is no editor to run in this mode: the editor is started by
+      # hand, in a second terminal. Air runs the version command instead,
+      # so that every rebuild shows that the new binary works.
+      BUBBLEFLOW_DEV_ARGS: "./tmp/bubbleflow --version"
+    cmds:
+      - 'echo "bubbleflow: rebuilding ./tmp/bubbleflow on save - run the editor in another terminal"'
+      - air
+
+  dev:run:
+    desc: Run the built demo editor (for the watch mode)
+    cmds:
+      - |
+        if [ ! -x ./tmp/bubbleflow ]; then
+          echo "the editor is not built yet: run 'task dev:watch' first"
+          exit 1
+        fi
+        ./tmp/bubbleflow demo
+
+  check-air:
+    desc: Fail if air is not installed
+    cmds:
+      - |
+        if ! command -v air >/dev/null 2>&1; then
+          echo "air is not installed: go install github.com/air-verse/air@latest"
+          exit 1
+        fi
+
   # ── Recording ───────────────────────────────────────────────────────────
 
   tapes-build:
@@ -161,6 +211,10 @@ tasks:
   tapes:
     desc: Record every tape (GIF + .ascii transcript)
     deps: [tapes-build]
+    # This is the single command that regenerates every GIF and every
+    # transcript (REQ-REC-023). It runs the official VHS container image, so
+    # that a recording made here is byte-identical to one made in CI
+    # (REQ-REC-024).
     cmds:
       - |
         for tape in {{.TAPE_DIR}}/*.tape; do
@@ -323,3 +377,4 @@ tasks:
       - rm -f coverage.out
       - rm -rf testdata/failures
       - rm -rf .tapes
+      - rm -rf tmp

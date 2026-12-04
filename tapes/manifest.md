@@ -5,9 +5,15 @@ Every feature area gets a VHS tape. The tape produces two artefacts:
 - a **GIF** in `docs/assets/`, embedded in the documentation;
 - an **`.ascii` transcript** in `testdata/tapes/`, committed and diffed in CI.
 
-This manifest is the index, and the single source of truth. `task check-tapes`
-reads it and fails if a tape listed under **Implemented** or **Written** does
-not exist — and fails if a tape exists that the manifest does not name.
+This manifest is the index, and the single source of truth. It lists every
+feature area, the tape that demonstrates it, the committed GIF, the committed
+`.ascii` golden and the requirements the tape covers (REQ-REC-002). The tape
+files live in `tapes/`, the GIFs in `docs/assets/` and the transcripts in
+`testdata/tapes/` (REQ-REC-003).
+
+`task check-tapes` reads it and fails if a tape listed under **Implemented** or
+**Written** does not exist — and fails if a tape exists that the manifest does
+not name.
 
 The three sections are the tape's lifecycle:
 
@@ -18,6 +24,12 @@ The three sections are the tape's lifecycle:
 | **Planned** | No tape file yet. This is the checklist. |
 
 A row moves up as its tape lands, and CI holds you to it from then on.
+
+Every feature area in the requirements has at least one tape under `tapes/`,
+and the tape is referenced from the documentation for that feature
+(REQ-REC-001). The recordings page carries the GIF and the transcript of
+every one of them, so a reader who cannot see a frame still gets the story
+(REQ-REC-040, REQ-REC-042).
 
 ## Implemented
 
@@ -60,7 +72,12 @@ _(none — every feature area in the requirements has a tape)_
 
 - Every tape begins with `Source tapes/_base.tape`. The path is relative to
   the repository root, which is where the recording runner starts, and it has
-  to contain a slash: VHS rejects `Source _base.tape`.
+  to contain a slash: VHS rejects `Source _base.tape`. The shared settings —
+  dimensions, font, theme and padding — live in that one file, so that they
+  cannot drift apart (REQ-REC-004).
+- The base tape fixes the terminal size in **cells** with `Set Columns` and
+  `Set Rows`, and sets a fixed terminal theme, so that a recording is the same
+  on every machine and in every CI run (REQ-REC-005, REQ-REC-006).
 - Every tape declares **two** `Output`s: a GIF and an `.ascii` transcript. The
   one exception is a tape that cannot be byte-reproducible — an animation —
   which declares a GIF alone. Its transcript cell reads `—`, and CI leaves its
@@ -68,13 +85,20 @@ _(none — every feature area in the requirements has a tape)_
 - Every tape declares its `Require`s. The official VHS image has no Go
   toolchain, so the binaries the tapes run are built by `task tapes-build` on
   the host and put on the container's `PATH`; a tape then `Require`s the
-  binary it runs.
+  binary it runs (REQ-REC-009).
 - The **Duration** column records how long each recording takes. A recording
   over ten seconds needs a reason beside it, and `task check-snapshots` fails
   when one does (REQ-REC-041).
-- Synchronisation is by `Wait+Screen /regex/`, never by `Sleep`.
+- Synchronisation is by `Wait+Screen /regex/`, never by `Sleep`: a tape waits
+  for the application state it wants, and sleeps only for a deliberate pause
+  (REQ-REC-007).
 - The application is started while the recording is still hidden, and the
   recording only begins once the application has drawn. That is what makes a
   transcript reproducible (REQ-REC-011): recording starts on a settled
-  screen rather than mid-render.
-- Build steps are wrapped in `Hide` / `Show`.
+  screen rather than mid-render. The shell prompt is empty, so the transcript
+  holds the graph and nothing else (REQ-REC-010a).
+- Build steps are wrapped in `Hide` / `Show`, so that the setup does not appear
+  in the recording (REQ-REC-008).
+- A transcript that changes is reviewed like any other golden file: the
+  change is part of the pull request, and it is never auto-accepted
+  (REQ-REC-022).

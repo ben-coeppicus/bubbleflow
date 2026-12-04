@@ -123,6 +123,79 @@ func TestRenderASCII(t *testing.T) {
 	golden.RequireEqual(t, []byte(frame.String()))
 }
 
+// TestTheEdgePathsAreCached checks REQ-RENDER-081.
+//
+// The path is computed in flow space, so panning the viewport must not
+// re-sample it: the cache serves the second frame.
+func TestTheEdgePathsAreCached(t *testing.T) {
+	store := buildStore(t, 60, 12)
+
+	r := New(Options{})
+	r.Render(store.Snapshot(), 60, 12)
+
+	if r.paths.misses != 1 {
+		t.Fatalf("the first frame sampled %d paths, want 1", r.paths.misses)
+	}
+
+	// A pan moves the viewport but not the graph, so the path is still
+	// valid.
+	store.PanBy(4, 0)
+	r.Render(store.Snapshot(), 60, 12)
+
+	if r.paths.misses != 1 {
+		t.Errorf("the pan re-sampled the path: %d misses, want 1", r.paths.misses)
+	}
+	if r.paths.hits != 1 {
+		t.Errorf("the pan did not use the cache: %d hits, want 1", r.paths.hits)
+	}
+}
+
+// TestTheEdgePathsAreResampledWhenTheEdgeMoves checks REQ-RENDER-081.
+//
+// The cache is keyed by the edge's endpoints, so a node that moves
+// invalidates the path.
+func TestTheEdgePathsAreResampledWhenTheEdgeMoves(t *testing.T) {
+	store := buildStore(t, 60, 12)
+
+	r := New(Options{})
+	r.Render(store.Snapshot(), 60, 12)
+
+	if err := store.UpdateNode("deploy", func(n *model.Node) {
+		n.Position = model.Point{X: 40, Y: 6}
+	}); err != nil {
+		t.Fatalf("UpdateNode: %v", err)
+	}
+	r.Render(store.Snapshot(), 60, 12)
+
+	if r.paths.misses != 2 {
+		t.Errorf("the moved edge was not re-sampled: %d misses, want 2", r.paths.misses)
+	}
+}
+
+// TestTheRemovedEdgesLeaveTheCache checks REQ-RENDER-081.
+//
+// The cache is keyed by the edge's id, so an edge that is removed must not
+// stay in it for ever.
+func TestTheRemovedEdgesLeaveTheCache(t *testing.T) {
+	store := buildStore(t, 60, 12)
+
+	r := New(Options{})
+	r.Render(store.Snapshot(), 60, 12)
+
+	if len(r.paths.entries) != 1 {
+		t.Fatalf("the cache holds %d paths, want 1", len(r.paths.entries))
+	}
+
+	if err := store.RemoveEdge("e"); err != nil {
+		t.Fatalf("RemoveEdge: %v", err)
+	}
+	r.Render(store.Snapshot(), 60, 12)
+
+	if len(r.paths.entries) != 0 {
+		t.Errorf("the cache holds %d paths, want none", len(r.paths.entries))
+	}
+}
+
 // TestEdgeMask checks the direction masks that decide which glyph a cell gets.
 //
 // This is the fiddly part of rasterising an edge, so it is tested directly
