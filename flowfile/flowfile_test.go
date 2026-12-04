@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/ben-coeppicus/bubbleflow/engine"
-	"github.com/ben-coeppicus/bubbleflow/internal/flowfile"
+	"github.com/ben-coeppicus/bubbleflow/flowfile"
 	"github.com/ben-coeppicus/bubbleflow/model"
 )
 

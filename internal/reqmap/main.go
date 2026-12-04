@@ -24,7 +24,7 @@ import (
 )
 
 // The packages the map covers.
-var packages = []string{"model", "engine", "render", "panels", "tea"}
+var packages = []string{"model", "engine", "render", "panels", "tea", "flowfile"}
 
 // The internal packages that implement requirements of their own.
 //
@@ -34,7 +34,6 @@ var internalPackages = []string{
 	"internal/testutil",
 	"internal/transcript",
 	"internal/demo",
-	"internal/flowfile",
 }
 
 // The non-Go files that implement requirements.
