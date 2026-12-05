@@ -80,10 +80,10 @@ changed.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The base tape shall fix the terminal size in **cells** with `Set Columns` and `Set Rows`, not in pixels. |
-| **Rationale** | The library's coordinates are cells. A pixel-sized window would make the recording depend on the font metrics of the machine that rendered it; a cell-sized one is exactly reproducible. |
-| **Acceptance** | `Set Columns 120` and `Set Rows 40` — the same 120×40 canvas the library's tests use (REQ-QUAL-010). |
-| **Edge cases** | `Set Columns` cannot be combined with `Set Width`; likewise `Set Rows` and `Set Height`. |
+| **Statement** | The base tape shall fix the terminal size in **cells** with `Set Columns` and `Set Rows`, not in pixels, and shall pin the size of the pty the application draws on. |
+| **Rationale** | The library's coordinates are cells. A pixel-sized window would make the recording depend on the font metrics of the machine that rendered it; a cell-sized one is exactly reproducible. The recorder's size and the pty's size are two different things, though: the pty can be a column narrower than the grid the recorder asked for, and the canvas — and with it the zoom anchor — depends on the pty's width. |
+| **Acceptance** | `Set Columns 120` and `Set Rows 40` — the same 120×40 canvas the library's tests use (REQ-QUAL-010) — and a `stty cols 120 rows 40` in the base tape, before the application starts. |
+| **Edge cases** | `Set Columns` cannot be combined with `Set Width`; likewise `Set Rows` and `Set Height`. The `stty` command needs a terminal on the standard input; the tapes run the application in the foreground, so it has one. |
 
 ### REQ-REC-006 — A fixed theme
 
@@ -352,3 +352,4 @@ None. Every question that touched this batch has been answered.
 | v0.1 | 2026-11-30 | Initial batch. Adds the recording and visual-regression requirements: one tape per feature area, `.ascii` goldens for end-to-end regression, and `x/vttest` cell-level snapshot tests for the fine-grained signal. |
 | v0.2 | 2026-11-30 | REQ-REC-009: the acceptance now requires the binary the tape runs rather than `go`, because the official VHS container has no Go toolchain — the binaries are built on the host and mounted in. REQ-REC-004 and REQ-REC-008: the `Source` path is relative to the repository root and has to contain a slash, and the application is started before the recording begins so that the transcript is reproducible (REQ-REC-011). |
 | v0.3 | 2026-12-05 | REQ-REC-030: the edge case now says that the test harness fixes the terminal environment, because the colour profile is part of the snapshot and a machine without `TERM` detects no colour. REQ-REC-031: the acceptance now says that a failing snapshot names the cells that differ, rather than printing the whole document. REQ-REC-024: the image is pinned to a digest, because a floating tag made the transcripts differ from the committed ones for reasons that had nothing to do with the library. |
+| v0.4 | 2026-12-05 | REQ-REC-005: the base tape pins the size of the pty as well as the size of the recorder, because the pty can be a column narrower than the grid the recorder asked for, and the zoom anchor — and with it every zoomed frame — depends on the pty's width. |

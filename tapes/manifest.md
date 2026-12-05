@@ -78,6 +78,11 @@ _(none — every feature area in the requirements has a tape)_
 - The base tape fixes the terminal size in **cells** with `Set Columns` and
   `Set Rows`, and sets a fixed terminal theme, so that a recording is the same
   on every machine and in every CI run (REQ-REC-005, REQ-REC-006).
+- The base tape also pins the size of the **pty** the application draws on,
+  with `stty cols 120 rows 40`. The recorder's size and the pty's size are
+  two different things, and the pty can be a column narrower than the grid
+  the recorder asked for; the zoom anchors at the centre of the canvas, so a
+  column moves every node in a zoomed frame (REQ-REC-005).
 - Every tape declares **two** `Output`s: a GIF and an `.ascii` transcript. The
   one exception is a tape that cannot be byte-reproducible — an animation —
   which declares a GIF alone. Its transcript cell reads `—`, and CI leaves its

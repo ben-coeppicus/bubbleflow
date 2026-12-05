@@ -93,6 +93,11 @@ Set Framerate 30
 # This has to come *after* every `Set`: VHS ignores a `Set` directive that
 # appears after another command.
 Env PS1 ""
+
+# The pty the application draws on is pinned to the same size.
+Hide
+Type "stty cols 120 rows 40"
+Enter
 ```
 
 There is deliberately **no `Output` in the base tape**. Every tape declares its
@@ -116,6 +121,15 @@ Notes on the choices:
   coordinate system is cells. A cell-sized terminal is exactly reproducible; a
   pixel-sized one depends on the font metrics of whichever machine rendered it.
   120×40 matches the library's performance benchmark (REQ-QUAL-010).
+- **`Type "stty cols 120 rows 40"`.** `Set Columns` sizes the *recorder*: it
+  tells the headless browser how large the viewport is, and the browser reports
+  the grid it fitted into it. The pty the shell — and with it the application —
+  runs on is a different thing, and it can be a column narrower than the grid
+  the recorder asked for. The canvas the application draws on is that pty's
+  width, and the zoom anchors at the centre of the canvas, so a column moves
+  every node in a zoomed frame and the recording stops matching the committed
+  transcript. The `stty` command pins the pty to the size the tape asked for,
+  before the application starts (REQ-REC-005).
 - **`Set Theme`.** Colour is part of the interface. A recording whose colours
   depend on the viewer's terminal is not a reference.
 - **`Set TypingSpeed 50ms`.** Fast enough to keep the GIF short, slow enough

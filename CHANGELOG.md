@@ -36,6 +36,12 @@ and the module proxy has never seen the module.
   committed transcripts. The tag floated, so a new release of the recorder
   changed what the tapes wrote and the transcript check failed for reasons
   that had nothing to do with the library.
+- The base tape pins the size of the pty the application draws on, and not
+  only the size of the recorder. The recorder's size and the pty's size are
+  two different things: the pty can be a column narrower than the grid the
+  recorder asked for, and the zoom anchors at the centre of the canvas, so a
+  column moved every node in a zoomed frame. The transcripts of the two
+  tapes that zoom no longer differ between a laptop and CI.
 
 ### Added
 
