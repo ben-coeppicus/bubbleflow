@@ -40,8 +40,17 @@ jobs:
       - name: Check that every tape has a screen snapshot
         run: task check-snapshots
 
+      - name: Check that the recordings are committed
+        run: task check-recordings
+
+      - name: Check that the recordings page is up to date
+        run: task check-recordings-page
+
       - name: Record the tapes
         # The tapes are re-recorded, and the recordings are uploaded below.
+        #
+        # The recording comes *after* the checks, because it writes over the
+        # committed transcripts, and the checks are about the committed ones.
         #
         # The transcripts are *not* compared with the committed ones here.
         # The pty the application runs on is a column narrower in CI than
@@ -63,9 +72,3 @@ jobs:
           name: tapes
           path: testdata/tapes/*.ascii
           if-no-files-found: error
-
-      - name: Check that the recordings are committed
-        run: task check-recordings
-
-      - name: Check that the recordings page is up to date
-        run: task check-recordings-page
