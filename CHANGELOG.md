@@ -15,6 +15,24 @@ baseline.
 The first release. Nothing has been published before this: there is no tag,
 and the module proxy has never seen the module.
 
+### Fixed
+
+- The screen snapshot tests now pin the terminal environment of the program
+  under test, so the snapshot is the same on every machine. Before, a machine
+  without `TERM` detected no colour at all, and the committed snapshot did not
+  match.
+- A failing screen snapshot now names the cells that differ, instead of
+  printing the whole document twice. A snapshot is a hundred kilobytes of
+  JSON, and the old report filled the console and the CI log with megabytes.
+- The `export-text` snapshot waits for the program to finish printing, so the
+  snapshot no longer depends on how fast the machine is.
+- The CodeQL workflow can upload its results again: it had no
+  `security-events` permission.
+- The tape manifest check works with `gawk` as well as with `mawk`: the
+  pattern it used to find a tape's row was not portable.
+- The check tasks no longer echo their shell script, so a CI log shows the
+  failures rather than the script.
+
 ### Added
 
 #### The model
