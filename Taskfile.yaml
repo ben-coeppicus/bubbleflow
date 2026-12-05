@@ -21,7 +21,10 @@ vars:
   # To move to a newer image: record the tapes again with it, check that the
   # transcripts differ only where they should, and commit them together with
   # the new digest.
-  VHS_IMAGE: ghcr.io/charmbracelet/vhs@sha256:9d5fc3dc0c160b0fb1d2212baff07e6bdf3fa9438c504a3237484567302fcf93
+  #
+  # The image has to be new enough for the tapes: an older one does not know
+  # `Set Columns`, and refuses to parse the base tape at all.
+  VHS_IMAGE: ghcr.io/charmbracelet/vhs@sha256:b1afb4f9d0d27000d5feb7e93882dc5b983574fc19462308ee1d94e843afc67d
   TAPE_DIR: tapes
   TAPE_BIN: .tapes/bin
   # The container's copy of the binaries.
