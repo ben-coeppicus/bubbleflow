@@ -65,6 +65,7 @@ go run ./internal/reqmap --write
 | `panels/panels.go` | `REQ-CHROME-022`, `REQ-CHROME-023a`, `REQ-CHROME-024`, `REQ-CHROME-025` |
 | `tea/input.go` | `REQ-CHROME-011` |
 | `tea/model.go` | `REQ-CHROME-023`, `REQ-CHROME-033`, `REQ-EVENT-010`, `REQ-INPUT-120`, `REQ-INPUT-140`, `REQ-KEYS-012`, `REQ-KEYS-014`, `REQ-QUAL-001`, `REQ-QUAL-040`, `REQ-RENDER-083`, `REQ-VIEW-040`, `REQ-VIEW-060` |
+| `internal/testutil/golden.go` | `REQ-REC-030`, `REQ-REC-031` |
 | `internal/testutil/screen.go` | `REQ-QUAL-010`, `REQ-QUAL-024a`, `REQ-REC-005`, `REQ-REC-030`, `REQ-REC-031`, `REQ-REC-032`, `REQ-REC-033` |
 | `.github/workflows/ci.yml` | `REQ-QUAL-025`, `REQ-QUAL-050`, `REQ-QUAL-052`, `REQ-QUAL-053`, `REQ-QUAL-054` |
 | `.github/workflows/tapes.yml` | `REQ-REC-010`, `REQ-REC-021` |
@@ -121,6 +122,7 @@ go run ./internal/reqmap --write
 | `tea/integration_test.go` | `REQ-KEYS-006`, `REQ-QUAL-022` |
 | `tea/model_test.go` | `REQ-VIEW-060` |
 | `tea/snapshot_test.go` | `REQ-CHROME-010`, `REQ-REC-021a`, `REQ-REC-030` |
+| `internal/testutil/golden_test.go` | `REQ-REC-031` |
 
 ## Requirements with no citation
 

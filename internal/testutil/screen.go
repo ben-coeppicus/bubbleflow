@@ -142,13 +142,35 @@ func (s *Screen) Snapshot() vttest.Snapshot {
 	return snap
 }
 
+// The environment the program under test is started with.
+//
+// The snapshot records the style of every cell, and the style depends on the
+// terminal's colour profile: a program that detects "no colour" draws no
+// colour at all, and the snapshot then differs from the committed one even
+// though the *content* is identical. The environment is therefore pinned, so
+// that the same snapshot is produced on every machine and in CI (REQ-REC-030).
+//
+// TERM=xterm-256color asks for 256 colours, which is the profile the theme is
+// drawn for, and the variables that would override the detection are removed.
+var programEnv = []string{
+	"TERM=xterm-256color",
+	"COLORTERM=",
+	"NO_COLOR=",
+	"CLICOLOR=",
+	"CLICOLOR_FORCE=",
+	"TTY_FORCE=",
+}
+
 // Run starts cmd attached to the screen and fails the test if it cannot be
 // started.
 //
 // The command's standard streams are wired to the pseudo-terminal, so the
-// program sees a TTY.
+// program sees a TTY, and its environment is pinned so that the colour
+// profile is the same everywhere.
 func (s *Screen) Run(cmd *exec.Cmd) {
 	s.tb.Helper()
+
+	cmd.Env = append(os.Environ(), programEnv...)
 
 	if err := s.Start(cmd); err != nil {
 		s.tb.Fatalf("testutil: start %s: %v", cmd.Path, err)
@@ -241,13 +263,15 @@ func (s *Screen) RequireNotContains(want string) {
 // and does not depend on the font metrics of the machine running the test
 // (REQ-REC-030, REQ-REC-031).
 //
-// When the snapshot does not match, a picture of the screen is written to
-// testdata/failures, so that a human can see what went wrong
-// (REQ-REC-032).
+// When the snapshot does not match, the report names the cells that differ
+// rather than printing the document: a snapshot is a hundred kilobytes of
+// JSON, and printing it twice fills the console. A picture of the screen is
+// written to testdata/failures as well, so that a human can see what went
+// wrong (REQ-REC-030, REQ-REC-031, REQ-REC-032).
 func (s *Screen) RequireSnapshot() {
 	s.tb.Helper()
 
-	RequireGoldenJSON(s.tb, s.Snapshot())
+	RequireSnapshot(s.tb, s.Snapshot())
 }
 
 // WaitFor polls the screen until it contains want, and fails the test if that

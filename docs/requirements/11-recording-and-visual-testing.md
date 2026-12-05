@@ -231,7 +231,7 @@ changed.
 | **Statement** | The test suite shall include snapshot tests that run the application in a pseudo-terminal via `x/vttest`, drive it with synthetic input, and compare the resulting screen against a committed JSON snapshot. |
 | **Rationale** | A cell-level snapshot says *exactly* what changed. An `.ascii` transcript says something changed but not where. The two complement each other. |
 | **Acceptance** | A test asserts on `Snapshot.Cells` — for example, that cell (10, 5) contains `┐`. |
-| **Edge cases** | The snapshot records the cursor position, the alt-screen flag, and every cell's content, style and link. |
+| **Edge cases** | The snapshot records the cursor position, the alt-screen flag, and every cell's content, style and link. The colour profile of the terminal is part of the snapshot, so the test harness fixes the environment the program under test runs in — otherwise a machine without `TERM` detects no colour and the snapshot does not match. |
 
 ### REQ-REC-031 — Snapshots are cell-level, not pixel-level
 
@@ -240,7 +240,7 @@ changed.
 | **Level** | Must |
 | **Statement** | Snapshot assertions shall be made on the emulator's cell grid, not on rendered images. |
 | **Rationale** | Cell assertions are exact and font-independent. A pixel diff would depend on the font metrics of the machine, and would fail on a font change for no good reason. |
-| **Acceptance** | The snapshot is a JSON document of cells; images are produced only for humans. |
+| **Acceptance** | The snapshot is a JSON document of cells; images are produced only for humans. A failing snapshot names the cells that differ rather than printing the whole document, which is a hundred kilobytes of JSON. |
 
 ### REQ-REC-032 — Images are available for humans
 
@@ -351,3 +351,4 @@ None. Every question that touched this batch has been answered.
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. Adds the recording and visual-regression requirements: one tape per feature area, `.ascii` goldens for end-to-end regression, and `x/vttest` cell-level snapshot tests for the fine-grained signal. |
 | v0.2 | 2026-11-30 | REQ-REC-009: the acceptance now requires the binary the tape runs rather than `go`, because the official VHS container has no Go toolchain — the binaries are built on the host and mounted in. REQ-REC-004 and REQ-REC-008: the `Source` path is relative to the repository root and has to contain a slash, and the application is started before the recording begins so that the transcript is reproducible (REQ-REC-011). |
+| v0.3 | 2026-12-05 | REQ-REC-030: the edge case now says that the test harness fixes the terminal environment, because the colour profile is part of the snapshot and a machine without `TERM` detects no colour. REQ-REC-031: the acceptance now says that a failing snapshot names the cells that differ, rather than printing the whole document. |

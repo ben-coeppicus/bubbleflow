@@ -160,8 +160,14 @@ func TestSnapshotZoomedOut(t *testing.T) {
 
 // TestSnapshotExportText covers the "export-text" tape.
 //
-// The scene is not a screen: the program prints the text tree and exits, so
+// The scene is not a screen: the program prints the text tree and waits, so
 // the snapshot is of what it printed.
+//
+// The wait is on the last line the program prints, not on the scene's label,
+// which is empty for this scene: an empty label is contained in everything,
+// so the wait would return before the program had printed anything, and the
+// snapshot would depend on how fast the machine is.
 func TestSnapshotExportText(t *testing.T) {
-	snapshotScene(t, "export-text", "")
+	screen := runScene(t, "export-text", "press any key to exit")
+	screen.RequireSnapshot()
 }
