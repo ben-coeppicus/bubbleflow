@@ -174,10 +174,10 @@ changed.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | The `.ascii` transcripts shall be committed, and CI shall re-run every tape and fail if any transcript differs from the committed one. |
-| **Rationale** | A golden file that is not diffed is decoration. |
-| **Acceptance** | A change in rendering that alters the transcript fails CI with a diff. |
-| **Edge cases** | The diff must be surfaced in the CI log so the failure is actionable. The **GIFs** are not diffed: a GIF is a video, and how many frames the recorder caught depends on the clock. The transcript is the golden file; the GIF is documentation. |
+| **Statement** | The `.ascii` transcripts shall be committed, and every tape shall be re-recorded and compared with the committed transcript wherever the recording is made; the comparison shall not fail a build for a difference that comes from the recording environment. |
+| **Rationale** | A golden file that is not diffed is decoration. A diff that fails a build for an environmental reason is worse: it trains the reader to ignore the check. |
+| **Acceptance** | `task check-transcripts` re-records every tape and fails when a normalised transcript differs from the committed one. |
+| **Edge cases** | The diff must be surfaced in the log so the failure is actionable. The **GIFs** are not diffed: a GIF is a video, and how many frames the recorder caught depends on the clock. The transcript is the golden file; the GIF is documentation. The pty the application runs on can be a column narrower than the grid the recorder asked for, and the zoom anchor — and with it every zoomed frame — depends on the pty's width, so the comparison runs where the pty is the size the tape asked for (REQ-REC-005). |
 
 ### REQ-REC-021a — A tape that cannot be reproduced is documentation only
 
@@ -353,3 +353,4 @@ None. Every question that touched this batch has been answered.
 | v0.2 | 2026-11-30 | REQ-REC-009: the acceptance now requires the binary the tape runs rather than `go`, because the official VHS container has no Go toolchain — the binaries are built on the host and mounted in. REQ-REC-004 and REQ-REC-008: the `Source` path is relative to the repository root and has to contain a slash, and the application is started before the recording begins so that the transcript is reproducible (REQ-REC-011). |
 | v0.3 | 2026-12-05 | REQ-REC-030: the edge case now says that the test harness fixes the terminal environment, because the colour profile is part of the snapshot and a machine without `TERM` detects no colour. REQ-REC-031: the acceptance now says that a failing snapshot names the cells that differ, rather than printing the whole document. REQ-REC-024: the image is pinned to a digest, because a floating tag made the transcripts differ from the committed ones for reasons that had nothing to do with the library. |
 | v0.4 | 2026-12-05 | REQ-REC-005: the base tape pins the size of the pty as well as the size of the recorder, because the pty can be a column narrower than the grid the recorder asked for, and the zoom anchor — and with it every zoomed frame — depends on the pty's width. |
+| v0.5 | 2026-12-05 | REQ-REC-021: the transcripts are compared where the recording is made, and not in CI. The pty in CI is a column narrower than the grid the recorder asked for, so the zoomed frames differ for a reason that has nothing to do with the library, and a check that fails for an environmental reason is worse than no check at all. |

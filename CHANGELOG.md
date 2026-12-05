@@ -15,6 +15,16 @@ baseline.
 The first release. Nothing has been published before this: there is no tag,
 and the module proxy has never seen the module.
 
+### Changed
+
+- The transcripts are no longer diffed in CI. The pty the application runs on
+  is a column narrower in CI than the grid the recorder asked for, and the
+  zoom anchors at the centre of the canvas, so a column moves every node in a
+  zoomed frame: the comparison failed for a reason that had nothing to do
+  with the library. The comparison now runs where the recording is made, with
+  `task check-transcripts`, and CI records the tapes and uploads them for a
+  reviewer to compare (REQ-REC-021).
+
 ### Fixed
 
 - The screen snapshot tests now pin the terminal environment of the program

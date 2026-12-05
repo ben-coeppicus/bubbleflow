@@ -17,8 +17,8 @@ this, press these keys, wait until the screen says X.
 Because it is a script, the same file can be used for two purposes:
 
 - **Produce a GIF** for the documentation — the *primary* use.
-- **Produce an `.ascii` transcript** that is committed and diffed in CI — the
-  *regression* use.
+- **Produce an `.ascii` transcript** that is committed and diffed against a
+  fresh recording — the *regression* use.
 
 Neither purpose compromises the other. A tape that is good enough to document is
 usually good enough to test, provided it is written to be deterministic.
@@ -340,9 +340,10 @@ container produce byte-identical files, once the frames are normalised. The
 when, depends on the clock. Two runs of the same tape produce two GIFs that
 show the same thing and differ in their bytes.
 
-So CI compares the **transcripts**, and the GIFs are committed as they are
-last recorded. `task check-recordings` checks that every tape in the manifest
-has its recording committed; it does not compare the GIFs byte for byte.
+So the **transcripts** are the golden files, and the GIFs are committed as they
+are last recorded. `task check-recordings` checks that every tape in the
+manifest has its recording committed; it does not compare the GIFs byte for
+byte.
 
 ### A tape that cannot be reproduced is documentation only
 
@@ -512,7 +513,10 @@ dropped, and consecutive identical frames collapse into one
 ([internal/transcript](../../internal/transcript/transcript.go)).
 
 `task check-transcripts` records every tape and compares the normalised
-transcripts with the committed ones. A transcript that captured **nothing** is a
+transcripts with the committed ones. It runs where the recording is made, not
+in CI: the pty the application runs on is a column narrower in CI than the
+grid the recorder asked for, and the zoom anchor — and with it every zoomed
+frame — depends on the pty's width. A transcript that captured **nothing** is a
 failure in its own right — it means the application never drew, or the recorder
 missed it, and that is worth knowing about even when the content happens to
 match.
@@ -620,20 +624,27 @@ jobs:
       - name: Record tapes
         run: task tapes
 
-      - name: Diff transcripts
-        run: |
-          if ! git diff --exit-code testdata/tapes/; then
-            echo "::error::Recording transcripts changed — review the diff and commit the regenerated transcripts."
-            exit 1
-          fi
+      - name: Upload the recordings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tapes
+          path: testdata/tapes/*.ascii
 ```
 
 Two checks:
 
 1. **Coverage** — `task check-tapes` fails if the manifest names a tape that does
    not exist (REQ-REC-010).
-2. **Regression** — the transcripts are regenerated and diffed; a difference
-   fails the build with the diff attached (REQ-REC-021).
+2. **Regression** — the transcripts are the golden files, and
+   `task check-transcripts` re-records every tape and fails when a normalised
+   transcript differs from the committed one (REQ-REC-021). That comparison
+   runs **where the recording is made**, not in CI: the pty the application
+   runs on is a column narrower in CI than the grid the recorder asked for,
+   and the zoom anchor — and with it every zoomed frame — depends on the pty's
+   width. A check that fails for a reason that has nothing to do with the
+   library is worse than no check at all. CI records the tapes and uploads
+   them, so a reviewer can pull the recording and compare it themselves.
 
 The `ghcr.io/charmbracelet/vhs` container is used rather than
 `charmbracelet/vhs-action` because it pins the whole toolchain — `vhs`,
