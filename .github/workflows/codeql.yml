@@ -11,6 +11,10 @@ on:
 
 permissions:
   contents: read
+  # CodeQL uploads its results as SARIF to the code-scanning API, which needs
+  # this permission. Without it the action cannot reach the API and the job
+  # fails with "Resource not accessible by integration".
+  security-events: write
 
 jobs:
   analyze:
@@ -22,20 +26,20 @@ jobs:
       cancel-in-progress: true
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.27'
           cache: true
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: go
           queries: security-and-quality
 
       - name: Perform the analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: "/language:go"
