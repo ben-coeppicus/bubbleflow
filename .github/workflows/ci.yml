@@ -22,13 +22,13 @@ jobs:
     # The tests, the benchmarks and the static analysis run on every change
     # (REQ-QUAL-053).
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # The API gate compares the working tree with a baseline commit, so
           # the history has to be there.
           fetch-depth: 0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.27'
           # The module cache and the build cache are restored between runs,
@@ -125,9 +125,9 @@ jobs:
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.27'
           cache: true
