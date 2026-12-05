@@ -9,7 +9,19 @@
 version: '3'
 
 vars:
-  VHS_IMAGE: ghcr.io/charmbracelet/vhs
+  # The recording container, pinned to the exact image that produced the
+  # committed transcripts.
+  #
+  # The tag floats: a new release of VHS, ttyd or ffmpeg changes what the
+  # recorder writes, and the transcripts then differ from the committed ones
+  # for reasons that have nothing to do with the library. The digest is what
+  # makes a recording reproducible — the same image, the same bytes, on every
+  # machine and in CI (REQ-REC-011, REQ-REC-024).
+  #
+  # To move to a newer image: record the tapes again with it, check that the
+  # transcripts differ only where they should, and commit them together with
+  # the new digest.
+  VHS_IMAGE: ghcr.io/charmbracelet/vhs@sha256:9d5fc3dc0c160b0fb1d2212baff07e6bdf3fa9438c504a3237484567302fcf93
   TAPE_DIR: tapes
   TAPE_BIN: .tapes/bin
   # The container's copy of the binaries.

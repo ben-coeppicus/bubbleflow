@@ -213,10 +213,10 @@ changed.
 | | |
 | --- | --- |
 | **Level** | Must |
-| **Statement** | Tapes shall be recorded with the official VHS container image, both locally and in CI, so that a transcript produced by a developer and a transcript produced by CI are byte-identical. |
-| **Rationale** | If the two environments use different `vhs`, `ttyd` or `ffmpeg` versions, transcripts can differ and the regression check fails for environmental reasons — which is worse than having no regression check at all. |
-| **Acceptance** | `task tapes` uses `docker run … ghcr.io/charmbracelet/vhs`; CI calls the same target. A transcript committed from a local run matches CI's byte for byte. |
-| **Edge cases** | A `task tapes-local` escape hatch may use a `vhs` on the `PATH` for speed while iterating, but only container-produced transcripts may be committed. |
+| **Statement** | Tapes shall be recorded with the official VHS container image, pinned to the exact digest that produced the committed transcripts, both locally and in CI, so that a transcript produced by a developer and a transcript produced by CI are byte-identical. |
+| **Rationale** | If the two environments use different `vhs`, `ttyd` or `ffmpeg` versions, transcripts can differ and the regression check fails for environmental reasons — which is worse than having no regression check at all. A floating tag is such a difference: the image changes without the repository changing. |
+| **Acceptance** | `task tapes` uses `docker run … ghcr.io/charmbracelet/vhs@<digest>`; CI calls the same target. A transcript committed from a local run matches CI's byte for byte. |
+| **Edge cases** | A `task tapes-local` escape hatch may use a `vhs` on the `PATH` for speed while iterating, but only container-produced transcripts may be committed. Moving to a newer image means recording the tapes again and committing them with the new digest. |
 | **Notes** | `charmbracelet/vhs-action` is an acceptable alternative if the repository prefers to avoid Docker, provided it produces the same `.ascii` outputs. |
 
 ---
@@ -351,4 +351,4 @@ None. Every question that touched this batch has been answered.
 | --- | --- | --- |
 | v0.1 | 2026-11-30 | Initial batch. Adds the recording and visual-regression requirements: one tape per feature area, `.ascii` goldens for end-to-end regression, and `x/vttest` cell-level snapshot tests for the fine-grained signal. |
 | v0.2 | 2026-11-30 | REQ-REC-009: the acceptance now requires the binary the tape runs rather than `go`, because the official VHS container has no Go toolchain — the binaries are built on the host and mounted in. REQ-REC-004 and REQ-REC-008: the `Source` path is relative to the repository root and has to contain a slash, and the application is started before the recording begins so that the transcript is reproducible (REQ-REC-011). |
-| v0.3 | 2026-12-05 | REQ-REC-030: the edge case now says that the test harness fixes the terminal environment, because the colour profile is part of the snapshot and a machine without `TERM` detects no colour. REQ-REC-031: the acceptance now says that a failing snapshot names the cells that differ, rather than printing the whole document. |
+| v0.3 | 2026-12-05 | REQ-REC-030: the edge case now says that the test harness fixes the terminal environment, because the colour profile is part of the snapshot and a machine without `TERM` detects no colour. REQ-REC-031: the acceptance now says that a failing snapshot names the cells that differ, rather than printing the whole document. REQ-REC-024: the image is pinned to a digest, because a floating tag made the transcripts differ from the committed ones for reasons that had nothing to do with the library. |

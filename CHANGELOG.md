@@ -32,6 +32,10 @@ and the module proxy has never seen the module.
   pattern it used to find a tape's row was not portable.
 - The check tasks no longer echo their shell script, so a CI log shows the
   failures rather than the script.
+- The recording container is pinned to the exact image that produced the
+  committed transcripts. The tag floated, so a new release of the recorder
+  changed what the tapes wrote and the transcript check failed for reasons
+  that had nothing to do with the library.
 
 ### Added
 
