@@ -45,6 +45,18 @@ jobs:
         # committed ones; a difference fails the build (REQ-REC-021).
         run: task check-transcripts
 
+      - name: Upload the recordings
+        # The recordings are uploaded even when the check above fails: a
+        # failed check means the recording differs from the committed one,
+        # and the new recording is exactly what has to be reviewed and
+        # committed.
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tapes
+          path: testdata/tapes/*.ascii
+          if-no-files-found: error
+
       - name: Check that the recordings are committed
         run: task check-recordings
 
