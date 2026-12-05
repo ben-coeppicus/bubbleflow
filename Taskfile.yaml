@@ -263,6 +263,9 @@ tasks:
 
   check-tapes:
     desc: Fail if the manifest and the tapes directory disagree
+    # The script is not echoed: these checks run in CI, and the echo of a
+    # shell script is noise in a log. The failures are still reported.
+    silent: true
     cmds:
       - |
         status=0
@@ -286,6 +289,9 @@ tasks:
 
   check-snapshots:
     desc: Fail if a tape has no screen snapshot test
+    # The script is not echoed: these checks run in CI, and the echo of a
+    # shell script is noise in a log. The failures are still reported.
+    silent: true
     cmds:
       - |
         status=0
@@ -312,8 +318,11 @@ tasks:
         for tape in {{.TAPE_DIR}}/*.tape; do
           name=$(basename "$tape" .tape)
           [ "$name" = "_base" ] && continue
+          # The row is found with index(), not with a regular expression:
+          # a backslash before a backtick is not portable — gawk and mawk
+          # disagree about what it means — and index() is exact.
           duration=$(awk -F'|' -v t="$name.tape" \
-            '$0 ~ "\\`" t "\\`" {gsub(/[` ]/, "", $8); print $8}' \
+            'index($0, "`" t "`") {gsub(/[` ]/, "", $8); print $8}' \
             {{.TAPE_DIR}}/manifest.md)
           if [ -z "$duration" ]; then
             echo "the manifest does not record the duration of: $name"
@@ -330,6 +339,9 @@ tasks:
 
   check-recordings:
     desc: Fail if a recording is missing
+    # The script is not echoed: these checks run in CI, and the echo of a
+    # shell script is noise in a log. The failures are still reported.
+    silent: true
     cmds:
       - |
         # Every tape in the manifest must have its recording committed: the
